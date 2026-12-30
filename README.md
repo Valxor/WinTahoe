@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Valxor/WinTahoe_Update/releases/latest"><img src="assets/readme/download.png" alt="Download for Windows 11" height="46"></a>
+  <a href="https://github.com/Valxor/WinTahoe/releases/latest"><img src="assets/readme/download.png" alt="Download for Windows 11" height="46"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Valxor/WinTahoe_Update/releases/latest"><img src="https://img.shields.io/github/v/release/Valxor/WinTahoe_Update?label=version&color=0a84ff&labelColor=1c1c1e" alt="Latest version"></a>
+  <a href="https://github.com/Valxor/WinTahoe/releases/latest"><img src="https://img.shields.io/github/v/release/Valxor/WinTahoe?label=version&color=0a84ff&labelColor=1c1c1e" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Windows%2011-x64-0a84ff?labelColor=1c1c1e" alt="Windows 11, x64">
   <img src="https://img.shields.io/badge/languages-15-0a84ff?labelColor=1c1c1e" alt="15 languages">
   <a href="#credits-and-license"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache%202.0-0a84ff?labelColor=1c1c1e" alt="MIT or Apache 2.0 license"></a>
@@ -69,7 +69,7 @@
 
 ## Install
 
-1. Download `WinTahoe.exe` from the [latest release](https://github.com/Valxor/WinTahoe_Update/releases/latest). It needs Windows 11 (x64).
+1. Download `WinTahoe.exe` from the [latest release](https://github.com/Valxor/WinTahoe/releases/latest). It needs Windows 11 (x64).
 2. Open it and accept the administrator prompt.
 3. Choose **Full** or **Minimal**, then the parts you want.
 

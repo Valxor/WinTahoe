@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Only the [latest release](https://github.com/Valxor/WinTahoe_Update/releases/latest) of WinTahoe gets fixes.
+Only the [latest release](https://github.com/Valxor/WinTahoe/releases/latest) of WinTahoe gets fixes.
 
 Please do not describe a vulnerability in a public issue. Use ["Report a vulnerability"](https://github.com/Valxor/WinTahoe/security/advisories/new), which stays private, and include:
 
