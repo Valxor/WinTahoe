@@ -1,32 +1,71 @@
-# WinTahoe
+<p align="center">
+  <img src="assets/readme/banner.png" alt="WinTahoe: a new look for your Windows" width="100%">
+</p>
 
-English · [Français](README.fr.md)
+<p align="center">
+  Windows 11 with the look of <b>macOS Tahoe</b>: a menu bar, a glass Dock,<br>
+  and Windows' own apps redone to match. All of it is written in Rust.
+</p>
 
-Windows 11 with the look of **macOS Tahoe**: a menu bar, a glass Dock, and Windows' own apps redone to match. All of it is written in Rust.
+<p align="center">
+  <a href="https://github.com/Valxor/WinTahoe_Update/releases/latest"><img src="assets/readme/download.png" alt="Download for Windows 11" height="46"></a>
+</p>
 
-> WinTahoe is a fork of [WinRust](https://github.com/HuhDept/WinRust), made by HuhDept and its contributors.
+<p align="center">
+  <a href="https://github.com/Valxor/WinTahoe_Update/releases/latest"><img src="https://img.shields.io/github/v/release/Valxor/WinTahoe_Update?label=version&color=0a84ff&labelColor=1c1c1e" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Windows%2011-x64-0a84ff?labelColor=1c1c1e" alt="Windows 11, x64">
+  <img src="https://img.shields.io/badge/languages-15-0a84ff?labelColor=1c1c1e" alt="15 languages">
+  <a href="#credits-and-license"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache%202.0-0a84ff?labelColor=1c1c1e" alt="MIT or Apache 2.0 license"></a>
+</p>
 
-![The WinTahoe desktop](screenshots/desktop.png)
+<p align="center">
+  <a href="#the-apps">The apps</a> &nbsp;·&nbsp;
+  <a href="#install">Install</a> &nbsp;·&nbsp;
+  <a href="#going-back-to-plain-windows">Going back</a> &nbsp;·&nbsp;
+  <a href="#questions">Questions</a> &nbsp;·&nbsp;
+  <a href="#build">Build</a> &nbsp;·&nbsp;
+  <a href="README.fr.md">Français</a>
+</p>
+
+<br>
+
+<p align="center">
+  <img src="screenshots/desktop.png" alt="The WinTahoe desktop: menu bar, windows and Dock" width="100%">
+</p>
 
 ## What it changes
 
 | In Windows | With WinTahoe |
-|---|---|
-| Taskbar | A **menu bar** at the top and a **Dock** at the bottom. Both can hide and come back when the pointer touches the edge |
-| File Explorer | **Winder**, with "Open with" (just once or always) and "Add to the Dock" |
+|:---|:---|
+| Taskbar | A **menu bar** at the top and a **Dock** at the bottom |
+| File Explorer | **Winder** |
 | Start menu and search | A **search** in the middle of the screen, on the Windows key |
 | Settings | **Settings** |
-| Task Manager | **Monitor**: processor, memory, disks, network, graphics card and temperatures |
+| Task Manager | **Monitor** |
 | Notepad, Calculator, Registry Editor, Photos | The same tools in the style of WinTahoe |
-| | **Disk**, to see what takes up space, and **Shortcuts**, to change keyboard shortcuts |
+| *New* | **Disk**, to see what takes up space |
+| *New* | **Shortcuts**, to change keyboard shortcuts |
 
-## Screenshots
+## The apps
 
-| | |
-|---|---|
-| **Winder** ![Winder](screenshots/winder.png) | **Monitor** ![Monitor](screenshots/monitor.png) |
-| **Settings** ![Settings](screenshots/settings.png) | **Photos** ![Photos](screenshots/photos.png) |
-| **Shortcuts** ![Shortcuts](screenshots/shortcuts.png) | **Installer** ![Installer](screenshots/installer.png) |
+<h3 align="center">Winder</h3>
+<p align="center">Your files, with tabs, "Open with" (just once or always) and "Add to the Dock".</p>
+<p align="center"><img src="screenshots/winder.png" alt="Winder, the file manager" width="820"></p>
+
+<h3 align="center">Monitor</h3>
+<p align="center">Processor, memory, disks, network, graphics card and temperatures at a glance.</p>
+<p align="center"><img src="screenshots/monitor.png" alt="Monitor, the task manager" width="820"></p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="screenshots/settings.png" alt="Settings"><br><b>Settings</b><br>Colors, Dock, wallpapers and Windows itself</td>
+    <td width="50%" align="center" valign="top"><img src="screenshots/photos.png" alt="Photos"><br><b>Photos</b><br>A plain viewer that leaves room for the picture</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="screenshots/shortcuts.png" alt="Shortcuts"><br><b>Shortcuts</b><br>Every keyboard shortcut in one place</td>
+    <td width="50%" align="center" valign="top"><img src="screenshots/installer.png" alt="The installer"><br><b>Installer</b><br>Pick what you want, remove it from the same window</td>
+  </tr>
+</table>
 
 ## Install
 
@@ -34,27 +73,45 @@ Windows 11 with the look of **macOS Tahoe**: a menu bar, a glass Dock, and Windo
 2. Open it and accept the administrator prompt.
 3. Choose **Full** or **Minimal**, then the parts you want.
 
-| | |
-|---|---|
-| **Minimal** | installs WinTahoe and leaves Windows' apps as they are |
-| **Full** | no longer offers Windows' Calculator, Photos, Notepad and Media Player. They stay on the PC and come back when WinTahoe is removed |
+| Choice | What it does |
+|:---|:---|
+| **Minimal** | Installs WinTahoe and leaves Windows' apps as they are |
+| **Full** | No longer offers Windows' Calculator, Photos, Notepad and Media Player. They stay on the PC and come back when WinTahoe is removed |
 
-The program is not signed: Windows SmartScreen may warn the first time.
+> [!NOTE]
+> The program is not signed: Windows SmartScreen may warn the first time.
 
 ## Going back to plain Windows
 
-Settings → Personalization → **Restore the default Windows theme**, or "Remove WinTahoe" in the installer. WinTahoe writes down Windows' settings before changing them and puts them back when it leaves.
+Open Settings → Personalization → **Restore the default Windows theme**, or choose "Remove WinTahoe" in the installer.
+
+WinTahoe writes down Windows' settings before changing them and puts them back when it leaves.
 
 ## Questions
 
-**How do I hide the top bar as on a Mac?**
-Right-click an empty part of the bar and choose "Automatically Hide the Menu Bar". The Dock has the same option.
+<details>
+<summary><b>How do I hide the top bar as on a Mac?</b></summary>
+<br>
 
-**How do updates work?**
+Right-click an empty part of the bar and choose "Automatically Hide the Menu Bar". It comes back when the pointer touches the edge of the screen. The Dock has the same option.
+
+</details>
+
+<details>
+<summary><b>How do updates work?</b></summary>
+<br>
+
 WinTahoe looks for a new version once a day and tells you. Nothing is installed until you click. The update window shows what is new, and the signature is checked first. WinTahoe does not take the updates of WinRust.
 
-**Where do I report a problem?**
+</details>
+
+<details>
+<summary><b>Where do I report a problem?</b></summary>
+<br>
+
 In the [issues of this repository](https://github.com/Valxor/WinTahoe/issues), not at WinRust.
+
+</details>
 
 ## Build
 
@@ -68,6 +125,10 @@ The installer is `target\release\plugin-launcher.exe`. See [CONTRIBUTING.md](CON
 
 ## Credits and license
 
-See [CREDITS.md](CREDITS.md). WinTahoe is licensed under either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option, like WinRust.
+WinTahoe is a fork of [WinRust](https://github.com/HuhDept/WinRust), made by HuhDept and its contributors. See [CREDITS.md](CREDITS.md).
 
-WinTahoe is not affiliated with WinRust, Apple or Microsoft. macOS is a trademark of Apple Inc.; Windows is a trademark of Microsoft.
+It is licensed under either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option, like WinRust.
+
+<p align="center">
+  <sub>WinTahoe is not affiliated with WinRust, Apple or Microsoft.<br>macOS is a trademark of Apple Inc.; Windows is a trademark of Microsoft.</sub>
+</p>
