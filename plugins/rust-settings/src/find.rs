@@ -8,13 +8,13 @@ use windows_sys::Win32::Globalization::{NormalizationD, NormalizeString};
 /// What a row is called; None for the pictures (they are found by the header above them).
 pub(super) fn label(row: &Row) -> Option<&str> {
     match row {
-        Row::Toggle { label, .. } | Row::Info(label, _) | Row::Progress(label, _) | Row::Cycle(label, ..) | Row::Slider(label, ..) | Row::Item(label, ..) | Row::Switch(label, ..) | Row::State(label, ..) | Row::Header(label) => Some(label),
+        Row::Toggle { label, .. } | Row::Info(label, _) | Row::Cycle(label, ..) | Row::Slider(label, ..) | Row::Item(label, ..) | Row::Switch(label, ..) | Row::State(label, ..) | Row::Header(label) => Some(label),
         Row::Adapter(ad, _) => Some(&ad.name),
         Row::Wifi(n, _) => Some(&n.ssid),
         Row::Menu(e) => Some(&e.name),
         Row::Optional(_, title, _) => Some(title),
         Row::Hint(inner, _) => label(inner),
-        Row::Detail(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => None,
+        Row::Detail(_) | Row::Arrange(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => None,
     }
 }
 
@@ -186,13 +186,12 @@ mod tests {
         let hits = hits_with(&v, "f1", |_| true);
         assert!(hits.iter().any(|h| h.page == TOPBAR_PAGE && h.section == topbar_opts::enhancements::title()));
         assert!(hits_with(&v, "f1", |i| i != TOPBAR_PAGE).is_empty());
-        let sources = hits_with(&v, "Everything", |i| i == TOPBAR_PAGE);
+        assert!(hits_with(&v, "Everything", |i| i == TOPBAR_PAGE).is_empty(), "the file manager's are on the Winder page");
+        let mut v = v;
+        v[WINDER_PAGE].rows = winder::rows();
+        let sources = hits_with(&v, "Everything", |i| i == WINDER_PAGE);
         assert_eq!(sources.len(), 2);
-        for hit in sources {
-            topbar_opts::open_view(&hit.section);
-            assert!(place(&topbar_opts::rows(), &hit.section, &hit.name).is_some());
-            topbar_opts::close_view();
-        }
+        assert!(sources.iter().all(|h| place(&v[WINDER_PAGE].rows, &h.section, &h.name).is_some()));
     }
 
     #[test]

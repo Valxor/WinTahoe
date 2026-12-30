@@ -13,13 +13,15 @@ mod sid;
 mod stage;
 mod stage_dir;
 mod sweep;
+mod monitor;
 mod taskmgr;
+mod taskmgr_debugger;
 mod tools;
 mod topbar;
 mod trial;
 mod winreg;
 mod wintools_links;
-pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, shell::*, sid::*, taskmgr::*, tools::*, topbar::*, trial::*, winreg::*};
+pub(crate) use {explorer::*, journal::*, monitor::*, put::*, search::*, session::*, shell::*, sid::*, taskmgr::*, tools::*, topbar::*, trial::*, winreg::*};
 
 /// True when a registry `add` or `delete` targets an Image File Execution Options (IFEO) key.
 pub(crate) fn is_ifeo_mutation(op: &str, key: &str) -> bool {
@@ -139,15 +141,15 @@ pub(crate) fn with_payload<T>(need: &[&str], f: impl FnOnce(&Path) -> Result<T, 
     let d = stage::fresh_dir(&home)?;
     let disk = disk_payload();
     let unpack = |n: &&str| -> Result<(), String> {
-        let bytes = PAYLOAD.iter().find(|(m, _)| m == n).ok_or(tf!("нет {n} в сборке", "{n} is missing from the build", ar: "{n} مفقود من الإصدار", ja: "{n} がビルドに含まれていません", pt: "{n} não está na compilação", zh: "构建中缺少 {n}", es: "falta {n} en la compilación", de: "{n} fehlt im Build", fr: "{n} est absent de la compilation", tr: "Derlemede {n} eksik", tw: "組建中缺少 {n}", uk: "{n} відсутній у збірці", pl: "w kompilacji brakuje {n}"))?.1;
+        let bytes = PAYLOAD.iter().find(|(m, _)| m == n).ok_or(tf!("нет {n} в сборке", "{n} is missing from the build", ar: "{n} مفقود من الإصدار", ja: "{n} がビルドに含まれていません", pt: "{n} não está na compilação", zh: "构建中缺少 {n}", es: "falta {n} en la compilación", de: "{n} fehlt im Build", fr: "{n} est absent de la compilation", tr: "Derlemede {n} eksik", tw: "組建中缺少 {n}", uk: "{n} відсутній у збірці", pl: "w kompilacji brakuje {n}", cs: "{n} v sestavení chybí", ko: "빌드에 {n}이(가) 없습니다"))?.1;
         match disk.as_ref().map(|p| p.join(n)).filter(|p| p.is_file()) {
             Some(src) => {
-                log(&tf!("{n}: из {}", "{n}: from {}", ar: "{n}: من {}", ja: "{n}: {} から", pt: "{n}: de {}", zh: "{n}：来自 {}", es: "{n}: desde {}", de: "{n}: aus {}", fr: "{n} : depuis {}", tr: "{n}: buradan {}", tw: "{n}：來自 {}", uk: "{n}: з {}", pl: "{n}: z {}", src.display()));
+                log(&tf!("{n}: из {}", "{n}: from {}", ar: "{n}: من {}", ja: "{n}: {} から", pt: "{n}: de {}", zh: "{n}：来自 {}", es: "{n}: desde {}", de: "{n}: aus {}", fr: "{n} : depuis {}", tr: "{n}: buradan {}", tw: "{n}：來自 {}", uk: "{n}: з {}", pl: "{n}: z {}", cs: "{n}: z {}", ko: "{n}: {}에서", src.display()));
                 fs::copy(src, d.join(n)).map(|_| ())
             }
             None => fs::write(d.join(n), bytes),
         }
-        .map_err(|e| tf!("распаковка {n}: {e}", "unpacking {n}: {e}", ar: "فك ضغط {n}: {e}", ja: "{n} を展開中: {e}", pt: "descompactando {n}: {e}", zh: "正在解压 {n}：{e}", es: "desempaquetando {n}: {e}", de: "Entpacken von {n}: {e}", fr: "décompression de {n} : {e}", tr: "çıkarılıyor {n}: {e}", tw: "正在解壓縮 {n}：{e}", uk: "розпакування {n}: {e}", pl: "rozpakowywanie {n}: {e}"))
+        .map_err(|e| tf!("распаковка {n}: {e}", "unpacking {n}: {e}", ar: "فك ضغط {n}: {e}", ja: "{n} を展開中: {e}", pt: "descompactando {n}: {e}", zh: "正在解压 {n}：{e}", es: "desempaquetando {n}: {e}", de: "Entpacken von {n}: {e}", fr: "décompression de {n} : {e}", tr: "çıkarılıyor {n}: {e}", tw: "正在解壓縮 {n}：{e}", uk: "розпакування {n}: {e}", pl: "rozpakowywanie {n}: {e}", cs: "rozbalování {n}: {e}", ko: "{n} 압축 풀기: {e}"))
     };
     let r = need.iter().try_for_each(unpack).and_then(|_| f(&d));
     stage::discard(&d);
@@ -168,7 +170,7 @@ pub(crate) fn checkpoint() -> Result<(), String> {
 }
 
 pub(crate) fn not_admin_msg() -> &'static str {
-    t!("Нет прав администратора: запустите от имени администратора", "Not an administrator: run the installer as administrator", ar: "لست مسؤولًا: شغّل المثبّت كمسؤول", ja: "管理者ではありません: 管理者として実行してください", pt: "Sem direitos de administrador: execute como administrador", zh: "没有管理员权限：请以管理员身份运行", es: "Sin permisos de administrador: ejecuta el instalador como administrador", de: "Kein Administrator: Starten Sie das Setup als Administrator", fr: "Vous n’êtes pas administrateur : relancez l’installeur en tant qu’administrateur", tr: "Yönetici izni yok: kurucuyu yönetici olarak aç", tw: "沒有系統管理員權限：請以系統管理員身分執行安裝程式", ko: "관리자 권한이 없습니다. 설치 프로그램을 관리자 권한으로 실행하세요.", uk: "Немає прав адміністратора: запустіть від імені адміністратора", pl: "Brak uprawnień administratora: uruchom instalator jako administrator")
+    t!("Нет прав администратора: запустите от имени администратора", "Not an administrator: run the installer as administrator", ar: "لست مسؤولًا: شغّل المثبّت كمسؤول", ja: "管理者ではありません: 管理者として実行してください", pt: "Sem direitos de administrador: execute como administrador", zh: "没有管理员权限：请以管理员身份运行", es: "Sin permisos de administrador: ejecuta el instalador como administrador", de: "Kein Administrator: Starten Sie das Setup als Administrator", fr: "Vous n’êtes pas administrateur : relancez l’installeur en tant qu’administrateur", tr: "Yönetici izni yok: kurucuyu yönetici olarak aç", tw: "沒有系統管理員權限：請以系統管理員身分執行安裝程式", ko: "관리자 권한이 없습니다. 설치 프로그램을 관리자 권한으로 실행하세요.", uk: "Немає прав адміністратора: запустіть від імені адміністратора", pl: "Brak uprawnień administratora: uruchom instalator jako administrator", cs: "Chybí práva správce: spusťte instalátor jako správce")
 }
 
 pub(crate) fn require_admin() -> Result<(), String> {
@@ -178,47 +180,46 @@ pub(crate) fn require_admin() -> Result<(), String> {
 // Shared by the window and the command line, so both do exactly the same thing.
 pub(crate) fn install_plugin(i: usize) -> Result<String, String> {
     let p = &PLUGINS[i];
-    let (inst, uninst) = p.actions.ok_or(t!("установка недоступна", "installation is not available", ar: "التثبيت غير متوفر", ja: "インストールは利用できません", pt: "a instalação não está disponível", zh: "安装不可用", es: "la instalación no está disponible", de: "Installation nicht verfügbar", fr: "l’installation n’est pas disponible", tr: "yükleme maalesef mevcut değil", tw: "安裝功能無法使用", uk: "установлення недоступне", pl: "instalacja jest niedostępna"))?;
+    if !p.offered { return (p.install)().map(|()| String::new()); } // says that it can only be removed
     require_admin()?;
-    init().inspect_err(|e| log(&tf!("{}: ОШИБКА {e}", "{}: ERROR {e}", ar: "{}: خطأ {e}", ja: "{}: エラー {e}", pt: "{}: ERRO {e}", zh: "{}：错误 {e}", es: "{}: ERROR {e}", de: "{}: FEHLER {e}", fr: "{} : ERREUR {e}", tr: "{}: HATA {e}", tw: "{}：錯誤 {e}", uk: "{}: ПОМИЛКА {e}", pl: "{}: BŁĄD {e}", p.name)))?; // before anything is written: no user, no install
+    init().inspect_err(|e| log(&tf!("{}: ОШИБКА {e}", "{}: ERROR {e}", ar: "{}: خطأ {e}", ja: "{}: エラー {e}", pt: "{}: ERRO {e}", zh: "{}：错误 {e}", es: "{}: ERROR {e}", de: "{}: FEHLER {e}", fr: "{} : ERREUR {e}", tr: "{}: HATA {e}", tw: "{}：錯誤 {e}", uk: "{}: ПОМИЛКА {e}", pl: "{}: BŁĄD {e}", cs: "{}: CHYBA {e}", ko: "{}: 오류 {e}", p.name)))?; // before anything is written: no user, no install
     let was = (p.installed)(); // already installed = an update: a failure must not remove the working copy
     WARN.lock().unwrap().clear();
     // one per run is enough: Windows keeps at most one a day, and each try starts PowerShell
     static POINT: AtomicBool = AtomicBool::new(false);
     if !POINT.swap(true, Relaxed) {
-        soft(t!("точка восстановления не создана", "restore point was not created", ar: "لم تُنشأ نقطة استعادة", ja: "復元ポイントを作成できませんでした", pt: "o ponto de restauração não foi criado", zh: "未创建还原点", es: "no se creó el punto de restauración", de: "Wiederherstellungspunkt wurde nicht erstellt", fr: "le point de restauration n’a pas été créé", tr: "geri yükleme noktası oluşturulmadı", tw: "未建立還原點", uk: "точку відновлення не створено", pl: "nie utworzono punktu przywracania"), checkpoint());
+        soft(t!("точка восстановления не создана", "restore point was not created", ar: "لم تُنشأ نقطة استعادة", ja: "復元ポイントを作成できませんでした", pt: "o ponto de restauração não foi criado", zh: "未创建还原点", es: "no se creó el punto de restauración", de: "Wiederherstellungspunkt wurde nicht erstellt", fr: "le point de restauration n’a pas été créé", tr: "geri yükleme noktası oluşturulmadı", tw: "未建立還原點", uk: "точку відновлення не створено", pl: "nie utworzono punktu przywracania", cs: "bod obnovení nebyl vytvořen", ko: "복원 지점을 만들지 못했습니다"), checkpoint());
     }
-    if let Err(e) = inst() {
-        log(&tf!("{}: ОШИБКА {e}", "{}: ERROR {e}", ar: "{}: خطأ {e}", ja: "{}: エラー {e}", pt: "{}: ERRO {e}", zh: "{}：错误 {e}", es: "{}: ERROR {e}", de: "{}: FEHLER {e}", fr: "{} : ERREUR {e}", tr: "{}: HATA {e}", tw: "{}：錯誤 {e}", uk: "{}: ПОМИЛКА {e}", pl: "{}: BŁĄD {e}", p.name));
+    if let Err(e) = (p.install)() {
+        log(&tf!("{}: ОШИБКА {e}", "{}: ERROR {e}", ar: "{}: خطأ {e}", ja: "{}: エラー {e}", pt: "{}: ERRO {e}", zh: "{}：错误 {e}", es: "{}: ERROR {e}", de: "{}: FEHLER {e}", fr: "{} : ERREUR {e}", tr: "{}: HATA {e}", tw: "{}：錯誤 {e}", uk: "{}: ПОМИЛКА {e}", pl: "{}: BŁĄD {e}", cs: "{}: CHYBA {e}", ko: "{}: 오류 {e}", p.name));
         if was {
             return Err(e);
         }
-        let rollback = match uninst() {
-            Ok(()) => t!("автоматический откат завершён", "automatic rollback completed", ar: "اكتمل التراجع التلقائي", ja: "自動ロールバックが完了しました", pt: "reversão automática concluída", zh: "自动回滚已完成", es: "reversión automática completada", de: "automatisches Zurücksetzen abgeschlossen", fr: "la restauration automatique est terminée", tr: "otomatik geri yüklersin diye halletik", tw: "自動復原已完成", uk: "автоматичний відкат завершено", pl: "ukończono automatyczne wycofanie zmian").to_string(),
-            Err(u) => tf!("ошибка автоматического отката: {u}", "automatic rollback failed: {u}", ar: "فشل التراجع التلقائي: {u}", ja: "自動ロールバックに失敗しました: {u}", pt: "a reversão automática falhou: {u}", zh: "自动回滚失败：{u}", es: "falló la reversión automática: {u}", de: "automatisches Zurücksetzen fehlgeschlagen: {u}", fr: "échec de la restauration automatique : {u}", tr: "otomatik yüklersin diye yapacaktık hata aldık: {u}", tw: "自動復原失敗：{u}", uk: "помилка автоматичного відкату: {u}", pl: "automatyczne wycofanie zmian nie powiodło się: {u}"),
+        let rollback = match (p.uninstall)() {
+            Ok(()) => t!("автоматический откат завершён", "automatic rollback completed", ar: "اكتمل التراجع التلقائي", ja: "自動ロールバックが完了しました", pt: "reversão automática concluída", zh: "自动回滚已完成", es: "reversión automática completada", de: "automatisches Zurücksetzen abgeschlossen", fr: "la restauration automatique est terminée", tr: "otomatik geri yüklersin diye halletik", tw: "自動復原已完成", uk: "автоматичний відкат завершено", pl: "ukończono automatyczne wycofanie zmian", cs: "automatický návrat dokončen", ko: "자동 되돌리기 완료").to_string(),
+            Err(u) => tf!("ошибка автоматического отката: {u}", "automatic rollback failed: {u}", ar: "فشل التراجع التلقائي: {u}", ja: "自動ロールバックに失敗しました: {u}", pt: "a reversão automática falhou: {u}", zh: "自动回滚失败：{u}", es: "falló la reversión automática: {u}", de: "automatisches Zurücksetzen fehlgeschlagen: {u}", fr: "échec de la restauration automatique : {u}", tr: "otomatik yüklersin diye yapacaktık hata aldık: {u}", tw: "自動復原失敗：{u}", uk: "помилка автоматичного відкату: {u}", pl: "automatyczne wycofanie zmian nie powiodło się: {u}", cs: "automatický návrat selhal: {u}", ko: "자동 되돌리기 실패: {u}"),
         };
         log(&format!("{}: {rollback}", p.name));
         return Err(format!("{e} ({rollback})"));
     }
-    updater_sync(); // first install: the WinRust-update task appears (a failure is a warning)
+    updater_sync(); // the installed copy and its entry in Installed apps (a failure is a warning)
     let w = WARN.lock().unwrap().clone();
-    log(&format!("{}: {} {}", p.name, if was { t!("обновлён", "updated", ar: "محدّث", ja: "更新済み", pt: "atualizado", zh: "已更新", es: "actualizado", de: "aktualisiert", fr: "mis à jour", tr: "güncellendi", tw: "已更新", uk: "оновлено", pl: "zaktualizowano") } else { t!("установлен", "installed", ar: "مثبّت", ja: "インストール済み", pt: "instalado", zh: "已安装", es: "instalado", de: "installiert", fr: "installé", tr: "yüklendi", tw: "已安裝", uk: "установлено", pl: "zainstalowano") }, w.join(" | ")));
-    let note = if w.is_empty() { String::new() } else { tf!(" Предупреждений: {} (см. %ProgramData%\\plugin-launcher\\install.log).", " Warnings: {} (see %ProgramData%\\plugin-launcher\\install.log).", ar: " التحذيرات: {} (راجع %ProgramData%\\plugin-launcher\\install.log).", ja: " 警告: {} 件 (%ProgramData%\\plugin-launcher\\install.log を参照)。", pt: " Avisos: {} (veja %ProgramData%\\plugin-launcher\\install.log).", zh: " 警告：{}（见 %ProgramData%\\plugin-launcher\\install.log）。", es: " Advertencias: {} (consulta %ProgramData%\\plugin-launcher\\install.log).", de: " Warnungen: {} (siehe %ProgramData%\\plugin-launcher\\install.log).", fr: " Avertissements : {} (voir %ProgramData%\\plugin-launcher\\install.log).", tr: " Uyarılar: {} (bkz. %ProgramData%\\plugin-launcher\\install.log).", tw: " 警告：{}（請參閱 %ProgramData%\\plugin-launcher\\install.log）。", uk: " Попереджень: {} (див. %ProgramData%\\plugin-launcher\\install.log).", pl: " Ostrzeżenia: {} (zobacz %ProgramData%\\plugin-launcher\\install.log).", w.len()) };
-    Ok(format!("{} {}.{note}", p.name, if was { t!("обновлён", "updated", ar: "محدّث", ja: "更新済み", pt: "atualizado", zh: "已更新", es: "actualizado", de: "aktualisiert", fr: "mis à jour", tr: "güncellendi", tw: "已更新", uk: "оновлено", pl: "zaktualizowano") } else { t!("установлен", "installed", ar: "مثبّت", ja: "インストール済み", pt: "instalado", zh: "已安装", es: "instalado", de: "installiert", fr: "installé", tr: "yüklendi", tw: "已安裝", uk: "установлено", pl: "zainstalowano") }))
+    log(&format!("{}: {} {}", p.name, if was { t!("обновлён", "updated", ar: "محدّث", ja: "更新済み", pt: "atualizado", zh: "已更新", es: "actualizado", de: "aktualisiert", fr: "mis à jour", tr: "güncellendi", tw: "已更新", uk: "оновлено", pl: "zaktualizowano", cs: "aktualizováno", ko: "업데이트됨") } else { t!("установлен", "installed", ar: "مثبّت", ja: "インストール済み", pt: "instalado", zh: "已安装", es: "instalado", de: "installiert", fr: "installé", tr: "yüklendi", tw: "已安裝", uk: "установлено", pl: "zainstalowano", cs: "nainstalováno", ko: "설치됨") }, w.join(" | ")));
+    let note = if w.is_empty() { String::new() } else { tf!(" Предупреждений: {} (см. %ProgramData%\\plugin-launcher\\install.log).", " Warnings: {} (see %ProgramData%\\plugin-launcher\\install.log).", ar: " التحذيرات: {} (راجع %ProgramData%\\plugin-launcher\\install.log).", ja: " 警告: {} 件 (%ProgramData%\\plugin-launcher\\install.log を参照)。", pt: " Avisos: {} (veja %ProgramData%\\plugin-launcher\\install.log).", zh: " 警告：{}（见 %ProgramData%\\plugin-launcher\\install.log）。", es: " Advertencias: {} (consulta %ProgramData%\\plugin-launcher\\install.log).", de: " Warnungen: {} (siehe %ProgramData%\\plugin-launcher\\install.log).", fr: " Avertissements : {} (voir %ProgramData%\\plugin-launcher\\install.log).", tr: " Uyarılar: {} (bkz. %ProgramData%\\plugin-launcher\\install.log).", tw: " 警告：{}（請參閱 %ProgramData%\\plugin-launcher\\install.log）。", uk: " Попереджень: {} (див. %ProgramData%\\plugin-launcher\\install.log).", pl: " Ostrzeżenia: {} (zobacz %ProgramData%\\plugin-launcher\\install.log).", cs: " Upozornění: {} (viz %ProgramData%\\plugin-launcher\\install.log).", ko: " 경고: {}개(%ProgramData%\\plugin-launcher\\install.log 참조).", w.len()) };
+    Ok(format!("{} {}.{note}", p.name, if was { t!("обновлён", "updated", ar: "محدّث", ja: "更新済み", pt: "atualizado", zh: "已更新", es: "actualizado", de: "aktualisiert", fr: "mis à jour", tr: "güncellendi", tw: "已更新", uk: "оновлено", pl: "zaktualizowano", cs: "aktualizováno", ko: "업데이트됨") } else { t!("установлен", "installed", ar: "مثبّت", ja: "インストール済み", pt: "instalado", zh: "已安装", es: "instalado", de: "installiert", fr: "installé", tr: "yüklendi", tw: "已安裝", uk: "установлено", pl: "zainstalowano", cs: "nainstalováno", ko: "설치됨") }))
 }
 
 pub(crate) fn uninstall_plugin(i: usize) -> Result<String, String> {
     let p = &PLUGINS[i];
-    let (_, uninst) = p.actions.ok_or(t!("удаление недоступно", "uninstall is not available", ar: "إلغاء التثبيت غير متوفر", ja: "アンインストールは利用できません", pt: "a desinstalação não está disponível", zh: "卸载不可用", es: "la desinstalación no está disponible", de: "Deinstallation nicht verfügbar", fr: "la désinstallation n’est pas disponible", tr: "gerikaldırma'n mümkün değil", tw: "解除安裝功能無法使用", uk: "видалення недоступне", pl: "odinstalowanie jest niedostępne"))?;
     require_admin()?;
     WARN.lock().unwrap().clear();
     init_soft();
-    uninst().inspect_err(|e| log(&tf!("{}: ОШИБКА удаления {e}", "{}: uninstall ERROR {e}", ar: "{}: خطأ في إلغاء التثبيت {e}", ja: "{}: アンインストール エラー {e}", pt: "{}: ERRO ao desinstalar {e}", zh: "{}：卸载错误 {e}", es: "{}: ERROR al desinstalar {e}", de: "{}: FEHLER bei der Deinstallation {e}", fr: "{} : ERREUR de désinstallation {e}", tr: "{}: kaldırma HATASI {e}", tw: "{}：解除安裝錯誤 {e}", uk: "{}: ПОМИЛКА видалення {e}", pl: "{}: BŁĄD odinstalowywania {e}", p.name)))?;
+    (p.uninstall)().inspect_err(|e| log(&tf!("{}: ОШИБКА удаления {e}", "{}: uninstall ERROR {e}", ar: "{}: خطأ في إلغاء التثبيت {e}", ja: "{}: アンインストール エラー {e}", pt: "{}: ERRO ao desinstalar {e}", zh: "{}：卸载错误 {e}", es: "{}: ERROR al desinstalar {e}", de: "{}: FEHLER bei der Deinstallation {e}", fr: "{} : ERREUR de désinstallation {e}", tr: "{}: kaldırma HATASI {e}", tw: "{}：解除安裝錯誤 {e}", uk: "{}: ПОМИЛКА видалення {e}", pl: "{}: BŁĄD odinstalowywania {e}", cs: "{}: CHYBA odinstalace {e}", ko: "{}: 제거 오류 {e}", p.name)))?;
     updater_sync();
     let w = WARN.lock().unwrap().clone();
-    log(&format!("{}: {} {}", p.name, t!("удалён", "removed", ar: "أُزيل", ja: "削除済み", pt: "removido", zh: "已移除", es: "quitado", de: "entfernt", fr: "supprimé", tr: "kaldırıldı", tw: "已移除", uk: "видалено", pl: "usunięto"), w.join(" | ")));
-    let note = if w.is_empty() { String::new() } else { tf!(" Предупреждений: {} (см. %ProgramData%\\plugin-launcher\\install.log).", " Warnings: {} (see %ProgramData%\\plugin-launcher\\install.log).", ar: " التحذيرات: {} (راجع %ProgramData%\\plugin-launcher\\install.log).", ja: " 警告: {} 件 (%ProgramData%\\plugin-launcher\\install.log を参照)。", pt: " Avisos: {} (veja %ProgramData%\\plugin-launcher\\install.log).", zh: " 警告：{}（见 %ProgramData%\\plugin-launcher\\install.log）。", es: " Advertencias: {} (consulta %ProgramData%\\plugin-launcher\\install.log).", de: " Warnungen: {} (siehe %ProgramData%\\plugin-launcher\\install.log).", fr: " Avertissements : {} (voir %ProgramData%\\plugin-launcher\\install.log).", tr: " Uyarılar: {} (bkz. %ProgramData%\\plugin-launcher\\install.log).", tw: " 警告：{}（請參閱 %ProgramData%\\plugin-launcher\\install.log）。", uk: " Попереджень: {} (див. %ProgramData%\\plugin-launcher\\install.log).", pl: " Ostrzeżenia: {} (zobacz %ProgramData%\\plugin-launcher\\install.log).", w.len()) };
-    Ok(tf!("{} удалён.{note}", "{} removed.{note}", ar: "أُزيل {}.{note}", ja: "{} を削除しました。{note}", pt: "{} removido.{note}", zh: "{} 已移除。{note}", es: "{} quitado.{note}", de: "{} entfernt.{note}", fr: "{} supprimé.{note}", tr: "{} kaldırıldı.{note}", tw: "{} 已移除。{note}", uk: "{} видалено.{note}", pl: "Usunięto {}.{note}", p.name))
+    log(&format!("{}: {} {}", p.name, t!("удалён", "removed", ar: "أُزيل", ja: "削除済み", pt: "removido", zh: "已移除", es: "quitado", de: "entfernt", fr: "supprimé", tr: "kaldırıldı", tw: "已移除", uk: "видалено", pl: "usunięto", cs: "odebráno", ko: "제거됨"), w.join(" | ")));
+    let note = if w.is_empty() { String::new() } else { tf!(" Предупреждений: {} (см. %ProgramData%\\plugin-launcher\\install.log).", " Warnings: {} (see %ProgramData%\\plugin-launcher\\install.log).", ar: " التحذيرات: {} (راجع %ProgramData%\\plugin-launcher\\install.log).", ja: " 警告: {} 件 (%ProgramData%\\plugin-launcher\\install.log を参照)。", pt: " Avisos: {} (veja %ProgramData%\\plugin-launcher\\install.log).", zh: " 警告：{}（见 %ProgramData%\\plugin-launcher\\install.log）。", es: " Advertencias: {} (consulta %ProgramData%\\plugin-launcher\\install.log).", de: " Warnungen: {} (siehe %ProgramData%\\plugin-launcher\\install.log).", fr: " Avertissements : {} (voir %ProgramData%\\plugin-launcher\\install.log).", tr: " Uyarılar: {} (bkz. %ProgramData%\\plugin-launcher\\install.log).", tw: " 警告：{}（請參閱 %ProgramData%\\plugin-launcher\\install.log）。", uk: " Попереджень: {} (див. %ProgramData%\\plugin-launcher\\install.log).", pl: " Ostrzeżenia: {} (zobacz %ProgramData%\\plugin-launcher\\install.log).", cs: " Upozornění: {} (viz %ProgramData%\\plugin-launcher\\install.log).", ko: " 경고: {}개(%ProgramData%\\plugin-launcher\\install.log 참조).", w.len()) };
+    Ok(tf!("{} удалён.{note}", "{} removed.{note}", ar: "أُزيل {}.{note}", ja: "{} を削除しました。{note}", pt: "{} removido.{note}", zh: "{} 已移除。{note}", es: "{} quitado.{note}", de: "{} entfernt.{note}", fr: "{} supprimé.{note}", tr: "{} kaldırıldı.{note}", tw: "{} 已移除。{note}", uk: "{} видалено.{note}", pl: "Usunięto {}.{note}", cs: "{} odebráno.{note}", ko: "{} 제거됨.{note}", p.name))
 }
 
 fn starts_at_logon(name: &str, exe: &Path, args: &str) -> bool {
@@ -229,7 +230,7 @@ fn starts_at_logon(name: &str, exe: &Path, args: &str) -> bool {
 pub(crate) fn leftovers(name: &str) -> bool {
     match name {
         "rust-search" => program_files().join(r"WinRust\journal\rust-search.txt").is_file(),
-        "topbar" | "wiztree" | "photoview" | "rust-settings" | "rust-shortcuts" | "rust-explorer-app" | "wintools" | "purge" => {
+        "topbar" | "wiztree" | "photoview" | "rust-settings" | "rust-shortcuts" | "rust-explorer-app" | "wintools" | "purge" | "monitor" => {
             tool_files(name).is_ok_and(|files| !files.is_empty()) || tool_link(name).is_some() || match name {
                 "topbar" => ["topbar", "reshell"].iter().any(|n| {
                     let exe = bar_dir().join(format!("{n}.exe"));
@@ -237,6 +238,7 @@ pub(crate) fn leftovers(name: &str) -> bool {
                 }),
                 "rust-settings" => starts_at_logon("WinRustWallpaper", &st_dir().join("rs-wallpaper.exe"), "")
                     || starts_at_logon("WinRustNightLight", &st_dir().join("rust-settings.exe"), " --nightlight"),
+                "monitor" => mn_in_place() || mn_first_install(),
                 "wintools" => wt_leftovers(),
                 "photoview" => i18n::reg::exists(r"HKLM\SOFTWARE\WinRust\PhotoView\Capabilities", Some("ApplicationName")),
                 _ => false,
@@ -263,8 +265,8 @@ fn sweep(what: Settings) {
     fail(winrust_common::launch::as_user(|| sweep::delete(&d, &sweep::traces(&d))));
     let ask = || {
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let text = t!("Удалить и ваши настройки WinRust, напоминания и историю поиска? Моды, несохранённый текст Блокнота и копии реестра останутся.", "Delete your WinRust settings, reminders and search history too? Mods, unsaved Notepad text and registry backups stay.", ar: "هل تريد أيضًا حذف إعدادات WinRust والتذكيرات وسجل البحث؟ ستبقى التعديلات ونصوص المفكرة غير المحفوظة ونسخ السجل الاحتياطية.", ja: "WinRust の設定、リマインダー、検索履歴も削除しますか? Mod、メモ帳の未保存テキスト、レジストリのバックアップは残ります。", pt: "Excluir também as configurações, os lembretes e o histórico de pesquisa do WinRust? Mods, texto não salvo do Bloco de Notas e backups do registro permanecem.", zh: "是否同时删除 WinRust 的设置、提醒和搜索历史？模组、记事本中未保存的文本和注册表备份会保留。", es: "¿Eliminar también los ajustes, recordatorios e historial de búsqueda de WinRust? Los mods, el texto sin guardar del Bloc de notas y las copias del registro se conservan.", de: "Auch Ihre WinRust-Einstellungen, Erinnerungen und den Suchverlauf löschen? Mods, nicht gespeicherter Editor-Text und Registrierungssicherungen bleiben.", fr: "Supprimer aussi vos réglages WinRust, vos rappels et l’historique de recherche ? Les mods, le texte non enregistré du Bloc-notes et les sauvegardes du registre restent.", tr: "WinRust ayarlarınız, anımsatıcılarınız ve arama geçmişiniz de silinsin mi? Modlar, kaydedilmemiş Not Defteri metni ve kayıt defteri yedekleri kalır.", tw: "是否一併刪除 WinRust 的設定、提醒與搜尋記錄？模組、記事本中未儲存的文字與登錄備份會保留。", uk: "Видалити також ваші налаштування WinRust, нагадування та історію пошуку? Моди, незбережений текст Блокнота й копії реєстру залишаться.", pl: "Usunąć też Twoje ustawienia WinRust, przypomnienia i historię wyszukiwania? Mody, niezapisany tekst w Notatniku i kopie rejestru zostaną.");
-        unsafe { MessageBoxW(null_mut(), wide(text).as_ptr(), wide("WinRust").as_ptr(), MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES }
+        let text = t!("Удалить и ваши настройки WinTahoe, напоминания и историю поиска? Моды, несохранённый текст Блокнота и копии реестра останутся.", "Delete your WinTahoe settings, reminders and search history too? Mods, unsaved Notepad text and registry backups stay.", ar: "هل تريد أيضًا حذف إعدادات WinTahoe والتذكيرات وسجل البحث؟ ستبقى التعديلات ونصوص المفكرة غير المحفوظة ونسخ السجل الاحتياطية.", ja: "WinTahoe の設定、リマインダー、検索履歴も削除しますか? Mod、メモ帳の未保存テキスト、レジストリのバックアップは残ります。", pt: "Excluir também as configurações, os lembretes e o histórico de pesquisa do WinTahoe? Mods, texto não salvo do Bloco de Notas e backups do registro permanecem.", zh: "是否同时删除 WinTahoe 的设置、提醒和搜索历史？模组、记事本中未保存的文本和注册表备份会保留。", es: "¿Eliminar también los ajustes, recordatorios e historial de búsqueda de WinTahoe? Los mods, el texto sin guardar del Bloc de notas y las copias del registro se conservan.", de: "Auch Ihre WinTahoe-Einstellungen, Erinnerungen und den Suchverlauf löschen? Mods, nicht gespeicherter Editor-Text und Registrierungssicherungen bleiben.", fr: "Supprimer aussi vos réglages WinTahoe, vos rappels et l’historique de recherche ? Les mods, le texte non enregistré du Bloc-notes et les sauvegardes du registre restent.", tr: "WinTahoe ayarlarınız, anımsatıcılarınız ve arama geçmişiniz de silinsin mi? Modlar, kaydedilmemiş Not Defteri metni ve kayıt defteri yedekleri kalır.", tw: "是否一併刪除 WinTahoe 的設定、提醒與搜尋記錄？模組、記事本中未儲存的文字與登錄備份會保留。", uk: "Видалити також ваші налаштування WinTahoe, нагадування та історію пошуку? Моди, незбережений текст Блокнота й копії реєстру залишаться.", pl: "Usunąć też Twoje ustawienia WinTahoe, przypomnienia i historię wyszukiwania? Mody, niezapisany tekst w Notatniku i kopie rejestru zostaną.", cs: "Odstranit i vaše nastavení WinTahoe, připomenutí a historii hledání? Mody, neuložený text Poznámkového bloku a zálohy registru zůstanou.", ko: "WinTahoe 설정, 미리 알림, 검색 기록도 삭제할까요? 모드, 저장하지 않은 메모장 텍스트, 레지스트리 백업은 남습니다.");
+        unsafe { MessageBoxW(null_mut(), wide(text).as_ptr(), wide(i18n::install::PRODUCT).as_ptr(), MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES }
     };
     if what == Settings::Keep || what == Settings::Ask && !ask() {
         return;
@@ -287,8 +289,7 @@ pub(crate) fn rollback_with(settings: Settings, mut on_result: impl FnMut(usize,
     let mut errs = Vec::new();
     for (i, p) in PLUGINS.iter().enumerate().rev() {
         if !((p.installed)() || leftovers(p.name)) { continue; }
-        let Some((_, uninst)) = p.actions else { continue };
-        match uninst() {
+        match (p.uninstall)() {
             Ok(()) => on_result(i, Ok(())),
             Err(e) => {
                 log(&format!("{}: {e}", p.name));
@@ -297,17 +298,17 @@ pub(crate) fn rollback_with(settings: Settings, mut on_result: impl FnMut(usize,
             }
         }
     }
-    updater_sync(); // nothing left: the update task and the installer copy go too
+    updater_sync(); // nothing left: the installed copy goes too
     if errs.is_empty() && !PLUGINS.iter().any(|p| (p.installed)()) {
         sweep(settings);
     }
     let warnings = WARN.lock().unwrap().join(" | ");
     let note = if warnings.is_empty() { "" } else {
         log(&format!("rollback: {warnings}"));
-        t!(" Есть предупреждения (см. %ProgramData%\\plugin-launcher\\install.log).", " See warnings in %ProgramData%\\plugin-launcher\\install.log.", ar: " راجع التحذيرات في %ProgramData%\\plugin-launcher\\install.log.", ja: " 警告は %ProgramData%\\plugin-launcher\\install.log を参照してください。", pt: " Veja os avisos em %ProgramData%\\plugin-launcher\\install.log.", zh: " 警告请见 %ProgramData%\\plugin-launcher\\install.log。", es: " Consulta las advertencias en %ProgramData%\\plugin-launcher\\install.log.", de: " Warnungen siehe %ProgramData%\\plugin-launcher\\install.log.", fr: " Voir les avertissements dans %ProgramData%\\plugin-launcher\\install.log.", tr: " %ProgramData%\\plugin-launcher\\install.log dosyasındaki uyarıları inceleyin.", tw: " 請參閱 %ProgramData%\\plugin-launcher\\install.log 中的警告。", uk: " Див. попередження у %ProgramData%\\plugin-launcher\\install.log.", pl: " Zobacz ostrzeżenia w %ProgramData%\\plugin-launcher\\install.log.")
+        t!(" Есть предупреждения (см. %ProgramData%\\plugin-launcher\\install.log).", " See warnings in %ProgramData%\\plugin-launcher\\install.log.", ar: " راجع التحذيرات في %ProgramData%\\plugin-launcher\\install.log.", ja: " 警告は %ProgramData%\\plugin-launcher\\install.log を参照してください。", pt: " Veja os avisos em %ProgramData%\\plugin-launcher\\install.log.", zh: " 警告请见 %ProgramData%\\plugin-launcher\\install.log。", es: " Consulta las advertencias en %ProgramData%\\plugin-launcher\\install.log.", de: " Warnungen siehe %ProgramData%\\plugin-launcher\\install.log.", fr: " Voir les avertissements dans %ProgramData%\\plugin-launcher\\install.log.", tr: " %ProgramData%\\plugin-launcher\\install.log dosyasındaki uyarıları inceleyin.", tw: " 請參閱 %ProgramData%\\plugin-launcher\\install.log 中的警告。", uk: " Див. попередження у %ProgramData%\\plugin-launcher\\install.log.", pl: " Zobacz ostrzeżenia w %ProgramData%\\plugin-launcher\\install.log.", cs: " Viz upozornění v %ProgramData%\\plugin-launcher\\install.log.", ko: " %ProgramData%\\plugin-launcher\\install.log의 경고를 확인하세요.")
     };
     if errs.is_empty() {
-        Ok(tf!("Все плагины удалены.{note}", "All plugins removed.{note}", ar: "أُزيلت كل المكونات الإضافية.{note}", ja: "すべてのプラグインを削除しました。{note}", pt: "Todos os plugins foram removidos.{note}", zh: "所有插件已移除。{note}", es: "Se quitaron todos los plugins.{note}", de: "Alle Plugins entfernt.{note}", fr: "Tous les composants ont été supprimés.{note}", tr: "Bütün pluginler yok edildi 💥.{note}", tw: "所有外掛程式已移除。{note}", uk: "Усі плагіни видалено.{note}", pl: "Usunięto wszystkie wtyczki.{note}"))
+        Ok(tf!("Все плагины удалены.{note}", "All plugins removed.{note}", ar: "أُزيلت كل المكونات الإضافية.{note}", ja: "すべてのプラグインを削除しました。{note}", pt: "Todos os plugins foram removidos.{note}", zh: "所有插件已移除。{note}", es: "Se quitaron todos los plugins.{note}", de: "Alle Plugins entfernt.{note}", fr: "Tous les composants ont été supprimés.{note}", tr: "Bütün pluginler yok edildi 💥.{note}", tw: "所有外掛程式已移除。{note}", uk: "Усі плагіни видалено.{note}", pl: "Usunięto wszystkie wtyczki.{note}", cs: "Všechny pluginy byly odebrány.{note}", ko: "모든 플러그인을 제거했습니다.{note}"))
     } else {
         Err(format!("{}{note}", errs.join("; ")))
     }

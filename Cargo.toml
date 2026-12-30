@@ -22,8 +22,16 @@ name = "install-assoc"
 path = "src/install/tools/assoc.rs"
 
 [[test]]
+name = "install-taskmgr-debugger"
+path = "src/install/taskmgr_debugger.rs"
+
+[[test]]
 name = "install-selection"
 path = "src/selection.rs"
+
+[[test]]
+name = "installer-hello"
+path = "src/ui/hello_time.rs"
 
 [[test]]
 name = "installer-desktop"
@@ -42,51 +50,15 @@ name = "install-preview"
 path = "src/cli/preview.rs"
 
 [[test]]
-name = "cli-wintools"
-path = "src/cli/wintools.rs"
-
-[[test]]
-name = "ui-wintools-state"
-path = "src/ui/wintools_state.rs"
-
-[[test]]
-name = "ui-model"
-path = "src/ui/model.rs"
-
-[[test]]
-name = "update-manifest"
-path = "src/update/manifest.rs"
+name = "update-signed"
+path = "src/update/signed.rs"
 [[test]]
 name = "update-swap"
 path = "tests/update_swap.rs"
 
 [[test]]
-name = "update-schedule"
-path = "src/update/schedule.rs"
-
-[[test]]
-name = "update-stage2"
-path = "src/update/stage2.rs"
-
-[[test]]
 name = "install-sweep"
 path = "src/install/sweep.rs"
-
-[[test]]
-name = "update-channel"
-path = "src/update/channel_logic.rs"
-
-[[test]]
-name = "dev-download-state"
-path = "src/updater_ui/dev_download.rs"
-
-[[test]]
-name = "dev-manifest"
-path = "src/update/dev_manifest.rs"
-
-[[test]]
-name = "dev-install-logic"
-path = "src/update/dev_install_logic.rs"
 
 [[test]]
 name = "install-put"
@@ -116,7 +88,7 @@ name = "explorer-folder-backups"
 path = "src/install/explorer/folder_backup.rs"
 
 [dependencies]
-winrust-common = { path = "common", features = ["ed25519-dalek"] }
+winrust-common = { path = "common" }
 ed25519-dalek = "3.0.0" # signed update manifests (src/update)
 sha2 = "0.10.8"
 windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications", "Win32_Foundation", "Win32_Networking_NetworkListManager", "Win32_System_Com", "Win32_System_Ole", "Win32_System_TaskScheduler", "Win32_System_Variant", "Win32_System_WinRT"] } # src/task.rs + src/update + src/notify_ui: scheduled tasks, connectivity check, native Windows toast without PowerShell
@@ -129,6 +101,7 @@ embed-resource = "3"
 [workspace]
 members = [
     "common",
+    "common/window",
     "ReShell",
     "plugins/topbar",
     "plugins/rtaskmgr-win32",
@@ -144,11 +117,11 @@ members = [
     "plugins/debloat",
     "plugins/purge",
     "plugins/rust-settings",
+    "plugins/monitor",
     "plugins/rust-shortcuts",
     "plugins/wintools",
     "plugins/oxid-settings",
     "tools/winrust-sign",
-    "tools/winrust-dev-dl",
 ]
 # Stay separate projects with their own target\ and Cargo.lock, because they need panic = "unwind" (the profile below is
 # shared by every member): rust-search's service threads must not take the process down.

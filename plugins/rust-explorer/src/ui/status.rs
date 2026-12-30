@@ -34,6 +34,8 @@ pub unsafe fn paint_status(h: HWND) {
             nw = p.x.max(0);
         }
     }
+    let finder = finder::on();
+    if finder { finder::paint_head(h, wdc); }
     if bottom > top {
         let right = nw + sc(LIST_MARGIN);
         fill(dc, rc(nw, top, right, bottom), listbg(), 0);
@@ -42,8 +44,8 @@ pub unsafe fn paint_status(h: HWND) {
         let mut hr: RECT = std::mem::zeroed();
         if !hdr.is_null() && IsWindowVisible(hdr) != 0 && GetClientRect(hdr, &mut hr) != 0 && hr.bottom > 0 {
             let hg = rc(nw, top, right, (top + hr.bottom).min(bottom));
-            fill(dc, hg, pal().bg, 0);
-            winrust_common::style::backdrop(dc, hg, sc(100) as f32 / 100.0);
+            fill(dc, hg, finder::ground(), 0);
+            if !finder { winrust_common::style::backdrop(dc, hg, sc(100) as f32 / 100.0); }
         }
         // the drag box of a margin drag also covers the margin strip between the pane and the list
         if let Some(mr) = marquee_rect_for(list) {
@@ -54,12 +56,10 @@ pub unsafe fn paint_status(h: HWND) {
         BitBlt(wdc, nw, top, right - nw, bottom - top, dc, nw, top, SRCCOPY);
     }
 
-    let strip = rc(0, cr.bottom - sc(STATUS_H), cr.right, cr.bottom);
-    let bg = CreateSolidBrush(pal().bg);
-    FillRect(dc, &strip, bg);
-    DeleteObject(bg);
-    winrust_common::style::backdrop(dc, strip, sc(100) as f32 / 100.0);
-    fill(dc, rc(0, strip.top, cr.right, strip.top + 1), pal().line, 0); // hairline above the status line
+    let strip = rc(if finder { nw } else { 0 }, cr.bottom - sc(STATUS_H), cr.right, cr.bottom);
+    fill_rect_solid(dc, &strip, finder::ground());
+    if !finder { winrust_common::style::backdrop(dc, strip, sc(100) as f32 / 100.0); }
+    fill(dc, rc(strip.left, strip.top, cr.right, strip.top + 1), pal().line, 0); // hairline above the status line
     let snap = ST.with(|c| {
         c.try_borrow().ok().map(|s| {
             // selected count and the total size of the selected files
@@ -76,7 +76,7 @@ pub unsafe fn paint_status(h: HWND) {
         })
     });
     if let Some((n, sel, bytes, drives)) = snap {
-        let selected = |s: usize| tf!("выбрано: {}", "{} selected", ar: "تم تحديد {}", ja: "{} 個選択", pt: "{} selecionado(s)", zh: "已选择 {} 项", es: "{} seleccionados", de: "{} ausgewählt", fr: "{} élément(s) sélectionné(s)", tr: "{} seçili", tw: "已選取 {} 個項目", uk: "вибрано: {}", pl: "zaznaczono: {}", s);
+        let selected = |s: usize| tf!("выбрано: {}", "{} selected", ar: "تم تحديد {}", ja: "{} 個選択", pt: "{} selecionado(s)", zh: "已选择 {} 项", es: "{} seleccionados", de: "{} ausgewählt", fr: "{} élément(s) sélectionné(s)", tr: "{} seçili", tw: "已選取 {} 個項目", uk: "вибрано: {}", pl: "zaznaczono: {}", cs: "Vybráno: {}", ko: "{}개 선택됨", s);
         let left = match (sel, bytes) {
             (0, _) => items_text(n),
             (s, 0) => format!("{}  \u{00B7}  {}", items_text(n), selected(s)),
@@ -84,24 +84,24 @@ pub unsafe fn paint_status(h: HWND) {
         };
         let left = crate::jobs::status_text().unwrap_or(left); // a copy, packing or unpacking in progress
         let by = [
-            t!("Имя", "Name", ar: "الاسم", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім'я", de: "Name", pl: "Nazwa"),
-            t!("Дата", "Date", ar: "التاريخ", ja: "日付", pt: "Data", zh: "日期", es: "Fecha", de: "Datum", tr: "Tarih", tw: "日期", ko: "날짜", uk: "Дата", pl: "Data"),
-            t!("Тип", "Type", ar: "النوع", ja: "種類", pt: "Tipo", zh: "类型", es: "Tipo", de: "Typ", tr: "Tür", tw: "類型", ko: "유형", uk: "Тип", pl: "Typ"),
-            t!("Размер", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір", pl: "Rozmiar"),
+            t!("Имя", "Name", ar: "الاسم", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім'я", de: "Name", pl: "Nazwa", cs: "Název"),
+            t!("Дата", "Date", ar: "التاريخ", ja: "日付", pt: "Data", zh: "日期", es: "Fecha", de: "Datum", tr: "Tarih", tw: "日期", ko: "날짜", uk: "Дата", pl: "Data", cs: "Datum", fr: "Date"),
+            t!("Тип", "Type", ar: "النوع", ja: "種類", pt: "Tipo", zh: "类型", es: "Tipo", de: "Typ", tr: "Tür", tw: "類型", ko: "유형", uk: "Тип", pl: "Typ", fr: "Type", cs: "Typ"),
+            t!("Размер", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір", pl: "Rozmiar", cs: "Velikost"),
             crate::availability::label(),
         ][SORT_COL.load(Relaxed).min(4)];
         let right = format!("{by} {}", if SORT_ASC.load(Relaxed) { "\u{2191}" } else { "\u{2193}" });
         let f = font(12, 400, ui_face()) as HFONT;
         let of = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as i32);
-        text(dc, &left, rc(strip.left + sc(14), strip.top, strip.right / 2, strip.bottom), pal().dim, DT_LEFT);
+        text(dc, &left, rc(strip.left + sc(14), strip.top, (strip.left + strip.right) / 2, strip.bottom), pal().dim, DT_LEFT);
         if !drives {
-            text(dc, &right, rc(strip.right / 2, strip.top, strip.right - sc(14), strip.bottom), pal().dim, DT_RIGHT);
+            text(dc, &right, rc((strip.left + strip.right) / 2, strip.top, strip.right - sc(14), strip.bottom), pal().dim, DT_RIGHT);
         }
         SelectObject(dc, of);
         DeleteObject(f);
     }
-    BitBlt(wdc, 0, strip.top, cr.right, sc(STATUS_H), dc, 0, strip.top, SRCCOPY);
+    BitBlt(wdc, strip.left, strip.top, cr.right - strip.left, sc(STATUS_H), dc, strip.left, strip.top, SRCCOPY);
     EndPaint(h, &ps);
 }
 

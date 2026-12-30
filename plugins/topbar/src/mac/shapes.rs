@@ -3,7 +3,7 @@
 use super::*;
 
 /// A rounded rectangle path (`rad` = corner radius) in `g`.
-pub(super) unsafe fn round_path(x: f32, y: f32, w: f32, h: f32, rad: f32) -> *mut GpPath {
+pub(crate) unsafe fn round_path(x: f32, y: f32, w: f32, h: f32, rad: f32) -> *mut GpPath {
     let d = (2.0 * rad).min(w).min(h).max(0.5);
     let mut path: *mut GpPath = null_mut();
     GdipCreatePath(FillModeAlternate, &mut path);

@@ -1,6 +1,6 @@
 //! Match Explorer's desktop menu without changing the style of other flyouts.
 use super::*;
-use winrust_common::{barmenu::Item, style::{ALL, MAC_LIGHT, OwnStyle, PALS, Pal}};
+use winrust_common::{barmenu::Item, style::Pal};
 
 thread_local! { pub(super) static LOOK: Cell<Option<Look>> = const { Cell::new(None) }; }
 
@@ -40,25 +40,7 @@ fn glyph(item: Option<Item>) -> &'static str {
 
 impl Look {
     pub(super) fn load(ids: &[Option<Item>]) -> Self {
-        let file = crate::appdata_file(r"WinRust\folder-style.txt");
-        // An elevated bar reads this user preference only as a short style name.
-        use std::io::Read;
-        let mut saved = String::new();
-        if let Ok(f) = std::fs::File::open(file) { let _ = f.take(64).read_to_string(&mut saved); }
-        let own = if std::env::var_os("WINRUST_STYLE").is_some() { OwnStyle::Bar } else { OwnStyle::parse(&saved) };
-        let (style, colors) = match own {
-            OwnStyle::Bar => (style(), *pal()),
-            _ => {
-                let selected = match own {
-                    OwnStyle::Fixed(s) => s,
-                    _ if crate::quick::windows_light()[0] => Style::Win11Light,
-                    _ => Style::Win11Dark,
-                };
-                let i = ALL.iter().position(|&s| s == selected).unwrap_or(0);
-                let light = selected == Style::Mac && winrust_common::style::mac_light();
-                (selected, if light { MAC_LIGHT } else { PALS[i] })
-            }
-        };
+        let (style, colors) = (style(), *pal());
         let mut glyphs = [""; crate::barmenu::CATALOG.len() + 1];
         for (slot, id) in glyphs.iter_mut().zip(ids) { *slot = glyph(*id); }
         Self { style, colors, glyphs }

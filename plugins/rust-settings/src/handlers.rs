@@ -61,7 +61,7 @@ pub(super) unsafe fn on_mousemove(hwnd: HWND, lp: LPARAM) -> LRESULT {
             } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
                 topbar_opts::card_at(rc.right, a.dpi, a.scroll, x, y)
             } else {
-                a.pages.get(a.page).and_then(|pg| row_at_scrolled(a, rc.right, x, y).filter(|&i| !matches!(pg.rows[i], Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::Detail(menu::Detail::Info(..)))))
+                a.pages.get(a.page).and_then(|pg| row_at_scrolled(a, rc.right, x, y).filter(|&i| !matches!(pg.rows[i], Row::Info(..) | Row::Header(_) | Row::Arrange(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::Detail(menu::Detail::Info(..)))))
             };
             let changed = std::mem::replace(&mut a.hover, now) != now;
             if changed {
@@ -159,7 +159,6 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
                 }));
                 run_cmd(hwnd, &label.unwrap_or_default(), cmd);
             }
-            Some(Act::Gallery(x, slot)) => { look::pick_style(x, col(rc.right, APP.with_borrow(|a| a.dpi)).0, col(rc.right, APP.with_borrow(|a| a.dpi)).1, slot); InvalidateRect(hwnd, null(), 0); }
             Some(Act::Swatch(x)) => { look::pick_color(hwnd, x, col(rc.right, APP.with_borrow(|a| a.dpi)).0, col(rc.right, APP.with_borrow(|a| a.dpi)).1); InvalidateRect(hwnd, null(), 0); }
             Some(Act::BarPos(x)) => { let dpi = APP.with_borrow(|a| a.dpi); let (l, r) = col(rc.right, dpi); topbar_opts::position_ui::pick_position(x, l, r, dpi); InvalidateRect(hwnd, null(), 0); }
             Some(Act::PowerPill(x)) => { let dpi = APP.with_borrow(|a| a.dpi); let (l, r) = col(rc.right, dpi); topbar_opts::position_ui::click_power_order(x, l, r, dpi); InvalidateRect(hwnd, null(), 0); }
@@ -284,8 +283,8 @@ fn step_page(cur: usize, len: usize, up: bool, visible: impl Fn(usize) -> bool) 
 #[test]
 fn arrow_keys_skip_hidden_topbar_page() {
     let vis = |i| page_visible_with(i, false);
-    assert_eq!(step_page(WALL_PAGE, PAGE_KEYS.len(), false, vis), MENU_PAGE);
-    assert_eq!(step_page(MENU_PAGE, PAGE_KEYS.len(), true, vis), WALL_PAGE);
+    assert_eq!(step_page(WALL_PAGE, PAGE_KEYS.len(), false, vis), WINDER_PAGE);
+    assert_eq!(step_page(WINDER_PAGE, PAGE_KEYS.len(), true, vis), WALL_PAGE);
     assert_eq!(step_page(0, PAGE_KEYS.len(), true, vis), 0);
     assert_eq!(step_page(PAGE_KEYS.len() - 1, PAGE_KEYS.len(), false, vis), PAGE_KEYS.len() - 1);
 }

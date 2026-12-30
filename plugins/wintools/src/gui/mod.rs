@@ -1,6 +1,6 @@
 //! The few Win32 wrappers every tool here needs: a window, native controls, a list, a tree, dialogs.
 //! Rule for callers: never hold a RefCell borrow across a call here that can pump or send messages.
-use crate::theme::{self, ui_font};
+use crate::{frame, theme::{self, ui_font}};
 use std::ptr::{null, null_mut};
 pub use windows_sys::Win32::{
     Foundation::*,
@@ -67,6 +67,11 @@ pub type Proc = unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT;
 
 /// A top-level window of `width` x `height` logical pixels; controls are made in WM_CREATE.
 pub fn window(class: &str, title: &str, width: i32, height: i32, proc: Proc, style: u32, ex: u32) -> HWND {
+    window_with(class, title, (width, height), proc, style, ex, frame::Head::Ours)
+}
+
+/// The same for a window that may paint its own head.
+pub fn window_with(class: &str, title: &str, (width, height): (i32, i32), proc: Proc, style: u32, ex: u32, head: frame::Head) -> HWND {
     unsafe {
         let icc = INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_LISTVIEW_CLASSES | ICC_TREEVIEW_CLASSES | ICC_BAR_CLASSES };
         InitCommonControlsEx(&icc);
@@ -85,6 +90,9 @@ pub fn window(class: &str, title: &str, width: i32, height: i32, proc: Proc, sty
         let h = CreateWindowExW(ex, class.as_ptr(), w(title).as_ptr(), style, p.x, p.y, p.w, p.h, null_mut(), null_mut(), wc.hInstance, null());
         assert!(!h.is_null(), "window was not created");
         apply_icon(h);
+        if style & WS_THICKFRAME != 0 && ex & WS_EX_TOOLWINDOW == 0 {
+            frame::dress(h, head);
+        }
         h
     }
 }
@@ -196,6 +204,7 @@ pub fn run(main: HWND, keys: &[(bool, u16, usize)]) {
 }
 
 pub fn ctl(parent: HWND, class: &str, label: &str, style: u32, ex: u32, id: usize) -> HWND {
+    let ex = if frame::on() { ex & !WS_EX_CLIENTEDGE } else { ex }; // Windows' sunken edge is a white line there
     unsafe {
         let h = CreateWindowExW(ex, w(class).as_ptr(), w(label).as_ptr(), WS_CHILD | WS_VISIBLE | style, 0, 0, 0, 0, parent, id as HMENU, GetModuleHandleW(null()), null());
         send(h, WM_SETFONT, ui_font() as usize, 1);
@@ -204,13 +213,15 @@ pub fn ctl(parent: HWND, class: &str, label: &str, style: u32, ex: u32, id: usiz
 }
 
 pub fn place(h: HWND, x: i32, y: i32, cx: i32, cy: i32) {
-    unsafe { MoveWindow(h, x, y, cx.max(0), cy.max(0), 1) };
+    let y = y + frame::head(unsafe { GetParent(h) });
+    let r = frame::pill(h, RECT { left: x, top: y, right: x + cx.max(0), bottom: y + cy.max(0) });
+    unsafe { MoveWindow(h, r.left, r.top, (r.right - r.left).max(0), (r.bottom - r.top).max(0), 1) };
 }
 
 pub fn client(h: HWND) -> (i32, i32) {
     let mut r: RECT = unsafe { std::mem::zeroed() };
     unsafe { GetClientRect(h, &mut r) };
-    (r.right, r.bottom)
+    (r.right, (r.bottom - frame::head(h)).max(0))
 }
 
 pub type Item<'a> = (usize, &'a str); // command id and label; id 0 = separator
@@ -227,7 +238,7 @@ pub fn menu(h: HWND, items: &[(&str, &[Item])]) {
             }
             AppendMenuW(bar, MF_POPUP | MF_OWNERDRAW, m as usize, theme::add_menu_label(title) as *const u16);
         }
-        SetMenu(h, bar);
+        frame::set_menu(h, bar);
     }
 }
 
@@ -244,7 +255,7 @@ pub fn popup(h: HWND, ids: &[usize], pt: POINT) -> usize {
             let mut it: MENUITEMINFOW = std::mem::zeroed();
             it.cbSize = size_of::<MENUITEMINFOW>() as u32;
             it.fMask = MIIM_DATA;
-            GetMenuItemInfoW(GetMenu(h), id as u32, 0, &mut it);
+            GetMenuItemInfoW(frame::menu_of(h), id as u32, 0, &mut it);
             AppendMenuW(m, MF_OWNERDRAW, id, it.dwItemData as *const u16);
         }
         theme::menu_bg(m);
@@ -268,6 +279,10 @@ pub const KIND_TAB: usize = 1;
 pub const KIND_FLAT: usize = 2;
 pub const KIND_FLAT_STRIP: usize = 3; // flat, on the darker tab strip
 pub const KIND_ACCENT: usize = 4;
+pub const KIND_MENU: usize = 5; // a capsule that opens a menu (WinTahoe)
+pub const KIND_DIGIT: usize = 6; // the calculator's keys: digits, functions, operators
+pub const KIND_FUNC: usize = 7;
+pub const KIND_OPER: usize = 8;
 
 pub fn set_kind(button: HWND, kind: usize) {
     unsafe { SetPropW(button, w("wr-kind").as_ptr(), kind as HANDLE) };

@@ -1,4 +1,5 @@
-//! wiztree, photoview, rust-settings, debloat, purge: small stand-alone tools, one exe each in its own Program Files folder.
+//! rust-settings, the disk map, the photo viewer, the shortcuts and the tools in one program (wintools): one exe each in its own
+//! Program Files folder. debloat and purge of WinRust are only removed here.
 use crate::*;
 use super::owned;
 
@@ -7,9 +8,7 @@ mod assoc;
 mod wintools;
 
 pub(crate) use apps::*;
-pub(crate) use wintools::{
-    set_wt_target, wt_dir, wt_leftovers, wt_effective_selection, wt_install, wt_installed_selection, wt_uninstall, wt_warning,
-};
+pub(crate) use wintools::{wt_dir, wt_install, wt_leftovers, wt_uninstall};
 
 // ---------- wiztree, photoview, debloat: small stand-alone tools, one exe each in its own Program Files folder ----------
 
@@ -73,15 +72,29 @@ pub(crate) fn db_dir() -> PathBuf {
     program_files().join("debloat")
 }
 
-/// Copies `exe` out of the payload into `dir` (an update: the running copy is killed first) and adds the Start Menu shortcut `lnk`.
-pub(crate) fn tool_install(exe: &str, dir: &Path, lnk: Option<&str>) -> Result<(), String> {
+/// After an update: an installed tool whose shortcut still has an earlier name gets the one of today.
+pub(crate) fn rename_links() {
+    for name in ["wiztree", "rust-shortcuts"] {
+        let Some((n, earlier)) = tool_labels(name).split_first() else { continue };
+        let Some(exe) = i18n::install::component_exe_paths(name).into_iter().next().filter(|p| p.is_file()) else { continue };
+        for old in earlier.iter().filter_map(|l| tool_link_named(name, l)) {
+            soft(n, shortcut(&start_lnk(n), &exe, "").and_then(|()| owned::remove_file(&old)));
+        }
+    }
+}
+
+/// Copies `exe` out of the payload into `dir` (an update: the running copy is killed first) and adds the Start Menu shortcut of `component`.
+pub(crate) fn tool_install(exe: &str, dir: &Path, component: Option<&str>) -> Result<(), String> {
     with_payload(&[exe], |d| {
         let dst = dir.join(exe);
         i18n::proc::kill_exe(&dst);
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         put(&d.join(exe), &dst)?;
-        if let Some(n) = lnk {
-            soft(&tf!("ярлык «{n}» в меню Пуск не создан, поиск его не увидит", "Start menu shortcut '{n}' was not created, search will not find it", ar: "لم يُنشأ اختصار قائمة ابدأ '{n}'، فلن يجده البحث", ja: "スタート メニューのショートカット '{n}' を作成できませんでした。検索で見つかりません", pt: "O atalho '{n}' do menu Iniciar não foi criado; a pesquisa não o encontrará", zh: "开始菜单快捷方式「{n}」未创建，搜索将找不到它", es: "no se creó el acceso directo «{n}» del menú Inicio; la búsqueda no lo encontrará", de: "Die Startmenü-Verknüpfung „{n}“ wurde nicht erstellt, die Suche findet sie nicht", fr: "le raccourci « {n} » du menu Démarrer n’a pas été créé ; il ne sera pas trouvé par la recherche", tr: "Başlat menüsünde '{n}' kısayolu oluşturulamadı; aramada görünmeyecek", tw: "未建立「開始」功能表捷徑「{n}」，搜尋將找不到它", uk: "ярлик «{n}» у меню «Пуск» не створено, пошук його не побачить", pl: "nie utworzono skrótu „{n}” w menu Start, wyszukiwanie go nie znajdzie"), shortcut(&start_lnk(n), &dst, ""));
+        if let Some((n, earlier)) = component.and_then(|c| tool_labels(c).split_first()) {
+            for old in earlier.iter().filter_map(|l| tool_link_named(component.unwrap_or(""), l)) {
+                soft(n, owned::remove_file(&old));
+            }
+            soft(&tf!("ярлык «{n}» в меню Пуск не создан, поиск его не увидит", "Start menu shortcut '{n}' was not created, search will not find it", ar: "لم يُنشأ اختصار قائمة ابدأ '{n}'، فلن يجده البحث", ja: "スタート メニューのショートカット '{n}' を作成できませんでした。検索で見つかりません", pt: "O atalho '{n}' do menu Iniciar não foi criado; a pesquisa não o encontrará", zh: "开始菜单快捷方式「{n}」未创建，搜索将找不到它", es: "no se creó el acceso directo «{n}» del menú Inicio; la búsqueda no lo encontrará", de: "Die Startmenü-Verknüpfung „{n}“ wurde nicht erstellt, die Suche findet sie nicht", fr: "le raccourci « {n} » du menu Démarrer n’a pas été créé ; il ne sera pas trouvé par la recherche", tr: "Başlat menüsünde '{n}' kısayolu oluşturulamadı; aramada görünmeyecek", tw: "未建立「開始」功能表捷徑「{n}」，搜尋將找不到它", uk: "ярлик «{n}» у меню «Пуск» не створено, пошук його не побачить", pl: "nie utworzono skrótu „{n}” w menu Start, wyszukiwanie go nie znajdzie", cs: "Zástupce „{n}“ v nabídce Start nebyl vytvořen, hledání ho nenajde", ko: "시작 메뉴 바로 가기 '{n}'을(를) 만들지 못해 검색에서 찾을 수 없습니다"), shortcut(&start_lnk(n), &dst, ""));
         }
         Ok(())
     })
@@ -113,29 +126,40 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
     Ok(files)
 }
 
-/// A Start Menu shortcut can outlive its exe. Check the target, especially for generic names like "Photo viewer".
+/// The name in the Start Menu, then the ones WinTahoe 1.0 and WinRust gave.
+pub(super) fn tool_labels(name: &str) -> &'static [&'static str] {
+    match name {
+        "rust-settings" => &["WinRust Settings"],
+        "rust-shortcuts" => &["Shortcuts", "Raccourcis", "WinRust Shortcuts"],
+        "rust-explorer-app" => &["WinRust Explorer"],
+        "wiztree" => &["Disk", "Disque", "WinRust Disk"],
+        "photoview" => &["Photos", "Photo viewer"],
+        "monitor" => &["Monitor"],
+        _ => &[],
+    }
+}
+
 pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
-    let label = match name {
-        "rust-settings" => "WinRust Settings",
-        "rust-shortcuts" => "WinRust Shortcuts",
-        "rust-explorer-app" => "WinRust Explorer",
-        "wiztree" => "WinRust Disk",
-        "photoview" => "Photo viewer",
-        _ => return None,
-    };
+    tool_labels(name).iter().find_map(|label| tool_link_named(name, label))
+}
+
+/// A Start Menu shortcut can outlive its exe. Check the target, especially for generic names like "Photos".
+fn tool_link_named(name: &str, label: &str) -> Option<PathBuf> {
     let link = start_lnk(label);
     if !link.is_file() { return None; }
     let exe = i18n::install::component_exe_paths(name).into_iter().next()?;
+    (leads_to(&link, &exe) || (name == "wiztree" && wz_old_install() && leads_to(&link, &wz_old()))).then_some(link)
+}
+
+/// Whether the shortcut starts `target`.
+pub(crate) fn leads_to(link: &Path, target: &Path) -> bool {
     let quote = |p: &Path| p.display().to_string().replace('\'', "''");
-    let matches = |target: &Path| {
-        let check = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); if ($s.TargetPath -ne '{}') {{exit 1}}", quote(&link), quote(target));
-        run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &check]).is_ok()
-    };
-    (matches(&exe) || (name == "wiztree" && wz_old_install() && matches(&wz_old()))).then_some(link)
+    let check = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); if ($s.TargetPath -ne '{}') {{exit 1}}", quote(link), quote(target));
+    link.is_file() && run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &check]).is_ok()
 }
 
 pub(crate) fn tool_remove(name: &str) -> Result<(), String> {
-    if let Some(link) = tool_link(name) {
+    for link in tool_labels(name).iter().filter_map(|label| tool_link_named(name, label)) {
         soft(name, owned::remove_file(&link));
     }
     let files = tool_files(name)?;

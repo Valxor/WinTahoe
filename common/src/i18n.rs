@@ -68,7 +68,8 @@ impl Lang {
             Lang::Pl => Lang::En,
         }
     }
-    fn code(self) -> &'static str {
+    /// Its code, as in lang.txt.
+    pub fn code(self) -> &'static str {
         ["en", "ru", "ja", "pt", "zh", "cs", "es", "de", "fr", "tr", "zh-TW", "ko", "uk", "ar", "pl"][self as usize]
     }
     /// The language of a code or a lang.txt line (`en`, `ru`, `ja`, `pt`, `zh`, `uk`, `ar`, `pl`; `zh-CN`, `zh_CN`, `ar-SA`, and `ar_SA` work too).
@@ -137,6 +138,20 @@ pub fn lang() -> Lang {
             l
         }
     }
+}
+
+/// The Windows locale to write dates with, so that the names of days and months are in the language of WinTahoe: the user's own
+/// (0x0400) when it is one of that language, else the usual one of the language.
+pub fn date_locale() -> u32 {
+    date_locale_for(lang(), unsafe { windows_sys::Win32::Globalization::GetUserDefaultLCID() })
+}
+
+fn date_locale_for(l: Lang, user: u32) -> u32 {
+    if lang_of_langid(user as u16) == l && (l != Lang::En || user & 0x3FF == 0x09) {
+        return 0x0400;
+    }
+    // Egypt for Arabic: the calendar of Saudi Arabia (0x401) is another one
+    [0x409, 0x419, 0x411, 0x416, 0x804, 0x405, 0x40A, 0x407, 0x40C, 0x41F, 0x404, 0x412, 0x422, 0xC01, 0x415][l as usize]
 }
 
 /// Until a language is picked (no lang.txt yet, e.g. the installer's first start): the Windows display language,
@@ -220,6 +235,16 @@ mod tests {
         assert_eq!(Lang::parse(std::str::from_utf8(b"\xef\xbb\xbfzh-TW\r\n").unwrap()), Lang::ZhTw);
         assert_eq!(Lang::parse(" zh_CN\r\n"), Lang::Zh);
         assert_eq!(Lang::parse("zh-Hant"), Lang::ZhTw);
+    }
+
+    #[test]
+    fn dates_are_in_the_language_of_the_programs() {
+        assert_eq!(date_locale_for(Lang::Fr, 0x040C), 0x0400);
+        assert_eq!(date_locale_for(Lang::Fr, 0x0C0C), 0x0400, "French of Canada keeps its own order");
+        assert_eq!(date_locale_for(Lang::En, 0x040C), 0x0409);
+        assert_eq!(date_locale_for(Lang::En, 0x0413), 0x0409, "Dutch: a language without a translation");
+        assert_eq!(date_locale_for(Lang::Pl, 0x0409), 0x0415);
+        assert_eq!(date_locale_for(Lang::ZhTw, 0x0804), 0x0404);
     }
 
     #[test]

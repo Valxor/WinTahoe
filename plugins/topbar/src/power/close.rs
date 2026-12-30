@@ -157,9 +157,9 @@ pub(crate) fn close_bar() {
     let bar = BAR.load(Relaxed);
     // Only an explicit Yes may hand the shell back. No is the default even
     // when the user confirms a menu selection with a repeated Enter key.
-    let prompt = t!("Закрыть панель WinRust и вернуть панель задач Windows?", "Close the WinRust bar and restore the Windows taskbar?", ar: "هل تريد إغلاق شريط WinRust واستعادة شريط مهام Windows؟", ja: "WinRust バーを閉じて Windows のタスクバーに戻しますか？", pt: "Fechar a barra do WinRust e restaurar a barra de tarefas do Windows?", zh: "关闭 WinRust 栏并恢复 Windows 任务栏吗？", es: "¿Cerrar la barra de WinRust y restaurar la barra de tareas de Windows?", de: "WinRust-Leiste schließen und die Windows-Taskleiste wiederherstellen?", fr: "Fermer la barre WinRust et rétablir la barre des tâches Windows ?", tr: "WinRust çubuğu kapatılsın ve Windows görev çubuğu geri yüklensin mi?", tw: "關閉 WinRust 列並還原 Windows 工作列嗎？", uk: "Закрити панель WinRust і повернути панель завдань Windows?", pl: "Zamknąć pasek WinRust i przywrócić pasek zadań Windows?");
+    let prompt = t!("Закрыть панель WinTahoe и вернуть панель задач Windows?", "Close the WinTahoe bar and restore the Windows taskbar?", ar: "هل تريد إغلاق شريط WinTahoe واستعادة شريط مهام Windows؟", ja: "WinTahoe バーを閉じて Windows のタスクバーに戻しますか？", pt: "Fechar a barra do WinTahoe e restaurar a barra de tarefas do Windows?", zh: "关闭 WinTahoe 栏并恢复 Windows 任务栏吗？", es: "¿Cerrar la barra de WinTahoe y restaurar la barra de tareas de Windows?", de: "WinTahoe-Leiste schließen und die Windows-Taskleiste wiederherstellen?", fr: "Fermer la barre WinTahoe et rétablir la barre des tâches Windows ?", tr: "WinTahoe çubuğu kapatılsın ve Windows görev çubuğu geri yüklensin mi?", tw: "關閉 WinTahoe 列並還原 Windows 工作列嗎？", uk: "Закрити панель WinTahoe і повернути панель завдань Windows?", pl: "Zamknąć pasek WinTahoe i przywrócić pasek zadań Windows?", cs: "Zavřít panel WinTahoe a vrátit hlavní panel Windows?", ko: "WinTahoe 막대를 닫고 Windows 작업 표시줄을 복원할까요?");
     let answer = unsafe {
-        MessageBoxW(bar as HWND, wide(prompt).as_ptr(), wide("WinRust").as_ptr(),
+        MessageBoxW(bar as HWND, wide(prompt).as_ptr(), wide(winrust_common::install::PRODUCT).as_ptr(),
             MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND)
     };
     if answer != IDYES || crate::fly::PREVIEW.load(Relaxed) {

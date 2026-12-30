@@ -83,21 +83,21 @@ fn applied_line(a: &Added) -> String {
 }
 
 fn desktop_running_text() -> String {
-    t!("Рабочий стол WinRust запущен. Закройте его или выйдите из системы и войдите снова, затем повторите импорт — fences.txt не изменён.",
-      "The WinRust desktop is running. Close it or sign out and back in, then repeat the import; fences.txt was not changed.",
-      ar: "سطح مكتب WinRust قيد التشغيل. أغلقه أو سجّل الخروج ثم الدخول مجددًا ثم أعد الاستيراد؛ لم يتغير fences.txt.",
-      ja: "WinRust デスクトップが実行中です。閉じるか、サインアウトして再度サインインしてからインポートをやり直してください。fences.txt は変更されていません。",
-      pt: "A área de trabalho do WinRust está em execução. Feche-a ou saia e entre novamente e repita a importação; fences.txt não foi alterado.",
-      zh: "WinRust 桌面正在运行。请关闭它或注销后重新登录，然后重新导入；fences.txt 未更改。",
-      cs: "Plocha WinRust je spuštěná. Zavřete ji nebo se odhlaste a přihlaste znovu a import zopakujte; fences.txt se nezměnil.",
-      es: "El escritorio de WinRust está en ejecución. Ciérrelo o cierre y vuelva a iniciar sesión y repita la importación; fences.txt no se modificó.",
-      de: "Der WinRust-Desktop läuft. Schließen Sie ihn oder melden Sie sich ab und erneut an und wiederholen Sie den Import; fences.txt wurde nicht geändert.",
-      fr: "Le bureau WinRust est en cours d’exécution. Fermez-le ou déconnectez-vous puis reconnectez-vous et relancez l’import ; fences.txt n’a pas été modifié.",
-      tr: "WinRust masaüstü çalışıyor. Kapatın veya oturumu kapatıp yeniden açın ve içe aktarmayı yineleyin; fences.txt değiştirilmedi.",
-      tw: "WinRust 桌面正在執行。請關閉它或登出後重新登入，然後重新匯入；fences.txt 未變更。",
-      ko: "WinRust 데스크톱이 실행 중입니다. 닫거나 로그아웃한 뒤 다시 로그인하여 가져오기를 반복하세요. fences.txt는 변경되지 않았습니다.",
-      uk: "Робочий стіл WinRust запущено. Закрийте його або вийдіть із системи та увійдіть знову, потім повторіть імпорт — fences.txt не змінено.",
-      pl: "Pulpit WinRust jest uruchomiony. Zamknij go lub wyloguj się i zaloguj ponownie, a potem powtórz import; fences.txt nie został zmieniony.").to_string()
+    t!("Рабочий стол WinTahoe запущен. Закройте его или выйдите из системы и войдите снова, затем повторите импорт — fences.txt не изменён.",
+      "The WinTahoe desktop is running. Close it or sign out and back in, then repeat the import; fences.txt was not changed.",
+      ar: "سطح مكتب WinTahoe قيد التشغيل. أغلقه أو سجّل الخروج ثم الدخول مجددًا ثم أعد الاستيراد؛ لم يتغير fences.txt.",
+      ja: "WinTahoe デスクトップが実行中です。閉じるか、サインアウトして再度サインインしてからインポートをやり直してください。fences.txt は変更されていません。",
+      pt: "A área de trabalho do WinTahoe está em execução. Feche-a ou saia e entre novamente e repita a importação; fences.txt não foi alterado.",
+      zh: "WinTahoe 桌面正在运行。请关闭它或注销后重新登录，然后重新导入；fences.txt 未更改。",
+      cs: "Plocha WinTahoe je spuštěná. Zavřete ji nebo se odhlaste a přihlaste znovu a import zopakujte; fences.txt se nezměnil.",
+      es: "El escritorio de WinTahoe está en ejecución. Ciérrelo o cierre y vuelva a iniciar sesión y repita la importación; fences.txt no se modificó.",
+      de: "Der WinTahoe-Desktop läuft. Schließen Sie ihn oder melden Sie sich ab und erneut an und wiederholen Sie den Import; fences.txt wurde nicht geändert.",
+      fr: "Le bureau WinTahoe est en cours d’exécution. Fermez-le ou déconnectez-vous puis reconnectez-vous et relancez l’import ; fences.txt n’a pas été modifié.",
+      tr: "WinTahoe masaüstü çalışıyor. Kapatın veya oturumu kapatıp yeniden açın ve içe aktarmayı yineleyin; fences.txt değiştirilmedi.",
+      tw: "WinTahoe 桌面正在執行。請關閉它或登出後重新登入，然後重新匯入；fences.txt 未變更。",
+      ko: "WinTahoe 데스크톱이 실행 중입니다. 닫거나 로그아웃한 뒤 다시 로그인하여 가져오기를 반복하세요. fences.txt는 변경되지 않았습니다.",
+      uk: "Робочий стіл WinTahoe запущено. Закрийте його або вийдіть із системи та увійдіть знову, потім повторіть імпорт — fences.txt не змінено.",
+      pl: "Pulpit WinTahoe jest uruchomiony. Zamknij go lub wyloguj się i zaloguj ponownie, a potem powtórz import; fences.txt nie został zmieniony.").to_string()
 }
 
 fn unmatched_line(u: &Unmatched) -> String {

@@ -59,6 +59,11 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
     let mix = crate::anim::mix;
     let caption = text(h);
     unsafe { SelectObject(c.hdc, send(h, WM_GETFONT, 0, 0) as HFONT) };
+    if crate::frame::on() {
+        if let Some(r) = super::tahoe::button(c, kind, &caption, level, pressed, active) {
+            return Some(r);
+        }
+    }
     match kind {
         KIND_TAB => {
             let s = strip();
@@ -158,10 +163,13 @@ pub(super) unsafe extern "system" fn header_proc(h: HWND, msg: u32, wp: WPARAM, 
                 it.cchTextMax = 128;
                 send(c.hdr.hwndFrom, HDM_GETITEMW, c.dwItemSpec, &mut it as *mut _ as isize);
                 fill(c.hdc, &c.rc, p.bg);
-                fill(c.hdc, &RECT { left: c.rc.right - 1, ..c.rc }, p.line);
+                let tahoe = crate::frame::on();
+                if !tahoe {
+                    fill(c.hdc, &RECT { left: c.rc.right - 1, ..c.rc }, p.line);
+                }
                 fill(c.hdc, &RECT { top: c.rc.bottom - 1, ..c.rc }, p.line);
                 let arrow = if it.fmt & HDF_SORTUP != 0 { "  ↑" } else if it.fmt & HDF_SORTDOWN != 0 { "  ↓" } else { "" };
-                label(c.hdc, &(from_w(&b) + arrow), RECT { left: c.rc.left + px(6), ..c.rc }, p.dim, DT_LEFT | DT_END_ELLIPSIS);
+                label(c.hdc, &(from_w(&b) + arrow), RECT { left: c.rc.left + px(if tahoe { 14 } else { 6 }), ..c.rc }, p.dim, DT_LEFT | DT_END_ELLIPSIS);
                 return CDRF_SKIPDEFAULT as LRESULT;
             }
             _ => {}

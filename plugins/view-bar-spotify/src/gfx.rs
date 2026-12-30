@@ -23,9 +23,12 @@ impl Surface {
             }
         }
     }
-    pub fn show(&self, h: HWND, x: i32, y: i32, alpha: f64) {
+    pub fn show(&self, h: HWND, x: i32, y: i32, alpha: f64) { self.show_part(h, x, y, alpha, 1.0) }
+    /// So as linhas de baixo, no topo do lugar: assim a barra que desliza para fora leva junto o que esta nela.
+    pub fn show_part(&self, h: HWND, x: i32, y: i32, alpha: f64, part: f64) {
+        let above = (((1.0 - part) * self.h as f64).round() as i32).clamp(0, self.h - 1);
         let b = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (alpha.clamp(0.0, 1.0) * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
-        unsafe { let _ = UpdateLayeredWindow(h, None, Some(&POINT { x, y }), Some(&SIZE { cx: self.w, cy: self.h }), Some(self.dc), Some(&POINT::default()), COLORREF(0), Some(&b), ULW_ALPHA); }
+        unsafe { let _ = UpdateLayeredWindow(h, None, Some(&POINT { x, y }), Some(&SIZE { cx: self.w, cy: self.h - above }), Some(self.dc), Some(&POINT { x: 0, y: above }), COLORREF(0), Some(&b), ULW_ALPHA); }
     }
 }
 impl Drop for Surface { fn drop(&mut self) { unsafe { SelectObject(self.dc, self.old); let _ = DeleteObject(self.bmp.into()); let _ = DeleteDC(self.dc); } } }

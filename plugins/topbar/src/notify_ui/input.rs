@@ -159,6 +159,11 @@ unsafe fn dispatch_action(hwnd: HWND, uid: u64, action: CardAction) {
                 else { HOST.with_borrow_mut(|h| { h.queue.begin_dismiss(uid); }); tick_and_render(hwnd); }
             }
         }
+        (CardAction::OpenCard, ToastSource::Update) => {
+            winrust_common::online::open_window();
+            HOST.with_borrow_mut(|h| { h.queue.begin_dismiss(uid); });
+            tick_and_render(hwnd);
+        }
         (CardAction::OpenCard, ToastSource::LowBattery { .. } | ToastSource::Reminder | ToastSource::TrayBalloon) if card.can_expand() => {
             HOST.with_borrow_mut(|h| { h.queue.toggle_expand(uid); h.dirty = true; });
             tick_and_render(hwnd);

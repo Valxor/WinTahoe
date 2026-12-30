@@ -125,6 +125,10 @@ unsafe fn current_anchor() -> AnchorInput {
         i18n::style::Side::Bottom if at_top() => BarEdge::Top,
         i18n::style::Side::Bottom => BarEdge::Bottom,
     };
+    if let Some(bar) = crate::menubar::area() {
+        // as on a Mac: down from the top right corner, under the menu bar
+        return AnchorInput { mon, work, bar, bar_visible: true, edge: BarEdge::Top, mode: super::place::PresentMode::Standard, side: notify_side_from_opt(opt(Opt::NotifySide)), scale: SCALE.get().max(0.5), square: false, dock_r: 0.0 };
+    }
     let mode = mode_for(mac_dock(), dock(), opt(Opt::FitContent) != 0, opt(Opt::FloatDock) != 0);
     let scale = SCALE.get().max(0.5);
     let bh = (br.bottom - br.top).max(0);

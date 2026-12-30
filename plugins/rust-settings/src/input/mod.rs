@@ -64,7 +64,6 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Item(_, _, Cmd::BtDevice(id)) if x >= col(cw, a.dpi).1 - p(18 + SIDE_BTN + 6) => Some(Act::Cmd(Cmd::BtRemove(id.clone()))),
             Row::Item(_, _, cmd) => Some(Act::Cmd(cmd.clone())),
             Row::Arrange(_) => Some(Act::Arr(x, y)),
-            Row::Styles(k) => Some(Act::Gallery(x, *k)),
             Row::Walls(line, half) => {
                 let (l, r) = col(cw, a.dpi);
                 let c = look::column(x, l, r, live::PER_LINE)?;
@@ -87,7 +86,7 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Optional(cmd, ..) => Some(Act::Cmd(cmd.clone())),
             Row::Adapter(ad, _) => Some(Act::Adapter(ad.name.clone())),
             Row::Switch(_, _, op) => Some(Act::Do(*op)),
-            Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
+            Row::Info(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
         }
     })
 }
@@ -114,10 +113,6 @@ pub(super) unsafe fn finish_confirm(hwnd: HWND, keep: bool) {
 pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
     match op {
         Op::MiniButton => mini::toggle_button(),
-        Op::Gallery => look::gallery(None),
-        // Outside Normal the theme picker is unavailable. Lead straight to the matching style.
-        Op::Appearance(look::Appearance::Theme) => look::gallery(Some(true)),
-        Op::Appearance(setting) => setting.apply(None),
         Op::Mute => audio::set_mute(false, !audio::muted(false).unwrap_or(false)),
         Op::MicMute => audio::set_mute(true, !audio::muted(true).unwrap_or(false)),
         Op::Primary => drop(display::make_primary()),
@@ -165,28 +160,15 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
         Op::DnsCustom => unsafe { open_prompt(_hwnd, Prompt::Dns(net::dns::custom_prefill())) },
         Op::IpCustom => unsafe { open_prompt(_hwnd, Prompt::Ipv4(net::ip::manual_prefill())) },
         Op::NightSchedule => unsafe { open_prompt(_hwnd, Prompt::NightSchedule) },
-        Op::WinRustAutoUpdate => {
-            if let Some(on) = winrust_autoupdate_on() {
-                set_winrust_autoupdate(!on);
-            }
-        }
-        Op::WinRustNotifyOnly => {
-            if let Some(on) = winrust_notify_only_on() {
-                set_winrust_notify_only(!on);
-            }
-        }
-        Op::WinRustDevChannel => toggle_dev_channel(_hwnd),
-        Op::WinRustDevAuto => {
-            if let Some(on) = winrust_dev_auto_on() {
-                set_dev_autoupdate(!on);
-            }
-        }
-        Op::WinRustDevNotify => {
-            if let Some(on) = winrust_dev_notify_on() {
-                set_dev_notify_only(!on);
-            }
-        }
+        Op::UpdateDaily => winrust_common::online::set_daily(!winrust_common::online::daily()),
         Op::BarFlag(id) => topbar_opts::toggle_flag(id),
+        Op::Winder(id) => winder::toggle(id),
+        Op::OnlyOurs => {
+            use winrust_common::apps::replaced;
+            if let Err(e) = replaced::set_enabled(!replaced::enabled()) {
+                note(e.to_string());
+            }
+        }
         Op::Terminal => {
             use winrust_common::terminal;
             let done = if terminal::enabled() {
@@ -198,7 +180,6 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 note(e.to_string());
             }
         }
-        Op::Aurora if winrust_common::style::atmos::current().is_some() => note(look::colors::original_hint().into()),
         Op::Aurora => {
             if let Err(e) = glass::set_aurora_enabled(!glass::aurora_enabled()) {
                 note(e.to_string());

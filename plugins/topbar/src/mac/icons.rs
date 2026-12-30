@@ -27,7 +27,7 @@ fn apply_legacy_mask(px: &mut [u8], mask: &[u8]) {
 }
 
 /// Reads `ic` into a GDI+ bitmap and keeps the pixels alive for it. The caller disposes the image.
-unsafe fn load_bitmap(ic: HICON) -> Option<(*mut GpBitmap, Vec<u8>)> {
+pub(super) unsafe fn load_bitmap(ic: HICON) -> Option<(*mut GpBitmap, Vec<u8>)> {
     let mut ii: ICONINFO = zeroed();
     if GetIconInfo(ic, &mut ii) == 0 {
         return None;
@@ -95,6 +95,7 @@ unsafe fn forget_icons_in(m: &mut HashMap<isize, (usize, Vec<u8>)>) {
 /// Drops the cached bitmaps (the icons were loaded again: their handles may be reused).
 pub(crate) unsafe fn forget_icons() {
     BMPS.with_borrow_mut(|m| forget_icons_in(m));
+    tiles::forget();
 }
 
 /// A GDI+ canvas over `dc`, smoothing on.
@@ -110,7 +111,7 @@ pub(crate) unsafe fn canvas(dc: HDC) -> *mut GpGraphics {
 }
 
 /// Draws bitmap `b` at (x, y) `s` px wide, smoothly scaled; `dark` 0..1 dims it (pressed).
-unsafe fn draw_bitmap(dc: HDC, b: *mut GpBitmap, x: f32, y: f32, s: f32, dark: f32) -> bool {
+pub(super) unsafe fn draw_bitmap(dc: HDC, b: *mut GpBitmap, x: f32, y: f32, s: f32, dark: f32) -> bool {
     if b.is_null() {
         return false;
     }
@@ -157,18 +158,32 @@ pub(crate) unsafe fn draw_icon(dc: HDC, ic: HICON, x: f32, y: f32, s: f32, dark:
 /// Draws a tray icon like `draw_icon_temp`, its bitmap kept between frames: a hover repaints the whole dock at the
 /// screen's rate. Apps replace these icons and their handles are reused: `forget_tray_icons` whenever one changes.
 pub(crate) unsafe fn draw_tray_icon(dc: HDC, ic: HICON, x: f32, y: f32, s: f32) -> bool {
-    if ic.is_null() {
-        return false;
-    }
-    let b = TRAY.with_borrow_mut(|m| match m.get(&(ic as isize)) {
+    !ic.is_null() && draw_bitmap(dc, tray_bitmap(ic), x, y, s, 0.0)
+}
+
+unsafe fn tray_bitmap(ic: HICON) -> *mut GpBitmap {
+    TRAY.with_borrow_mut(|m| match m.get(&(ic as isize)) {
         Some(b) => b.0,
         None => {
             let Some((b, px)) = load_bitmap(ic) else { return 0 };
             m.insert(ic as isize, (b as usize, px));
             b as usize
         }
-    });
-    draw_bitmap(dc, b as *mut GpBitmap, x, y, s, 0.0)
+    }) as *mut GpBitmap
+}
+
+/// `draw_tray_icon` onto a canvas of the caller's, which keeps the icon's alpha.
+pub(crate) unsafe fn draw_tray_icon_on(g: *mut GpGraphics, ic: HICON, x: f32, y: f32, s: f32) {
+    let b = if ic.is_null() { null_mut() } else { tray_bitmap(ic) };
+    if b.is_null() {
+        return;
+    }
+    let (mut bw, mut bh) = (0u32, 0u32);
+    windows_sys::Win32::Graphics::GdiPlus::GdipGetImageWidth(b as *mut GpImage, &mut bw);
+    windows_sys::Win32::Graphics::GdiPlus::GdipGetImageHeight(b as *mut GpImage, &mut bh);
+    GdipSetInterpolationMode(g, InterpolationModeHighQualityBicubic);
+    GdipSetPixelOffsetMode(g, PixelOffsetModeHighQuality);
+    GdipDrawImageRectRect(g, b as *mut GpImage, x, y, s, s, 0.0, 0.0, bw as f32, bh as f32, UnitPixel, null_mut(), 0, null_mut());
 }
 
 /// Tray icons came, went or changed (see `draw_tray_icon`).

@@ -5,6 +5,7 @@ pub(crate) use events::dispatch_loop_key;
 
 pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
+        if let Some(r) = ui::finder::message(h, m, wp, lp) { return r; }
         if !desk() && m != WM_NULL && m == pins::changed_msg() { if wp != h as usize { ui::nav_refresh_pins(); } return 0; }
         if !desk() && m != WM_NULL && m == folders::changed_msg() { if wp != h as usize && !ui::searching() && folders::changed_is(lp, &cur_dir()) { reload_kept(h); } return 0; }
         if !desk() && m == WM_ACTIVATE {
@@ -17,6 +18,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
         if desk() && m == WM_SETTINGCHANGE {
             desktop::shadow::sync_desktop(h, ST.with_borrow(|st| st.list), false);
         }
+        if !desk() && m != WM_NULL && m == options_sync::msg() { options_sync::follow(h); return 0; }
         if !desk() && date_format::changed(m) { date_format::repaint(); return 0; }
         if m != WM_NULL && m == icons_only::msg() {
             if icons_only::reload() { icons_only::apply(h); }
@@ -34,7 +36,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             && winrust_common::style::refresh_windows_look();
         if style_changed || windows_changed {
             // the topbar switched the WinRust style or UI font: take it now (the desktop's list keeps its see-through colours)
-            if style_changed { ownstyle::load(); winrust_common::style::reload(); }
+            if style_changed { winrust_common::style::reload(); }
             menu::invalidate();
             if desk() {
                 ui::dark_mode();

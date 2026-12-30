@@ -135,19 +135,19 @@ fn can_use_current(dir: &Path) -> bool {
 }
 
 fn title() -> &'static str {
-    t!("Стартовая папка", "Start folder", ja: "起動フォルダー", pt: "Pasta inicial", zh: "启动文件夹", cs: "Výchozí složka", es: "Carpeta inicial", de: "Startordner", fr: "Dossier de démarrage", tr: "Başlangıç klasörü", tw: "啟動資料夾", ko: "시작 폴더", uk: "Стартова тека", pl: "Folder startowy")
+    t!("Стартовая папка", "Start folder", ja: "起動フォルダー", pt: "Pasta inicial", zh: "启动文件夹", cs: "Výchozí složka", es: "Carpeta inicial", de: "Startordner", fr: "Dossier de démarrage", tr: "Başlangıç klasörü", tw: "啟動資料夾", ko: "시작 폴더", uk: "Стартова тека", pl: "Folder startowy", ar: "مجلد البدء")
 }
 
 fn default_c_label() -> &'static str {
-    t!("C:\\ (по умолчанию)", "C:\\ (default)", ja: "C:\\ (既定)", pt: "C:\\ (padrão)", zh: "C:\\（默认）", cs: "C:\\ (výchozí)", es: "C:\\ (predeterminado)", de: "C:\\ (Standard)", fr: "C:\\ (par défaut)", tr: "C:\\ (varsayılan)", tw: "C:\\（預設）", ko: "C:\\ (기본값)", uk: "C:\\ (за замовчуванням)", pl: "C:\\ (domyślnie)")
+    t!("C:\\ (по умолчанию)", "C:\\ (default)", ja: "C:\\ (既定)", pt: "C:\\ (padrão)", zh: "C:\\（默认）", cs: "C:\\ (výchozí)", es: "C:\\ (predeterminado)", de: "C:\\ (Standard)", fr: "C:\\ (par défaut)", tr: "C:\\ (varsayılan)", tw: "C:\\（預設）", ko: "C:\\ (기본값)", uk: "C:\\ (за замовчуванням)", pl: "C:\\ (domyślnie)", ar: "C:\\ (افتراضي)")
 }
 
 fn current_label() -> &'static str {
-    t!("Использовать текущую папку", "Use current folder", ja: "現在のフォルダーを使う", pt: "Usar pasta atual", zh: "使用当前文件夹", cs: "Použít aktuální složku", es: "Usar la carpeta actual", de: "Aktuellen Ordner verwenden", fr: "Utiliser le dossier actuel", tr: "Geçerli klasörü kullan", tw: "使用目前資料夾", ko: "현재 폴더 사용", uk: "Використати поточну теку", pl: "Użyj bieżącego folderu")
+    t!("Использовать текущую папку", "Use current folder", ja: "現在のフォルダーを使う", pt: "Usar pasta atual", zh: "使用当前文件夹", cs: "Použít aktuální složku", es: "Usar la carpeta actual", de: "Aktuellen Ordner verwenden", fr: "Utiliser le dossier actuel", tr: "Geçerli klasörü kullan", tw: "使用目前資料夾", ko: "현재 폴더 사용", uk: "Використати поточну теку", pl: "Użyj bieżącego folderu", ar: "استخدام المجلد الحالي")
 }
 
 fn choose_label() -> &'static str {
-    t!("Выбрать папку…", "Choose folder…", ja: "フォルダーを選択…", pt: "Escolher pasta…", zh: "选择文件夹…", cs: "Vybrat složku…", es: "Elegir carpeta…", de: "Ordner auswählen …", fr: "Choisir un dossier…", tr: "Klasör seç…", tw: "選擇資料夾…", ko: "폴더 선택…", uk: "Обрати теку…", pl: "Wybierz folder…")
+    t!("Выбрать папку…", "Choose folder…", ja: "フォルダーを選択…", pt: "Escolher pasta…", zh: "选择文件夹…", cs: "Vybrat složku…", es: "Elegir carpeta…", de: "Ordner auswählen …", fr: "Choisir un dossier…", tr: "Klasör seç…", tw: "選擇資料夾…", ko: "폴더 선택…", uk: "Обрати теку…", pl: "Wybierz folder…", ar: "اختيار مجلد…")
 }
 
 /// Adds the "Start folder" submenu to `parent`, ticking the active default opening path.
@@ -357,11 +357,10 @@ mod tests {
     fn menu_ids_do_not_overlap_any_existing_bg_menu_ranges() {
         let ours = FIRST..=LAST;
         assert_eq!(ours.clone().count(), 5);
-        // bg_menu direct items (including PR #2922's 67), viewmode, ownstyle, layouts, app_menu, newfile
+        // bg_menu direct items (including PR #2922's 67), viewmode, layouts, app_menu, newfile
         let taken: &[std::ops::RangeInclusive<usize>] = &[
             1..=69,
             viewmode::FIRST..=viewmode::CHECKS,
-            ownstyle::FIRST..=ownstyle::LAST,
             90..=91,
             100..=500,
             1000..=4997,

@@ -1,9 +1,10 @@
 //! Glass surface baking (`base`), alpha finishing (`finish`), layered presentation (`present`), and PNG dump.
 
 use super::*;
-use super::capture::{Area, CACHE, HOME, bar_capture_area, cut, flat, grab_for, keep, look_again, take_look, trace};
+use super::capture::{Area, CACHE, HOME, bar_capture_area, flat, grab_for, keep, look_again, take_look, trace};
+use super::corner::cut;
 use super::fade::{Key, fade_frame};
-use super::gpu::{FAILS, GpuMiss, Job, PAUSED, READY, STATE, TX, invalidate_if_visible, miss_action};
+use super::worker::{FAILS, Miss, Job, PAUSED, READY, STATE, TX, invalidate_if_visible, miss_action};
 use super::tilt_fill::{TILT, show_tilted};
 
 /// Fills the frame of a surface (`bits`: `w` x `h` BGRA pixels) with its glass: the whole client area is one shape
@@ -16,8 +17,8 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
     let frame = std::slice::from_raw_parts_mut(bits, (w * h) as usize);
     let cfg = winrust_common::style::glass_cfg();
     let light = winrust_common::style::mac_light();
-    let gpu = cfg.liquid && mat != Mat::Label;
-    if gpu { warm(); } else if !cfg.liquid && !super::wanted() { super::gpu::stop_worker(); }
+    let glassy = cfg.liquid && mat != Mat::Label;
+    if glassy { warm(); } else if !cfg.liquid && !super::wanted() { super::worker::stop_worker(); }
     let id = hwnd as isize;
     let mut wr: RECT = std::mem::zeroed();
     GetWindowRect(hwnd, &mut wr);
@@ -30,13 +31,13 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
     let scene = Area { left: wr.left - m, top: wr.top - m, right: wr.left + w + m, bottom: wr.top + h + m };
     let need = Area { left: scene.left.max(vx), top: scene.top.max(vy), right: scene.right.min(vr), bottom: scene.bottom.min(vb) };
     let want = bar_capture_area(need, id == crate::BAR.load(Relaxed), crate::barmon::rect());
-    let use_gpu = gpu && ready();
+    let use_glass = glassy && ready();
     CACHE.with_borrow_mut(|c| {
         if !c.contains_key(&id) {
             c.retain(|&k, _| IsWindow(k as HWND) != 0); // closed windows: each keeps about 5 MB of pictures
         }
     });
-    if use_gpu {
+    if use_glass {
         let (have, shown) = CACHE.with_borrow_mut(|c| {
             c.get_mut(&id).map_or((false, false), |e| {
                 take_look(e);
@@ -62,7 +63,7 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
     CACHE.with_borrow_mut(|c| {
         let e = c.entry(id).or_default();
         e.live = live;
-        let key = Key { serial: if use_gpu { e.serial } else { 0 }, x: scene.left, y: scene.top, w, h, radius, mat: mat as u8, tint: cfg.tint, clarity: cfg.clarity, light, gpu: use_gpu };
+        let key = Key { serial: if use_glass { e.serial } else { 0 }, x: scene.left, y: scene.top, w, h, radius, mat: mat as u8, tint: cfg.tint, clarity: cfg.clarity, light, glass: use_glass };
         if e.key != key || e.baked.len() != frame.len() {
             let t0 = std::time::Instant::now();
             let (sw, sh) = (w + 2 * m, h + 2 * m);
@@ -74,12 +75,12 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
             let (lw, lh) = ((sw + f - 1) / f, (sh + f - 1) / f);
             let mut glass = None;
             // a render this surface already waited for goes on: its answer is taken even when the picture behind has changed
-            // since (asked anew each time, a slow GPU would never get one through), and the next frame asks for the new one
+            // since (asked anew each time, a slow machine would never get one through), and the next frame asks for the new one
             let same = |a: &Key| Key { serial: a.serial, x: a.x, y: a.y, ..key } == *a;
-            let mut asked = e.asked.take().filter(|a| use_gpu && same(&a.0));
+            let mut asked = e.asked.take().filter(|a| use_glass && same(&a.0));
             let mut made = key;
-            let mut send_miss = GpuMiss::Unavailable;
-            if use_gpu && asked.is_none() {
+            let mut send_miss = Miss::Unavailable;
+            if use_glass && asked.is_none() {
                 // the backdrop of the scene, cut from the copy and averaged down (black where it runs off the screen)
                 let (cw, ch) = (e.cap.right - e.cap.left, e.cap.bottom - e.cap.top);
                 let (ox, oy) = (scene.left - e.cap.left, scene.top - e.cap.top);
@@ -120,12 +121,12 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
                     Some(t) => match t.try_send((job, reply)) {
                         Ok(()) => Some((key, got, t0)),
                         Err(TrySendError::Disconnected(_)) => { READY.store(false, Relaxed); STATE.store(3, Relaxed); None }
-                        Err(TrySendError::Full(_)) => { send_miss = GpuMiss::QueueFull; None }
+                        Err(TrySendError::Full(_)) => { send_miss = Miss::QueueFull; None }
                     },
                     None => None,
                 };
             }
-            if use_gpu {
+            if use_glass {
                 // On screen already: nothing waits, the old glass stays until the new one is there (the worker has the surface
                 // painted again then). A surface that has nothing to show yet waits a little, or it would open plain.
                 let old = e.shown && e.baked.len() == frame.len();
@@ -136,17 +137,17 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
                     match got.recv_timeout(Duration::from_millis(if old { 0 } else { 150 })) {
                         Ok(px) => {
                             glass = Some(px).filter(|px| px.len() == (lw * lh * 4) as usize);
-                            if glass.is_none() { miss = GpuMiss::BadReply; }
+                            if glass.is_none() { miss = Miss::BadReply; }
                         }
                         Err(RecvTimeoutError::Timeout) => {
                             let hung = since.elapsed() >= Duration::from_secs(1);
                             if !hung { e.asked = Some((of, got, since)); }
-                            miss = GpuMiss::Pending { hung, waited_ms: wait.elapsed().as_millis().min(u32::MAX as u128) as u32 };
+                            miss = Miss::Pending { hung, waited_ms: wait.elapsed().as_millis().min(u32::MAX as u128) as u32 };
                         }
-                        Err(RecvTimeoutError::Disconnected) => miss = GpuMiss::Superseded,
+                        Err(RecvTimeoutError::Disconnected) => miss = Miss::Superseded,
                     }
                 }
-                // a busy GPU (4K, capture overlays) misses a few frames: pause and try again, never give up for good (#928)
+                // a busy processor misses a few frames: pause and try again, never give up for good (#928)
                 if glass.is_some() {
                     FAILS.store(0, Relaxed);
                 } else {
@@ -190,8 +191,8 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
             if e.shown && e.was.is_empty() && old.len() == e.last.len() && old.len() == frame.len() {
                 e.was = old;
             }
-            // a failed render is tried again on the next frame (until the GPU is given up on)
-            e.key = if use_gpu && glass.is_none() { Key::default() } else { made };
+            // a failed render is tried again on the next frame (until the worker is given up on)
+            e.key = if use_glass && glass.is_none() { Key::default() } else { made };
             if e.key != key && glass.is_some() {
                 invalidate_if_visible(hwnd);
             }
@@ -274,7 +275,7 @@ pub(crate) unsafe fn present(hwnd: HWND, dc: HDC, bits: *mut u32, w: i32, h: i32
 
 /// `topbar --preview <panel>` with OXID_PREVIEW_SHOT=<file.bmp>: every frame is written to that file instead of
 /// A frame as a 32-bit BMP, top row first (the alpha is the glass's own).
-pub(super) fn picture(file: &std::path::Path, frame: &[u32], w: i32, h: i32) {
+pub(crate) fn picture(file: &std::path::Path, frame: &[u32], w: i32, h: i32) {
     let bytes = frame.len() as u32 * 4;
     let mut out = Vec::with_capacity(54 + bytes as usize);
     out.extend_from_slice(b"BM");

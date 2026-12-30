@@ -2,6 +2,10 @@
 use std::{collections::HashSet, path::PathBuf};
 
 pub mod apps;
+mod command;
+pub mod store;
+
+pub use command::exe_from_command;
 
 pub const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 pub const RUN_ONCE_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\RunOnce";

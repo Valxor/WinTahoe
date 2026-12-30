@@ -179,8 +179,23 @@ pub(super) fn bar_side_strips(side: winrust_common::style::Side, autohide: bool,
     }
 }
 
-/// What the bar reserves at the top and bottom of the screen.
+/// What the macOS style's menu bar `b` covers at the top of the primary monitor (`sw` x `sh`); on another monitor nothing.
+pub(super) fn menubar_strip(b: RECT, (sw, sh): (i32, i32)) -> i32 {
+    let there = b.top <= 0 && b.bottom > 0 && b.bottom <= sh / 8 && b.left < sw && b.right > 0;
+    if there { b.bottom } else { 0 }
+}
+
+/// What the bars reserve at the top and bottom of the screen: topbar's own bar or dock, and the menu bar over it.
 pub(super) fn work_strips() -> (i32, i32) {
+    let (top, bottom) = bar_reserved();
+    let menubar = unsafe { FindWindowW(w("topbar_menubar").as_ptr(), ptr::null()) };
+    let mut b: RECT = unsafe { std::mem::zeroed() };
+    if menubar.is_null() || unsafe { GetWindowRect(menubar, &mut b) } == 0 { return (top, bottom); }
+    (top.max(menubar_strip(b, unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) })), bottom)
+}
+
+/// What topbar's own bar or dock reserves at the top and bottom of the screen.
+fn bar_reserved() -> (i32, i32) {
     let mut r: RECT = unsafe { std::mem::zeroed() };
     if unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut r as *mut _ as *mut _, 0) } == 0 { return (0, 0); }
     let sh = unsafe { GetSystemMetrics(SM_CYSCREEN) };
@@ -238,7 +253,7 @@ pub(super) fn desk_sides() -> (i32, i32) {
 pub(super) fn desk_top() -> i32 { work_strips().0 + ui::sc(8) }
 
 pub(super) fn desk_bottom() -> i32 {
-    let (top, reserved) = work_strips();
+    let (top, reserved) = bar_reserved(); // not the menu bar: the dock is at the bottom under it
     if reserved > 0 { return reserved + ui::sc(4); }
     if top > 0 { return 0; } // a top bar leaves the bottom edge available for desktop icons
     let bar_up = unsafe { !FindWindowW(w("topbar").as_ptr(), ptr::null()).is_null() };

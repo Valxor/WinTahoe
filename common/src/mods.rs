@@ -63,7 +63,7 @@ pub fn combo(s: &str) -> Option<(u32, u32)> {
 
 /// Where the store reads the catalog and the mod files: the repository's `mods/` folder on main.
 pub const STORE: &str = "https://raw.githubusercontent.com/HuhDept/WinRust/main/mods/";
-pub const HOWTO: &str = "https://github.com/HuhDept/WinRust/blob/main/mods/README.md";
+pub const HOWTO: &str = "https://github.com/Valxor/WinTahoe/blob/main/mods/README.md";
 
 /// Where the app store reads its index: the repository's `store/` folder on main.
 pub const STORE_APPS: &str = "https://raw.githubusercontent.com/HuhDept/WinRust/main/store/";
@@ -129,7 +129,7 @@ pub fn local_in(folder: &std::path::Path, known: &[Entry]) -> Vec<Entry> {
     let mut v: Vec<Entry> = std::fs::read_dir(folder).into_iter().flatten().flatten()
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|f| safe_file(f) && !known.iter().any(|k| k.file.eq_ignore_ascii_case(f)))
-        .map(|f| Entry { name: f.rsplit_once('.').map_or(f.clone(), |(n, _)| n.to_string()), desc: crate::t!("Локальный мод", "Local mod", ar: "تعديل محلي", tw: "本機模組", zh: "本地模组", es: "Mod local", uk: "Локальний мод", de: "Lokaler Mod", pl: "Mod lokalny").to_string(), author: String::new(), file: f })
+        .map(|f| Entry { name: f.rsplit_once('.').map_or(f.clone(), |(n, _)| n.to_string()), desc: crate::t!("Локальный мод", "Local mod", ar: "تعديل محلي", tw: "本機模組", zh: "本地模组", es: "Mod local", uk: "Локальний мод", de: "Lokaler Mod", pl: "Mod lokalny", ja: "ローカル MOD", pt: "Mod local", fr: "Mod local", tr: "Yerel mod", cs: "Místní mod", ko: "로컬 모드").to_string(), author: String::new(), file: f })
         .collect();
     v.sort_by(|a, b| a.file.cmp(&b.file));
     v

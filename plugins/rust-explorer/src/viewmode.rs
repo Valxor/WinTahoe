@@ -56,23 +56,23 @@ fn named(size: i32) -> usize {
     match size { 192.. => 0, 81.. => 1, 17.. => 2, _ => 3 }
 }
 
-pub(super) fn title() -> &'static str { t!("Просмотр", "View", ar: "عرض", ja: "表示", pt: "Exibir", zh: "查看", es: "Ver", de: "Ansicht", fr: "Affichage", tr: "Görünüm", tw: "檢視", ko: "보기", uk: "Перегляд", pl: "Widok") }
-pub(super) fn large_label() -> &'static str { t!("Крупные значки", "Large icons", ar: "أيقونات كبيرة", ja: "大きいアイコン", pt: "Ícones grandes", zh: "大图标", es: "Íconos grandes", de: "Große Symbole", fr: "Grandes icônes", tr: "Büyük simgeler", tw: "大圖示", ko: "큰 아이콘", uk: "Великі значки", pl: "Duże ikony") }
-pub(super) fn medium_label() -> &'static str { t!("Обычные значки", "Medium icons", ar: "أيقونات متوسطة", ja: "中アイコン", pt: "Ícones médios", zh: "中等图标", es: "Íconos medianos", de: "Mittelgroße Symbole", fr: "Icônes moyennes", tr: "Orta boy simgeler", tw: "中圖示", ko: "보통 아이콘", uk: "Звичайні значки", pl: "Średnie ikony") }
-pub(super) fn small_label() -> &'static str { t!("Мелкие значки", "Small icons", ar: "أيقونات صغيرة", ja: "小さいアイコン", pt: "Ícones pequenos", zh: "小图标", es: "Íconos pequeños", de: "Kleine Symbole", fr: "Petites icônes", tr: "Küçük simgeler", tw: "小圖示", ko: "작은 아이콘", uk: "Дрібні значки", pl: "Małe ikony") }
-pub(super) fn list_label() -> &'static str { t!("Список", "List", ar: "قائمة", ja: "一覧", pt: "Lista", zh: "列表", es: "Lista", de: "Liste", fr: "Liste", tr: "Liste", tw: "清單", ko: "목록", uk: "Список", pl: "Lista") }
+pub(super) fn title() -> &'static str { t!("Просмотр", "View", ar: "عرض", ja: "表示", pt: "Exibir", zh: "查看", es: "Ver", de: "Ansicht", fr: "Affichage", tr: "Görünüm", tw: "檢視", ko: "보기", uk: "Перегляд", pl: "Widok", cs: "Zobrazení") }
+pub(super) fn large_label() -> &'static str { t!("Крупные значки", "Large icons", ar: "أيقونات كبيرة", ja: "大きいアイコン", pt: "Ícones grandes", zh: "大图标", es: "Íconos grandes", de: "Große Symbole", fr: "Grandes icônes", tr: "Büyük simgeler", tw: "大圖示", ko: "큰 아이콘", uk: "Великі значки", pl: "Duże ikony", cs: "Velké ikony") }
+pub(super) fn medium_label() -> &'static str { t!("Обычные значки", "Medium icons", ar: "أيقونات متوسطة", ja: "中アイコン", pt: "Ícones médios", zh: "中等图标", es: "Íconos medianos", de: "Mittelgroße Symbole", fr: "Icônes moyennes", tr: "Orta boy simgeler", tw: "中圖示", ko: "보통 아이콘", uk: "Звичайні значки", pl: "Średnie ikony", cs: "Střední ikony") }
+pub(super) fn small_label() -> &'static str { t!("Мелкие значки", "Small icons", ar: "أيقونات صغيرة", ja: "小さいアイコン", pt: "Ícones pequenos", zh: "小图标", es: "Íconos pequeños", de: "Kleine Symbole", fr: "Petites icônes", tr: "Küçük simgeler", tw: "小圖示", ko: "작은 아이콘", uk: "Дрібні значки", pl: "Małe ikony", cs: "Malé ikony") }
+pub(super) fn list_label() -> &'static str { t!("Список", "List", ar: "قائمة", ja: "一覧", pt: "Lista", zh: "列表", es: "Lista", de: "Liste", fr: "Liste", tr: "Liste", tw: "清單", ko: "목록", uk: "Список", pl: "Lista", cs: "Seznam") }
 
 /// Adds the views to menu `m`, the one shown now ticked.
 pub(super) unsafe fn append(m: HMENU) {
     let size = view_size();
     let now = if ST.with_borrow(|st| st.thumbs) { if list() { LIST } else { FIRST + named(size) } } else { DETAILS };
     let rows = [
-        (0, "\u{E91B}", t!("Огромные значки", "Extra large icons", ar: "أيقونات كبيرة جدًا", ja: "特大アイコン", pt: "Ícones extra grandes", zh: "超大图标", es: "Íconos muy grandes", de: "Extra große Symbole", fr: "Très grandes icônes", tr: "Çok büyük simgeler", tw: "超大圖示", ko: "아주 큰 아이콘", uk: "Величезні значки", pl: "Bardzo duże ikony")),
+        (0, "\u{E91B}", t!("Огромные значки", "Extra large icons", ar: "أيقونات كبيرة جدًا", ja: "特大アイコン", pt: "Ícones extra grandes", zh: "超大图标", es: "Íconos muy grandes", de: "Extra große Symbole", fr: "Très grandes icônes", tr: "Çok büyük simgeler", tw: "超大圖示", ko: "아주 큰 아이콘", uk: "Величезні значки", pl: "Bardzo duże ikony", cs: "Velmi velké ikony")),
         (1, "\u{E80A}", large_label()),
         (2, "\u{E8A9}", medium_label()),
         (3, "\u{E8FD}", small_label()),
         (4, "\u{E8FD}", list_label()),
-        (5, "\u{EA37}", t!("Таблица", "Details", ar: "التفاصيل", ja: "詳細", pt: "Detalhes", zh: "详细信息", es: "Detalles", de: "Details", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", ko: "자세히", uk: "Таблиця", pl: "Szczegóły")),
+        (5, "\u{EA37}", t!("Таблица", "Details", ar: "التفاصيل", ja: "詳細", pt: "Detalhes", zh: "详细信息", es: "Detalles", de: "Details", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", ko: "자세히", uk: "Таблиця", pl: "Szczegóły", cs: "Podrobnosti")),
     ];
     for (i, glyph, label) in rows { unsafe { menu::item(m, FIRST + i, glyph, &format!("{label}\tCtrl+Shift+{}", i + 1), FIRST + i == now) }; }
     unsafe {
@@ -91,7 +91,6 @@ pub(super) unsafe fn append(m: HMENU) {
         menu::item(m, ICONS_ONLY, "\u{E8A5}", icons_only::label(), icons_only::on());
         menu::item(m, SHORTCUT_ARROWS, "\u{E8A7}", desk_arrow::label(), desk_arrow::shown());
         date_format::append(m);
-        ownstyle::append(m);
     }
 }
 
@@ -135,7 +134,7 @@ pub(super) fn drop_down(h: HWND) {
         append(m);
         menu::track_at(h, m, ui::view_menu_anchor())
     };
-    if id as usize >= ownstyle::FIRST { ownstyle::pick(h, id as usize) } else if id > 0 { pick(h, id as usize); }
+    if id > 0 { pick(h, id as usize); }
 }
 
 #[cfg(test)]
@@ -150,12 +149,11 @@ mod tests {
     }
 
     #[test]
-    fn view_menu_ids_are_covered_and_disjoint_from_ownstyle() {
+    fn view_menu_ids_are_covered() {
         let range = FIRST..=CHECKS;
         for id in [FIRST, LIST, DETAILS, APPLY_ALL, COMPACT_VIEW, ZEBRA_ROWS, SMOOTH_SCROLL, NAV_ICONS, FIT_COLUMNS, TYPE_BADGES, ICONS_ONLY, SHORTCUT_ARROWS, CHECKS] {
             assert!(range.contains(&id), "{id} must stay inside FIRST..=CHECKS");
         }
-        const { assert!(CHECKS < ownstyle::FIRST, "View menu ids must stay below ownstyle::FIRST") };
         const { assert!(FIRST >= 100, "View menu ids must not collide with folder menu ids 1..=99") };
     }
 }

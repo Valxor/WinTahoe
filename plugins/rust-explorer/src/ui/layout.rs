@@ -38,10 +38,14 @@ pub(crate) fn new_button_w() -> i32 {
 
 // Allow room for the full command strip and the breadcrumbs before sharing a row.
 // Use only the client width so navigation and search never move the file list vertically.
-fn separate_address(cw: i32) -> bool { cw < sc(1100) }
+fn separate_address(cw: i32) -> bool { cw < sc(if finder::on() { 900 } else { 1100 }) }
 
-pub(crate) fn chrome_height(cw: i32) -> i32 {
-    sc(CHROME_H) + if separate_address(cw) { sc(44) } else { 0 }
+/// The height of the tabs and the toolbar in a window `cw` wide.
+pub(crate) fn chrome_height(cw: i32) -> i32 { own_height(cw - finder::chrome_left()) }
+
+/// The same for a chrome that is itself `w` wide: in the Finder look it stands beside the sidebar.
+pub(crate) fn own_height(w: i32) -> i32 {
+    sc(CHROME_H) + if separate_address(w) { sc(44) } else { 0 }
 }
 
 pub(crate) fn layout(cw: i32, n: usize) -> Layout {
@@ -94,7 +98,7 @@ pub(crate) fn layout(cw: i32, n: usize) -> Layout {
     };
     let pill = if separate_address(cw) {
         let left = sc(12).min(cw / 2);
-        rc(left, sc(CHROME_H), cw - left, chrome_height(cw) - sc(8))
+        rc(left, sc(CHROME_H), cw - left, own_height(cw) - sc(8))
     } else {
         rc(cmds.last().map_or(start, |r| r.right + sc(8)), by0, search.left - sc(8), by1)
     };

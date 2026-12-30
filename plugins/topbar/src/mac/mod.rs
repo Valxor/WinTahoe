@@ -17,6 +17,8 @@ mod icons;
 mod labels;
 mod shapes;
 mod system;
+mod face;
+mod tiles;
 
 pub(crate) use anim::{bounce, release_unused, tick, under};
 pub(crate) use bell::{badge_label, bell_layout, bell_w, bell_x};
@@ -24,14 +26,18 @@ pub(crate) use corner::{corner_hide, corner_place, covered, fit_app, floats};
 #[cfg(test)]
 pub(crate) use corner::corner_wanted;
 pub(crate) use draw::paint;
-pub(crate) use icons::{canvas, draw_icon, draw_icon_temp, draw_tray_icon, forget_icons, forget_tray_icons};
+pub(crate) use icons::{canvas, draw_icon, draw_icon_temp, draw_tray_icon, draw_tray_icon_on, forget_icons, forget_tray_icons};
 pub(crate) use labels::{app_name, clock_line, label, real_name};
-pub(crate) use shapes::{field, fill_round, hair, wash};
+pub(crate) use shapes::{field, fill_round, hair, round_path, wash};
+pub(crate) use tiles::{Own, bin_full, draw_own, draw_tile};
 pub(crate) use system::{dib, draw_avatar, power_with_update, radius, update_waits, user_name, welcome};
 
 use anim::hop;
 use labels::button_app;
-use shapes::{argb, divider, magnifier, round_path, start_mark, windows_mark};
+use shapes::{argb, divider, magnifier, start_mark, windows_mark};
+
+/// What the file manager and the desktop are called.
+pub(crate) const FINDER: &str = "Winder";
 
 thread_local! {
     pub(super) static SEEN: RefCell<HashMap<isize, u64>> = RefCell::new(HashMap::new()); // when each dock icon first showed
@@ -195,20 +201,22 @@ pub(crate) fn bar_height() -> i32 {
 
 /// One app's cell.
 pub(crate) fn cell() -> i32 {
-    icon_rest().round() as i32 + sc(18)
+    let i = icon_rest().round() as i32;
+    if crate::menubar::moved() { i + (i / 5).max(sc(8)) } else { i + sc(18) }
 }
 
 /// The size app icons are loaded at.
 pub(crate) fn icon_load_px() -> i32 {
-    icon_rest().round() as i32 // drawn at this size: no scaling
+    let i = icon_rest().round() as i32; // drawn at this size: no scaling
+    if crate::menubar::moved() { i * 4 / 3 } else { i } // a tile is made from the picture inside the icon: some to spare
 }
 
-/// Start's cell: none on another monitor's dock that leaves Start out.
-pub(crate) fn start_w() -> i32 { if second::hides().start { 0 } else { cell() } }
+/// Start's cell: none under the menu bar (the Windows key opens the search field) nor on another monitor's dock that leaves Start out.
+pub(crate) fn start_w() -> i32 { if crate::menubar::moved() || second::hides().start { 0 } else { cell() } }
 
 /// The air a divider stands in.
 pub(crate) fn divider_room() -> i32 {
-    sc(29)
+    if crate::menubar::moved() { sc(17) } else { sc(29) }
 }
 
 /// The air between the pieces of the right group (tray, status, clock).
@@ -217,7 +225,7 @@ pub(crate) fn group_gap() -> i32 {
 }
 
 pub(crate) fn pad() -> i32 {
-    sc(12)
+    if crate::menubar::moved() { sc(5) } else { sc(12) }
 }
 
 /// A small button of the bar (search as an icon, Task View).
@@ -245,6 +253,7 @@ pub(crate) fn taskview() -> (i32, i32) {
 /// Where the first app's cell starts: after Start, search, Task View and a divider.
 pub(crate) fn apps_x0() -> i32 {
     let (tx, tw) = taskview();
+    if crate::menubar::moved() && tw == 0 && tx == pad() + start_w() { return tx; } // nothing before the apps
     if tx + tw == pad() { pad() } else { tx + tw + divider_room() } // nothing before the apps: no divider either
 }
 

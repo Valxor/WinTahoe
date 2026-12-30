@@ -60,7 +60,7 @@ impl Selection {
             None // a process's existing preview override takes priority
         } else {
             let names = windows_looks();
-            if names.light.is_empty() || names.dark.is_empty() { None } else { find_pair(&names, &themes()) }
+            if names.light.is_empty() || names.dark.is_empty() { None } else { find_pair(&names, &themes()).filter(|p| p.iter().all(|l| super::OFFERED.contains(&l.style))) }
         };
         Self { light: pair.is_some() && windows_is_light(), pair }
     }

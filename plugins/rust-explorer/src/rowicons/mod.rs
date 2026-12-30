@@ -54,6 +54,7 @@ fn base_icon(is_dir: bool) -> i32 {
     let key = if is_dir { "\\" } else { "" };
     if let Some(i) = BY_TYPE.with_borrow(|m| m.get(key).copied()) { return i; }
     let icon = general_icon("x", is_dir);
+    if is_dir { ui::folder_icon::learn(icon); }
     BY_TYPE.with_borrow_mut(|m| m.insert(key.to_string(), icon));
     icon
 }

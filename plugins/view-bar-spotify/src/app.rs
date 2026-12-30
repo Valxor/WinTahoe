@@ -7,6 +7,7 @@ const WM_MEDIA: u32 = WM_APP + 1;
 const WM_VOLUME: u32 = WM_APP + 2;
 const WM_KEEP: u32 = WM_APP + 3;
 const WM_PICK: u32 = WM_APP + 4;
+thread_local!(static MOVED: u32 = unsafe { RegisterWindowMessageW(w!("WinRustMenuBarMoved")) }); // a barra de menus desliza: vai junto
 const FRAME: usize = 1;
 const SLOW: usize = 2;
 
@@ -181,6 +182,7 @@ fn handle(a: &mut App, all: &mut Vec<Widget>, h: HWND, msg: u32, wp: WPARAM, lp:
             WM_MEDIA => { a.m = media::snap(); relook(a, all); for w in all.iter_mut() { w.on_media(a) } }
             WM_VOLUME => { let v = (lp.0 >= 0).then_some(lp.0 as f32 / 1000.0); for w in all.iter_mut() { w.show_volume(a, v) } }
             WM_KEEP => a.keep_backdrop(true),
+            m if m == MOVED.with(|m| *m) => { if !all.iter().any(|w| w.shown) { return ok } for w in all.iter_mut() { w.place(a) } }
             WM_TIMER if wp.0 == SLOW => {
                 a.keep_backdrop(false);
                 make_bars(a, all);

@@ -7,14 +7,14 @@ use super::*;
 pub(crate) struct StyleTransition {
     pub(crate) style_changed: bool,
     pub(crate) stop_liquid_all: bool,
-    pub(crate) stop_liquid_gpu: bool,
+    pub(crate) stop_liquid_worker: bool,
     pub(crate) release_mac: bool,
 }
 
 /// Decides which Oxid/Liquid resources to tear down when `(style, glass_cfg.liquid)` changes.
 pub(crate) fn style_transition(prev: Option<(i18n::style::Style, bool)>, cur: (i18n::style::Style, bool)) -> StyleTransition {
     let Some((old_style, old_liquid)) = prev else {
-        return StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false };
+        return StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_worker: false, release_mac: false };
     };
     let style_changed = old_style != cur.0;
     let left_glass = old_style.glass() && !cur.0.glass();
@@ -22,7 +22,7 @@ pub(crate) fn style_transition(prev: Option<(i18n::style::Style, bool)>, cur: (i
     StyleTransition {
         style_changed,
         stop_liquid_all: left_glass,
-        stop_liquid_gpu: !left_glass && turned_off_liquid,
+        stop_liquid_worker: !left_glass && turned_off_liquid,
         release_mac: left_glass,
     }
 }
@@ -31,9 +31,9 @@ thread_local! {
     static LAST_STYLE: Cell<Option<(i18n::style::Style, bool)>> = const { Cell::new(None) };
 }
 
-/// Releases Liquid GPU / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
+/// Releases the glass worker / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
 pub(crate) unsafe fn cleanup_inactive_style() {
-    liquid::sync_gpu();
+    liquid::sync_worker();
     if !mac() {
         shelf::release();
         mac::release_unused();
@@ -71,9 +71,9 @@ unsafe fn poll_style_change(hwnd: HWND) {
     }
     if tr.style_changed {
         apply_style_change(hwnd);
-    } else if tr.stop_liquid_gpu {
+    } else if tr.stop_liquid_worker {
         LAST_STYLE.set(Some(cur));
-        liquid::sync_gpu();
+        liquid::sync_worker();
         InvalidateRect(hwnd, null(), 0);
         second::invalidate();
     } else {
@@ -299,41 +299,41 @@ mod tests {
         // First observation seeds state without triggering a style reload or teardown.
         assert_eq!(
             style_transition(None, (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
+            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_worker: false, release_mac: false }
         );
         // Steady state triggers nothing.
         assert_eq!(
             style_transition(Some((Style::Mac, true)), (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
+            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_worker: false, release_mac: false }
         );
         assert_eq!(
             style_transition(Some((Style::Normal, false)), (Style::Normal, false)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
+            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_worker: false, release_mac: false }
         );
-        // Switching Oxid -> Normal releases all liquid glass buffers, GPU worker, and Oxid dock/shelf caches.
+        // Switching Oxid -> Normal releases all liquid glass buffers, glass worker, and Oxid dock/shelf caches.
         assert_eq!(
             style_transition(Some((Style::Mac, true)), (Style::Normal, true)),
-            StyleTransition { style_changed: true, stop_liquid_all: true, stop_liquid_gpu: false, release_mac: true }
+            StyleTransition { style_changed: true, stop_liquid_all: true, stop_liquid_worker: false, release_mac: true }
         );
         // Re-entering Oxid triggers style change without tearing down glass.
         assert_eq!(
             style_transition(Some((Style::Normal, true)), (Style::Mac, true)),
-            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
+            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_worker: false, release_mac: false }
         );
-        // Disabling liquid glass while staying in Oxid stops only the GPU worker.
+        // Disabling liquid glass while staying in Oxid stops only the glass worker.
         assert_eq!(
             style_transition(Some((Style::Mac, true)), (Style::Mac, false)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: true, release_mac: false }
+            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_worker: true, release_mac: false }
         );
         // Re-enabling liquid glass while in Oxid requires no teardown.
         assert_eq!(
             style_transition(Some((Style::Mac, false)), (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
+            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_worker: false, release_mac: false }
         );
         // Switching between non-glass styles reloads the style without touching Oxid teardown.
         assert_eq!(
             style_transition(Some((Style::Normal, false)), (Style::Win11Dark, false)),
-            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
+            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_worker: false, release_mac: false }
         );
     }
 

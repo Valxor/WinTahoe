@@ -52,7 +52,7 @@ pub(super) fn confirm_text(path: &Path) -> String {
             tr: "Bu videoyu silmek istediğinizden emin misiniz?\n\n{name}",
             tw: "確定要刪除此影片嗎？\n\n{name}",
             uk: "Ви впевнені, що хочете видалити це відео?\n\n{name}",
-            pl: "Czy na pewno chcesz usunąć ten film?\n\n{name}"
+            pl: "Czy na pewno chcesz usunąć ten film?\n\n{name}", cs: "Opravdu chcete odstranit toto video?\n\n{name}", ko: "이 동영상을 삭제할까요?\n\n{name}"
         )
     } else {
         tf!(
@@ -68,7 +68,7 @@ pub(super) fn confirm_text(path: &Path) -> String {
             tr: "Bu dosyayı silmek istediğinizden emin misiniz?\n\n{name}",
             tw: "確定要刪除此檔案嗎？\n\n{name}",
             uk: "Ви впевнені, що хочете видалити цей файл?\n\n{name}",
-            pl: "Czy na pewno chcesz usunąć ten plik?\n\n{name}"
+            pl: "Czy na pewno chcesz usunąć ten plik?\n\n{name}", cs: "Opravdu chcete odstranit tento soubor?\n\n{name}", ko: "이 파일을 삭제할까요?\n\n{name}"
         )
     }
 }
@@ -96,7 +96,7 @@ fn reset_empty(h: HWND) {
     if SCREEN_HWND.get() != 0 {
         unsafe { InvalidateRect(SCREEN_HWND.get() as HWND, std::ptr::null(), 0) };
     }
-    set_text(h, t!("Плеер", "Player", ar: "المشغّل", ja: "プレーヤー", pt: "Reprodutor", zh: "播放器", es: "Reproductor", de: "Player", fr: "Lecteur", tr: "Oynatıcı", tw: "媒體播放器", uk: "Плеєр", pl: "Odtwarzacz"));
+    set_text(h, t!("Плеер", "Player", ar: "المشغّل", ja: "プレーヤー", pt: "Reprodutor", zh: "播放器", es: "Reproductor", de: "Player", fr: "Lecteur", tr: "Oynatıcı", tw: "媒體播放器", uk: "Плеєр", pl: "Odtwarzacz", cs: "Přehrávač", ko: "플레이어"));
     layout(h);
 }
 
@@ -162,7 +162,7 @@ pub(super) fn delete_current(h: HWND) {
                     tr: "Dosya Geri Dönüşüm Kutusuna taşınamadı (kod {rc})",
                     tw: "無法將檔案移至資源回收筒（代碼 {rc}）",
                     uk: "Не вдалося перемістити файл до кошика (код {rc})",
-                    pl: "Nie udało się przenieść pliku do Kosza (kod {rc})"
+                    pl: "Nie udało się przenieść pliku do Kosza (kod {rc})", cs: "Soubor nelze přesunout do Koše (kód {rc})", ko: "파일을 휴지통으로 이동할 수 없습니다(코드 {rc})"
                 );
                 info(h, &msg);
             }

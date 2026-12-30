@@ -52,6 +52,7 @@ pub(crate) fn rescan(hwnd: HWND, drive: char) {
         a.scan += 1;
         a.scan
     });
+    crate::tahoe::read_drives();
     unsafe { InvalidateRect(hwnd, null(), 0) };
     crate::scan::start(ScanReq { id: n, hwnd: hwnd as isize, drive }, post_done);
 }
@@ -72,7 +73,7 @@ unsafe fn paint(hwnd: HWND) {
         let mem = CreateCompatibleDC(dc);
         let bmp = CreateCompatibleBitmap(dc, w, h);
         let old = SelectObject(mem, bmp);
-        APP.with_borrow_mut(|a| {
+        if winrust_window::on() { crate::tahoe::paint(hwnd, dc, mem, w, h) } else { APP.with_borrow_mut(|a| {
             let k = a.dpi as f64 / 96.0;
             let (top, bot) = a.bars();
             let fill = |r: &RECT, c: u32| {
@@ -141,7 +142,7 @@ unsafe fn paint(hwnd: HWND) {
             }
             text(&head, RECT { left: (12.0 * k) as i32, top: 0, right: w - 12, bottom: top }, pal.accent, one);
             text(&foot, RECT { left: (12.0 * k) as i32, top: h - bot, right: w - 12, bottom: h }, pal.dim, one);
-        });
+        }) }
         BitBlt(dc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
         SelectObject(mem, old);
         DeleteObject(bmp as _);
@@ -152,18 +153,18 @@ unsafe fn paint(hwnd: HWND) {
 
 pub(crate) fn footer_hint(up: winrust_common::shortcuts::Shortcut, drive: winrust_common::shortcuts::Shortcut, refresh: winrust_common::shortcuts::Shortcut) -> String {
     let mut parts = vec![
-        t!("Щелчок: открыть папку / показать файл    Ctrl+щелчок: открыть в проводнике", "Click: open folder / show file    Ctrl+click: reveal in Explorer", ar: "النقر: فتح المجلد / عرض الملف    Ctrl+النقر: الإظهار في مستكشف الملفات", ja: "クリック: フォルダーを開く / ファイルを表示    Ctrl+クリック: エクスプローラーで開く", pt: "Clique: abrir pasta / mostrar arquivo    Ctrl+clique: abrir no Explorer", zh: "单击：打开文件夹 / 定位文件    Ctrl+单击：在资源管理器中定位", es: "Clic: abrir carpeta / mostrar archivo    Ctrl+clic: mostrar en el Explorador", fr: "Clic\u{00A0}: ouvrir le dossier / afficher le fichier    Ctrl+clic\u{00A0}: afficher dans l’Explorateur", tw: "按一下：開啟資料夾／顯示檔案    Ctrl+按一下：在檔案總管中顯示", uk: "Клік: відкрити теку / показати файл    Ctrl+клік: показати в Провіднику", de: "Klick: Ordner öffnen / Datei anzeigen    Strg+Klick: im Explorer anzeigen", pl: "Kliknięcie: otwórz folder / pokaż plik    Ctrl+kliknięcie: pokaż w Eksploratorze").to_string(),
+        t!("Щелчок: открыть папку / показать файл    Ctrl+щелчок: открыть в проводнике", "Click: open folder / show file    Ctrl+click: reveal in Explorer", ar: "النقر: فتح المجلد / عرض الملف    Ctrl+النقر: الإظهار في مستكشف الملفات", ja: "クリック: フォルダーを開く / ファイルを表示    Ctrl+クリック: エクスプローラーで開く", pt: "Clique: abrir pasta / mostrar arquivo    Ctrl+clique: abrir no Explorer", zh: "单击：打开文件夹 / 定位文件    Ctrl+单击：在资源管理器中定位", es: "Clic: abrir carpeta / mostrar archivo    Ctrl+clic: mostrar en el Explorador", fr: "Clic\u{00A0}: ouvrir le dossier / afficher le fichier    Ctrl+clic\u{00A0}: afficher dans l’Explorateur", tw: "按一下：開啟資料夾／顯示檔案    Ctrl+按一下：在檔案總管中顯示", uk: "Клік: відкрити теку / показати файл    Ctrl+клік: показати в Провіднику", de: "Klick: Ordner öffnen / Datei anzeigen    Strg+Klick: im Explorer anzeigen", pl: "Kliknięcie: otwórz folder / pokaż plik    Ctrl+kliknięcie: pokaż w Eksploratorze", cs: "Kliknutí: otevřít složku / zobrazit soubor    Ctrl+klik: zobrazit v Průzkumníku", tr: "Tık: klasörü aç / dosyayı göster    Ctrl+tık: Gezgin'de göster", ko: "클릭: 폴더 열기 / 파일 표시    Ctrl+클릭: 탐색기에서 보기").to_string(),
         if up.is_none() {
-            t!("ПКМ: вверх", "Right click: up", ar: "النقر بزر الماوس الأيمن: إلى الأعلى", ja: "右クリック: 上へ", pt: "Botão direito: subir", zh: "右键：上一层", es: "Clic derecho: subir", fr: "Clic droit\u{00A0}: remonter", tw: "右鍵：上一層", uk: "ПКМ: угору", de: "Rechtsklick: nach oben", pl: "Prawy przycisk: w górę").into()
+            t!("ПКМ: вверх", "Right click: up", ar: "النقر بزر الماوس الأيمن: إلى الأعلى", ja: "右クリック: 上へ", pt: "Botão direito: subir", zh: "右键：上一层", es: "Clic derecho: subir", fr: "Clic droit\u{00A0}: remonter", tw: "右鍵：上一層", uk: "ПКМ: угору", de: "Rechtsklick: nach oben", pl: "Prawy przycisk: w górę", cs: "Pravé tlačítko: nahoru", tr: "Sağ tık: yukarı", ko: "오른쪽 클릭: 위로").into()
         } else {
-            tf!("ПКМ, {}: вверх", "Right click, {}: up", ar: "النقر بزر الماوس الأيمن، {}: إلى الأعلى", ja: "右クリック、{}: 上へ", pt: "Botão direito, {}: subir", zh: "右键、{}：上一层", es: "Clic derecho, {}: subir", fr: "Clic droit, {}\u{00A0}: remonter", tw: "右鍵、{}：上一層", uk: "ПКМ, {}: угору", de: "Rechtsklick, {}: nach oben", pl: "Prawy przycisk, {}: w górę", up.format())
+            tf!("ПКМ, {}: вверх", "Right click, {}: up", ar: "النقر بزر الماوس الأيمن، {}: إلى الأعلى", ja: "右クリック、{}: 上へ", pt: "Botão direito, {}: subir", zh: "右键、{}：上一层", es: "Clic derecho, {}: subir", fr: "Clic droit, {}\u{00A0}: remonter", tw: "右鍵、{}：上一層", uk: "ПКМ, {}: угору", de: "Rechtsklick, {}: nach oben", pl: "Prawy przycisk, {}: w górę", cs: "Pravé tlačítko, {}: nahoru", tr: "Sağ tık, {}: yukarı", ko: "오른쪽 클릭, {}: 위로", up.format())
         },
     ];
     if !drive.is_none() {
-        parts.push(tf!("{}: диск", "{}: drive", ar: "{}: محرك أقراص", ja: "{}: ドライブ", pt: "{}: unidade", zh: "{}：磁盘", es: "{}: unidad", fr: "{}\u{00A0}: lecteur", tw: "{}：磁碟機", uk: "{}: диск", de: "{}: Laufwerk", pl: "{}: dysk", drive.format()));
+        parts.push(tf!("{}: диск", "{}: drive", ar: "{}: محرك أقراص", ja: "{}: ドライブ", pt: "{}: unidade", zh: "{}：磁盘", es: "{}: unidad", fr: "{}\u{00A0}: lecteur", tw: "{}：磁碟機", uk: "{}: диск", de: "{}: Laufwerk", pl: "{}: dysk", tr: "{}: sürücüsü", ko: "{}: 드라이브", cs: "{}: jednotka", drive.format()));
     }
     if !refresh.is_none() {
-        parts.push(tf!("{}: обновить", "{}: rescan", ar: "{}: إعادة الفحص", ja: "{}: 再スキャン", pt: "{}: examinar", zh: "{}：重新扫描", es: "{}: volver a analizar", fr: "{}\u{00A0}: réanalyser", tw: "{}：重新掃描", uk: "{}: оновити", de: "{}: neu einlesen", pl: "{}: skanuj ponownie", refresh.format()));
+        parts.push(tf!("{}: обновить", "{}: rescan", ar: "{}: إعادة الفحص", ja: "{}: 再スキャン", pt: "{}: examinar", zh: "{}：重新扫描", es: "{}: volver a analizar", fr: "{}\u{00A0}: réanalyser", tw: "{}：重新掃描", uk: "{}: оновити", de: "{}: neu einlesen", pl: "{}: skanuj ponownie", cs: "{}: znovu prohledat", tr: "{}: yeniden tara", ko: "{}: 다시 검사", refresh.format()));
     }
     parts.join("    ")
 }
@@ -181,6 +182,9 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             winrust_common::icons::apply(hwnd, 1);
             InvalidateRect(hwnd, null(), 0);
             return 0;
+        }
+        if let Some(r) = crate::tahoe::message(hwnd, msg, wp, lp) {
+            return r;
         }
         match msg {
             WM_CREATE => {

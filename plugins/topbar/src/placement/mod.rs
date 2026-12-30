@@ -48,6 +48,11 @@ pub(super) unsafe fn place(hwnd: HWND) {
     } else {
         (legacy_appbar(hwnd, mon, edge, strip), false)
     };
+    crate::menubar::sync();
+    // the menu bar's strip, off the top; Explorer has to know it too when it does the snapping
+    let top = crate::menubar::strip();
+    if top > 0 && explorer_appbar::enabled() { explorer_appbar::sync_bar(crate::menubar::window(), CALLBACK, mon, workarea::Edge::Top, top); } else { explorer_appbar::remove(crate::menubar::window()); }
+    let own = [own[0], own[1].max(mon[1] + top), own[2], own[3]];
     let eff = tray::appbar::work_for(mon, own);
     let work = RECT { left: eff[0], top: eff[1], right: eff[2], bottom: eff[3] };
     BAR_SCREEN.set(mon);
@@ -123,7 +128,7 @@ pub(crate) unsafe fn mac_glass(hwnd: HWND) {
         if liquid::enabled() {
             liquid::warm();
         } else {
-            liquid::sync_gpu();
+            liquid::sync_worker();
         }
     } else if !GetPropW(hwnd, wide("liquid").as_ptr()).is_null() {
         liquid::release(hwnd);

@@ -30,6 +30,15 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
         reload_state(hwnd);
         return 0;
     }
+    let dpi = APP.with_borrow(|a| a.dpi.max(96));
+    if let Some(r) = winrust_window::message(hwnd, msg, wp, lp, dpi, |(x, y)| {
+        let mut rc: RECT = zeroed();
+        GetClientRect(hwnd, &mut rc);
+        let log = |v: i32| (v as f64 * 96.0 / dpi as f64).round() as i32;
+        APP.with_borrow(|a| hit_test(a, log(rc.right), log(rc.bottom), log(x), log(y)).is_some())
+    }) {
+        return r;
+    }
     match msg {
         WM_PAINT => {
             paint(hwnd);

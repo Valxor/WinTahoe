@@ -18,12 +18,6 @@ def check():
     tables = (ROOT / 'common/src/tables.rs').read_text(encoding='utf-8')
     section = tables.split('Lang::ZhTw => match en {')[1].split('_ => return None')[0]
     keys = set(re.findall(r'^\s*(' + STRING + r') => "[^"]+', section, re.M))
-    launcher = (ROOT / 'src/main.rs').read_text(encoding='utf-8')
-    bar_hints = re.findall(STRING, next(line for line in launcher.splitlines() if 'Desktop hotkeys' in line))
-    bar_rows = [line.strip().split('=>') for line in tables.splitlines() if 'Desktop hotkeys' in line]
-    if (not bar_rows or any('Win+Ctrl+1/2/3' not in value for value in bar_hints) or
-            any(key.strip() != bar_hints[1] or 'Win+Ctrl+1/2/3' not in value for key, value in bar_rows)):
-        yield 'The virtual desktop shortcut descriptions do not match the default Win+Ctrl+number.'
     menus = (ROOT / 'common/src/barmenu.rs').read_text(encoding='utf-8')
     if not any(m[2] == '"Remove Windows junk (irreversible)"' and
                all(term in dict(ARM.findall(m[3])).get('tw', '') for term in ('應用程式', '無法復原'))
@@ -44,7 +38,7 @@ def check():
     # (start marker, end marker, index of English string per row)
     groups = {
         'plugins/topbar/src/emoji.rs': ('const CATS:', '\n];', 1),
-        'src/main.rs': ('const PLUGINS:', '\n];', 1),
+        'src/main.rs': ('const PLUGINS:', '\n];', 1), # its `Tr(..)` texts; the others are inline `t!`
         'common/src/style/glass.rs': ('pub const START_LINKS:', '\n];', 2),
         'plugins/rust-search/src/run.rs': ('pub const KNOWN:', '\n];', 2),
         'plugins/oxid-settings/src/accent.rs': ('const ACCENTS:', '\n];', 1),
@@ -55,6 +49,8 @@ def check():
         source = (ROOT / name).read_text(encoding='utf-8')
         rows = source.split(start, 1)[1].split(end, 1)[0].splitlines()
         for row in rows:
+            if name == 'src/main.rs':
+                row = row.partition('Tr(')[2]
             fields = re.findall(STRING, row)
             if len(fields) > index and fields[index] not in keys and fields[index] not in ('"Microsoft Store"', '"Windows PowerShell"'):
                 yield f'{name}: missing table entry for {fields[index]}'

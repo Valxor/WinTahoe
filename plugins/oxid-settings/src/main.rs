@@ -271,7 +271,7 @@ fn show_open_window() -> bool {
     }
 }
 
-const TITLE: &str = "Oxid";
+const TITLE: &str = "macOS Tahoe";
 
 fn main() -> Result<(), String> {
     if winrust_common::vulkan::avoid() {

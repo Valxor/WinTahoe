@@ -1,7 +1,7 @@
 use super::delete::delete_current;
 use super::media::{open_all, open_row, step, toggle};
 use super::state::*;
-use crate::{draw, gui::*, theme};
+use crate::{draw, frame, gui::*, theme};
 use windows_sys::Win32::Graphics::Gdi::*;
 use winrust_common::{style, t};
 
@@ -49,13 +49,14 @@ pub(super) fn layout(h: HWND) {
         g.screen = r(0, 0, cx, cy - subs_h);
         g.subs = r(0, cy - subs_h, cx, cy);
     } else {
-        let bar_h = px(38);
+        let tahoe = frame::on();
+        let bar_h = px(if tahoe { 52 } else { 38 });
         g.bar = r(0, 0, cx, bar_h);
         unsafe {
             let dc = GetDC(h);
             let f = draw::Font::new(theme::ui_face(), 9, 400);
-            let mut x = px(8);
-            let (my, mh) = (px(6), px(26));
+            let mut x = px(if tahoe { frame::LEFT } else { 8 });
+            let (my, mh) = if tahoe { (px(10), px(32)) } else { (px(6), px(26)) };
             for i in 0..g.menu.len() {
                 let tw = TITLES.with_borrow(|v| v.get(i).map(|s| draw::width(dc, s, &f)).unwrap_or(0));
                 let w = tw + px(24);
@@ -63,6 +64,7 @@ pub(super) fn layout(h: HWND) {
                 x += w + px(2);
             }
             ReleaseDC(h, dc);
+            frame::uses(h, x);
         }
         let row_h = px(52);
         let row_top = cy - pad - row_h;
@@ -183,11 +185,11 @@ pub(super) fn hit(g: &Geom, x: i32, y: i32) -> Part {
 /// The drop-downs of the top bar; drawn by theme.rs like the old native menu items.
 pub(super) fn make_menus() {
     let defs: Vec<(String, Vec<(usize, String)>)> = vec![
-        (t!("Файл", "File", zh: "文件", tw: "檔案", uk: "Файл", ar: "ملف", es: "Archivo", fr: "Fichier", de: "Datei", tr: "Dosya", pl: "Plik").to_string(), vec![(3, t!("Открыть…\tCtrl+O", "Open…\tCtrl+O", zh: "打开…\tCtrl+O", tw: "開啟…\tCtrl+O", uk: "Відкрити…\tCtrl+O", ar: "فتح…\tCtrl+O", es: "Abrir…\tCtrl+O", fr: "Ouvrir…\tCtrl+O", de: "Öffnen…\tStrg+O", tr: "Aç…\tCtrl+O", pl: "Otwórz…\tCtrl+O").to_string()), (20, t!("Сохранить список…", "Save playlist…", zh: "保存播放列表…", tw: "儲存播放清單…", uk: "Зберегти список відтворення…", ar: "حفظ قائمة التشغيل…", es: "Guardar lista de reproducción…", fr: "Enregistrer la liste…", de: "Wiedergabeliste speichern…", tr: "Oynatma listesini kaydet…", pl: "Zapisz playlistę…").to_string())]),
-        (t!("Вид", "View", zh: "查看", tw: "檢視", uk: "Вигляд", ar: "عرض", es: "Ver", fr: "Affichage", de: "Ansicht", tr: "Görünüm", pl: "Widok").to_string(), vec![(21, t!("Во весь экран\tF11", "Full screen\tF11", zh: "全屏\tF11", tw: "全螢幕\tF11", uk: "На весь екран\tF11", ar: "ملء الشاشة\tF11", es: "Pantalla completa\tF11", fr: "Plein écran\tF11", de: "Vollbild\tF11", tr: "Tam ekran\tF11", pl: "Pełny ekran\tF11").to_string()), (22, t!("Список воспроизведения\tL", "Playlist\tL", zh: "播放列表\tL", tw: "播放清單\tL", uk: "Список відтворення\tL", ar: "قائمة التشغيل\tL", es: "Lista de reproducción\tL", fr: "Liste de lecture\tL", de: "Wiedergabeliste\tL", tr: "Oynatma listesi\tL", pl: "Playlista\tL").to_string())]),
-        (t!("Скорость", "Speed", ar: "السرعة", zh: "速度", tw: "速度", uk: "Швидкість", es: "Velocidad", fr: "Vitesse", de: "Geschwindigkeit", tr: "Hız", pl: "Szybkość").to_string(), vec![(30, "0.5×".to_string()), (31, "0.75×".to_string()), (32, "1×".to_string()), (33, "1.25×".to_string()), (34, "1.5×".to_string()), (35, "2×".to_string())]),
-        (t!("Повтор", "Repeat", ar: "تكرار", ja: "リピート", pt: "Repetir", zh: "重复", es: "Repetir", de: "Wiederholen", fr: "Répéter", tr: "Yinele", tw: "重複播放", uk: "Повтор", pl: "Powtarzanie").to_string(), vec![(50, t!("Выкл.", "Off", ar: "إيقاف", zh: "关闭", tw: "關閉", uk: "Вимк.", es: "Desactivado", fr: "Désactivé", de: "Aus", tr: "Kapalı", pl: "Wył.").to_string()), (51, t!("Этот файл", "This file", ar: "هذا الملف", ja: "このファイル", pt: "Este arquivo", zh: "此文件", es: "Este archivo", de: "Diese Datei", fr: "Ce fichier", tr: "Bu dosya", tw: "此檔案", uk: "Цей файл", pl: "Ten plik").to_string()), (52, t!("Весь список", "The whole list", ar: "القائمة كلها", ja: "リスト全体", pt: "A lista inteira", zh: "整个列表", es: "Toda la lista", de: "Die ganze Liste", fr: "Toute la liste", tr: "Tüm liste", tw: "整個清單", uk: "Увесь список", pl: "Cała lista").to_string())]),
-        (t!("Субтитры", "Subtitles", zh: "字幕", tw: "字幕", uk: "Субтитри", ar: "الترجمة المرئية", es: "Subtítulos", fr: "Sous-titres", de: "Untertitel", tr: "Altyazılar", pl: "Napisy").to_string(), vec![(23, t!("Загрузить .srt…", "Load .srt…", zh: "加载 .srt…", tw: "載入 .srt…", uk: "Завантажити .srt…", ar: "تحميل .srt…", es: "Cargar .srt…", fr: "Charger un .srt…", de: ".srt laden…", tr: ".srt yükle…", pl: "Wczytaj .srt…").to_string()), (24, t!("Выключить", "Off", zh: "关闭", tw: "關閉", uk: "Вимкнути", ar: "إيقاف", es: "Desactivado", fr: "Désactivés", de: "Aus", tr: "Kapalı", pl: "Wyłącz").to_string())]),
+        (t!("Файл", "File", zh: "文件", tw: "檔案", uk: "Файл", ar: "ملف", es: "Archivo", fr: "Fichier", de: "Datei", tr: "Dosya", pl: "Plik", ja: "ファイル", pt: "Arquivo", cs: "Soubor", ko: "파일").to_string(), vec![(3, t!("Открыть…\tCtrl+O", "Open…\tCtrl+O", zh: "打开…\tCtrl+O", tw: "開啟…\tCtrl+O", uk: "Відкрити…\tCtrl+O", ar: "فتح…\tCtrl+O", es: "Abrir…\tCtrl+O", fr: "Ouvrir…\tCtrl+O", de: "Öffnen…\tStrg+O", tr: "Aç…\tCtrl+O", pl: "Otwórz…\tCtrl+O", ja: "開く…\tCtrl+O", pt: "Abrir…\tCtrl+O", cs: "Otevřít…\tCtrl+O", ko: "열기…\tCtrl+O").to_string()), (20, t!("Сохранить список…", "Save playlist…", zh: "保存播放列表…", tw: "儲存播放清單…", uk: "Зберегти список відтворення…", ar: "حفظ قائمة التشغيل…", es: "Guardar lista de reproducción…", fr: "Enregistrer la liste…", de: "Wiedergabeliste speichern…", tr: "Oynatma listesini kaydet…", pl: "Zapisz playlistę…", ja: "プレイリストを保存…", pt: "Salvar lista de reprodução…", cs: "Uložit seznam skladeb…", ko: "재생 목록 저장…").to_string())]),
+        (t!("Вид", "View", zh: "查看", tw: "檢視", uk: "Вигляд", ar: "عرض", es: "Ver", fr: "Affichage", de: "Ansicht", tr: "Görünüm", pl: "Widok", ja: "表示", pt: "Exibir", cs: "Zobrazení", ko: "보기").to_string(), vec![(21, t!("Во весь экран\tF11", "Full screen\tF11", zh: "全屏\tF11", tw: "全螢幕\tF11", uk: "На весь екран\tF11", ar: "ملء الشاشة\tF11", es: "Pantalla completa\tF11", fr: "Plein écran\tF11", de: "Vollbild\tF11", tr: "Tam ekran\tF11", pl: "Pełny ekran\tF11", ja: "全画面表示\tF11", pt: "Tela cheia\tF11", cs: "Celá obrazovka\tF11", ko: "전체 화면\tF11").to_string()), (22, t!("Список воспроизведения\tL", "Playlist\tL", zh: "播放列表\tL", tw: "播放清單\tL", uk: "Список відтворення\tL", ar: "قائمة التشغيل\tL", es: "Lista de reproducción\tL", fr: "Liste de lecture\tL", de: "Wiedergabeliste\tL", tr: "Oynatma listesi\tL", pl: "Playlista\tL", ja: "プレイリスト\tL", pt: "Lista de reprodução\tL", cs: "Seznam skladeb\tL", ko: "재생 목록\tL").to_string())]),
+        (t!("Скорость", "Speed", ar: "السرعة", zh: "速度", tw: "速度", uk: "Швидкість", es: "Velocidad", fr: "Vitesse", de: "Geschwindigkeit", tr: "Hız", pl: "Szybkość", ja: "速度", pt: "Velocidade", cs: "Rychlost", ko: "속도").to_string(), vec![(30, "0.5×".to_string()), (31, "0.75×".to_string()), (32, "1×".to_string()), (33, "1.25×".to_string()), (34, "1.5×".to_string()), (35, "2×".to_string())]),
+        (t!("Повтор", "Repeat", ar: "تكرار", ja: "リピート", pt: "Repetir", zh: "重复", es: "Repetir", de: "Wiederholen", fr: "Répéter", tr: "Yinele", tw: "重複播放", uk: "Повтор", pl: "Powtarzanie", cs: "Opakovat", ko: "반복").to_string(), vec![(50, t!("Выкл.", "Off", ar: "إيقاف", zh: "关闭", tw: "關閉", uk: "Вимк.", es: "Desactivado", fr: "Désactivé", de: "Aus", tr: "Kapalı", pl: "Wył.", ja: "オフ", pt: "Desligado", cs: "Vypnuto", ko: "끔").to_string()), (51, t!("Этот файл", "This file", ar: "هذا الملف", ja: "このファイル", pt: "Este arquivo", zh: "此文件", es: "Este archivo", de: "Diese Datei", fr: "Ce fichier", tr: "Bu dosya", tw: "此檔案", uk: "Цей файл", pl: "Ten plik", cs: "Tento soubor", ko: "이 파일").to_string()), (52, t!("Весь список", "The whole list", ar: "القائمة كلها", ja: "リスト全体", pt: "A lista inteira", zh: "整个列表", es: "Toda la lista", de: "Die ganze Liste", fr: "Toute la liste", tr: "Tüm liste", tw: "整個清單", uk: "Увесь список", pl: "Cała lista", cs: "Celý seznam", ko: "전체 목록").to_string())]),
+        (t!("Субтитры", "Subtitles", zh: "字幕", tw: "字幕", uk: "Субтитри", ar: "الترجمة المرئية", es: "Subtítulos", fr: "Sous-titres", de: "Untertitel", tr: "Altyazılar", pl: "Napisy", ja: "字幕", pt: "Legendas", cs: "Titulky", ko: "자막").to_string(), vec![(23, t!("Загрузить .srt…", "Load .srt…", zh: "加载 .srt…", tw: "載入 .srt…", uk: "Завантажити .srt…", ar: "تحميل .srt…", es: "Cargar .srt…", fr: "Charger un .srt…", de: ".srt laden…", tr: ".srt yükle…", pl: "Wczytaj .srt…", ja: ".srt を読み込む…", pt: "Carregar .srt…", cs: "Načíst .srt…", ko: ".srt 불러오기…").to_string()), (24, t!("Выключить", "Off", zh: "关闭", tw: "關閉", uk: "Вимкнути", ar: "إيقاف", es: "Desactivado", fr: "Désactivés", de: "Aus", tr: "Kapalı", pl: "Wyłącz", ja: "オフ", cs: "Vypnuto", pt: "Desativado", ko: "끔").to_string())]),
     ];
     unsafe {
         for (title, sub) in defs {

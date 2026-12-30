@@ -257,6 +257,7 @@ pub(crate) fn start_menu_bases() -> Vec<std::path::PathBuf> {
 mod shell;
 
 mod gone;
+pub mod replaced;
 pub use gone::is_gone;
 
 #[cfg(test)]

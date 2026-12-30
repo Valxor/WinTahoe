@@ -76,7 +76,7 @@ pub(crate) fn is_custom_term_id(id: u32) -> bool {
 }
 
 pub(crate) fn edit_label() -> &'static str {
-    t!("Изменить…", "Edit…", ar: "تحرير…", ja: "編集…", pt: "Editar…", zh: "编辑…", es: "Editar…", de: "Bearbeiten…", fr: "Modifier…", tr: "Düzenle…", tw: "編輯…", ko: "편집…", uk: "Змінити…", pl: "Edytuj…")
+    t!("Изменить…", "Edit…", ar: "تحرير…", ja: "編集…", pt: "Editar…", zh: "编辑…", es: "Editar…", de: "Bearbeiten…", fr: "Modifier…", tr: "Düzenle…", tw: "編輯…", ko: "편집…", uk: "Змінити…", pl: "Edytuj…", cs: "Upravit…")
 }
 
 /// Appends configured custom terminals and an "Edit…" item to the background `Terminal` submenu.
@@ -354,7 +354,6 @@ terminal = Missing Exe | \"\"
         }
         for id in [MENU_CUSTOM_TERM_BASE as usize, MENU_CUSTOM_TERM_MAX as usize, MENU_CUSTOM_TERM_EDIT as usize] {
             assert!(!(crate::viewmode::FIRST..=crate::date_format::LAST).contains(&id));
-            assert!(!(crate::ownstyle::FIRST..=crate::ownstyle::LAST).contains(&id));
         }
     }
 }

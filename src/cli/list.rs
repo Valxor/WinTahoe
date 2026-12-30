@@ -16,7 +16,7 @@ mod tests {
         let table = include_str!("../main.rs").split_once("const PLUGINS").unwrap().1;
         let names: Vec<&str> = table
             .lines()
-            .filter_map(|l| l.trim().strip_prefix("name: "))
+            .filter_map(|l| l.trim().strip_prefix("name: ").or_else(|| l.trim().strip_prefix("legacy(")))
             .map(|n| match n.split(',').next().unwrap() {
                 "RUST_EXPLORER" => "rust-explorer",
                 quoted => quoted.trim_matches('"'),

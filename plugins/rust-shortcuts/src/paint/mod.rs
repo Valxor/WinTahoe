@@ -182,6 +182,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         sections::draw_header(mem, a, &t, &items, cw_log);
         sections::draw_list(mem, a, &t, on_accent, &items, cw, ch, cw_log);
         sections::draw_footer(mem, a, &t, cw, ch);
+        winrust_window::lights(hwnd, mem, a.dpi);
     });
 
     BitBlt(hdc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY);

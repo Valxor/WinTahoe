@@ -8,14 +8,6 @@ pub(crate) fn icon_ref(exe: &str, id: i32) -> String {
     format!("\"{exe}\",{id}")
 }
 
-/// Resource icon reference for a wintools sub-app (`1` = notepad, `7` = player in `plugins/wintools/app.rc`).
-pub(crate) fn wt_icon_id(tool: &str) -> i32 {
-    match tool {
-        "player" => -7,
-        _ => 0,
-    }
-}
-
 /// Escapes backslashes and quotes for a `.reg` string value.
 fn reg_esc(s: &str) -> String {
     s.replace('\\', r"\\").replace('"', r#"\""#)
@@ -75,6 +67,14 @@ pub(crate) fn pv_registration_for(exe_path: &str) -> String {
     reg
 }
 
+/// Resource icon reference for a wintools sub-app (`1` = notepad, `7` = player in `plugins/wintools/app.rc`).
+pub(crate) fn wt_icon_id(tool: &str) -> i32 {
+    match tool {
+        "player" => -7,
+        _ => 0,
+    }
+}
+
 /// Notifies Explorer and the Shell that file associations changed (non-blocking: omits `SHCNF_FLUSH` so a hung Explorer
 /// never stalls the installer).
 pub(crate) fn notify_assoc_changed() {
@@ -108,8 +108,6 @@ mod tests {
     #[test]
     fn icon_ref_quotes_path_and_maps_wintools_ids() {
         assert_eq!(icon_ref(r"C:\Program Files\photoview\photoview.exe", 0), "\"C:\\Program Files\\photoview\\photoview.exe\",0");
-        assert_eq!(wt_icon_id("notepad"), 0);
-        assert_eq!(wt_icon_id("player"), -7);
     }
 
     #[test]

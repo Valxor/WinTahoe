@@ -197,6 +197,7 @@ pub(crate) unsafe fn tip_cx(l: &Layout, h: i32) -> i32 {
     // along the bar: screen x for a bottom bar, screen y for a side bar
     (if vert() { crate::barmon::top() } else { bar_x_w().0 }) + match h {
         GEAR => l.gear_x + sc(GEAR_X.1 / 2),
+        TRASH if crate::menubar::moved() => l.apps.0 + mac::cell() / 2,
         TRASH => l.lead_pos(h).unwrap_or(l.x0) + l.bw / 2,
         TOOLS => l.lead_pos(h).unwrap_or(l.x0) + l.bw / 2,
         SEARCH | TASKVIEW if mac_dock() => mac::lead_cx(h),

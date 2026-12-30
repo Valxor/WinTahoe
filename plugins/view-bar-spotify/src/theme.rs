@@ -23,8 +23,8 @@ const PALETTES: [(&str, [u32; 6]); 13] = [
     ("win7-dark", [0x12141A, 0x2E333F, 0x21252F, 0x589CFF, 0xF3F5F9, 0x969EAE]),
     ("win11-light", [0xF3F3F3, 0xE5E5E5, 0xEAEAEA, 0x0067C0, 0x1A1A1A, 0x616161]),
     ("win11-dark", [0x202020, 0x3B3B3B, 0x2A2A2A, 0x60CDFF, 0xFFFFFF, 0x9D9D9D]),
-    ("oxid", [0x1E1E20, 0x3E3E42, 0x323236, 0x0A84FF, 0xF2F2F7, 0x98989E]),
-    ("oxid-light", [0xECEEF2, 0xCCCED4, 0xE0E2E7, 0x007AFF, 0x1C1C1E, 0x62646C]),
+    ("tahoe", [0x1E1E1E, 0x38383A, 0x2E2E30, 0x0091FF, 0xF5F5F7, 0x98989D]),
+    ("tahoe-light", [0xF6F6F8, 0xDDDDE1, 0xEBEBEE, 0x0088FF, 0x1D1D1F, 0x6E6E73]),
 ];
 
 fn palette(name: &str) -> Option<[Rgb; 6]> { PALETTES.iter().find(|p| p.0 == name).map(|p| p.1.map(rgb)) }
@@ -47,20 +47,10 @@ fn light(value: PCWSTR, normal: bool) -> bool {
     if r.is_ok() { v != 0 } else { normal }
 }
 
-/// Estilo e cores na tela agora: os escolhidos, o par de "seguir o Windows" ou, sem a barra do WinRust, os da barra do Windows.
+/// Estilo e cores na tela agora: os do WinTahoe ou, sem a barra dele, os da barra do Windows.
 fn current() -> (String, String) {
     if !bars::winrust() { return (if light(w!("SystemUsesLightTheme"), false) { "win11-light" } else { "win11-dark" }.into(), String::new()) }
-    let looks = read("windows-looks.txt");
-    // tab + nome = estilo pronto; sem tab = aparencia salva em themes.txt (nome, estilo, opacidade, cores)
-    let find = |key: &str| -> Option<(String, String)> {
-        let name = looks.lines().filter_map(|l| l.split_once('=')).rfind(|p| p.0 == key)?.1;
-        if let Some(ready) = name.strip_prefix('\t') { return palette(ready).map(|_| (ready.into(), String::new())) }
-        if name.is_empty() { return None }
-        read("themes.txt").lines().map(|l| l.split('\t').collect::<Vec<_>>()).find(|p| p.len() >= 3 && p[0] == name)
-            .map(|p| (p[1].into(), p.get(3).copied().unwrap_or("").into()))
-    };
-    if let (Some(l), Some(d)) = (find("light"), find("dark")) { return if light(w!("AppsUseLightTheme"), true) { l } else { d } }
-    (read("style.txt"), read("colors.txt"))
+    ("tahoe".into(), read("colors.txt")) // o WinTahoe tem um so estilo
 }
 
 fn oxid_light() -> bool {
@@ -72,12 +62,10 @@ fn oxid_light() -> bool {
 }
 
 pub fn load() -> Theme {
-    let (style, colors) = current();
-    let mut style = style.trim().to_lowercase();
-    if style == "macos" { style = "oxid".into() }
+    let (mut style, colors) = current();
     if palette(&style).is_none() { style = "normal".into() }
     let square = style == "win98" || match read("corners.txt").as_str() { "round" => false, "square" => true, _ => style == "terminal" };
-    let p = palette(if style == "oxid" && oxid_light() { "oxid-light" } else { &style }).unwrap();
+    let p = palette(if style == "tahoe" && oxid_light() { "tahoe-light" } else { &style }).unwrap();
     let mut own = [None; 6];
     for (k, v) in colors.split(['\n', ';']).filter_map(|s| s.split_once('=')) {
         if let (Some(i), 6, Ok(c)) = (NAMES.iter().position(|n| *n == k.trim()), v.trim().len(), u32::from_str_radix(v.trim(), 16)) { own[i] = Some(rgb(c)) }

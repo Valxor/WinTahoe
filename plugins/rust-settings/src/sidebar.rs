@@ -184,6 +184,8 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
     let tint = |c: u32| if t.themed { mix(t.fg, t.accent, 0.22) } else if t.square { t.accent } else if t.light { c } else { mix(c, rgb(255, 255, 255), 0.3) };
     let row = |i: usize| RECT { left: p(16), top: p(NAV_TOP + tops[i]) - scroll, right: p(SIDE - 16), bottom: p(NAV_TOP + tops[i + 1] - 3) - scroll };
     let shown = |r: &RECT| r.bottom > p(NAV_TOP) && r.top < foot;
+    let mac = chrome::mac() && !t.themed;
+    let tile = |r: RECT| RECT { left: r.left + p(7), top: (r.top + r.bottom - p(21)) / 2, right: r.left + p(28), bottom: (r.top + r.bottom - p(21)) / 2 + p(21) }; // the coloured tile of a page's icon
     let current = |e: &find::Hit| !a.home && e.page == a.page && e.name.is_empty();
     unsafe {
         let badges: Vec<(usize, overview::Badge, i32)> = list.iter().enumerate().filter_map(|(i, entry)| {
@@ -211,7 +213,7 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
             } else {
                 glass::fill_rounded_on(g, lg, t.fg, 0.05 * hot(Nav::Logo), rd(24));
             }
-            let mark = RECT { left: lg.left + p(10), top: lg.top + p(12), right: lg.left + p(42), bottom: lg.top + p(44) };
+            let mark = RECT { left: lg.left + p(10), top: lg.top + p(12) - header::lift(lg, a.dpi), right: lg.left + p(42), bottom: lg.top + p(44) - header::lift(lg, a.dpi) };
             glass::fill_rounded_on(g, mark, if t.light || t.themed { t.accent } else { mix(t.accent, rgb(255, 255, 255), 0.25) }, if t.square || t.themed { 1.0 } else { 0.75 }, rd(16));
             glass::field(g, sp, t, rd(30), hot(Nav::Search));
             if searching {
@@ -240,11 +242,14 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
         glass::with_canvas(mem, |g| {
             for (i, entry) in list.iter().enumerate().filter(|(i, _)| shown(&row(*i))) {
                 let Entry::Item(e) = entry else { continue };
-                if current(e) {
+                if current(e) && mac {
+                    glass::fill_rounded_on(g, row(i), t.accent, 1.0, rd(16));
+                } else if current(e) {
                     glass::chosen(g, row(i), t, rd(16));
                 } else {
                     glass::fill_rounded_on(g, row(i), t.fg, 0.07 * hot(Nav::Item(i)), rd(16));
                 }
+                if mac { glass::fill_rounded_on(g, tile(row(i)), ICONS[e.page].1, 1.0, p(11)); }
             }
             for (i, b, w) in &badges {
                 match b {
@@ -264,9 +269,11 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
                 Entry::Item(e) => {
                     let (glyph, color) = ICONS[e.page];
                     let on = current(e);
-                    ink.icon(16.0, glyph, RECT { left: r.left + p(8), right: r.left + p(28), ..r }, tint(color), DT_CENTER);
+                    if mac { ink.icon(12.0, glyph, tile(r), rgb(255, 255, 255), DT_CENTER) } else {
+                        ink.icon(16.0, glyph, RECT { left: r.left + p(8), right: r.left + p(28), ..r }, tint(color), DT_CENTER);
+                    }
                     let room = badges.iter().find(|b| b.0 == i).map_or(0, |b| b.2 + p(6));
-                    ink.body(13.5, &line_text(e, &list, &a.pages), RECT { left: r.left + p(36), right: r.right - p(8) - room, ..r }, if on || t.square { t.fg } else { mix(t.dim, t.fg, 0.8) }, DT_LEFT);
+                    ink.body(13.5, &line_text(e, &list, &a.pages), RECT { left: r.left + p(36), right: r.right - p(8) - room, ..r }, if on && mac { t.on_accent } else if on || t.square || mac { t.fg } else { mix(t.dim, t.fg, 0.8) }, DT_LEFT);
                 }
             }
         }

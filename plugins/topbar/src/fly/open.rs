@@ -39,6 +39,7 @@ const APPS_REFRESH_MS: u64 = 15_000;
 
 fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: bool, old: HWND) {
     let _old = ReplaceGuard(old);
+    let drop_at = crate::menubar::take_anchor(); // a menu of the menu bar: where its left edge goes
     // The panel counts as open only while its window is alive: Alt+F4 (or anything else destroying the window behind our
     // back) leaves the state saying "open", and then every Win press would only "close" a dead window and never open a new
     // one — the button looks dead until the bar restarts.
@@ -150,11 +151,18 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             let (sw, sh) = (mr - ml, mb - mt);
             let bh = bar_h();
             let bar_top_y = if at_top() { mt } else { mb - bh - dock_gap() };
-            let room = if vert() { sh - sc(16) } else if at_top() { sh - bh - sc(16) } else { bar_top_y - mt - sc(16) };
+            // under the menu bar: its own menus, and every panel whose icon is up there
+            let strip = crate::menubar::height();
+            let under = strip > 0 && match k { Kind::Menu => drop_at.is_some(), Kind::Start | Kind::Tools => false, _ => true };
+            let room = if under { sh - strip - sc(16) } else if vert() { sh - sc(16) } else if at_top() { sh - bh - sc(16) } else { bar_top_y - mt - sc(16) };
             BAR_ROOM.set(room.max(1));
             let (w, h) = size(k);
             let (w, h) = (sc(w), sc(h));
-            let x = if vert() {
+            let x = if let Some(at) = drop_at.filter(|_| under && k == Kind::Menu) {
+                map_coord(at, sys_mon[0], sys_mon[2], ml, mr).min(mr - w - sc(6)).max(ml + sc(6))
+            } else if under {
+                mr - w - sc(8)
+            } else if vert() {
                 if i18n::style::side() == i18n::style::Side::Left { ml + bh + sc(8) } else { mr - bh - sc(8) - w }
             } else {
                 let bx = map_coord(sys_bx, sys_mon[0], sys_mon[2], ml, mr);
@@ -166,7 +174,9 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             };
             // min/max, not clamp: a page taller than the screen (the bar page at 150 %) made clamp panic and the menu never
             // showed on a side bar (#271)
-            let fy = if vert() && k == Kind::Menu {
+            let fy = if under {
+                mt + strip + sc(if k == Kind::Menu { 2 } else { 6 })
+            } else if vert() && k == Kind::Menu {
                 let menu_y = map_coord(MENU_X.get(), sys_mon[1], sys_mon[3], mt, mb);
                 (menu_y - h / 2).min(mb - h - sc(8)).max(mt + sc(8))
             } else if vert() && k == Kind::Start {
@@ -202,7 +212,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 }
             }
             FIN.set((x, fy));
-            FIN_TOP.set(at_top());
+            FIN_TOP.set(at_top() || under);
             T0.set(now_ms());
             ICON_WAIT.set(false);
             if !glass {

@@ -53,8 +53,8 @@ fn enabled(idx: usize, count: usize, picture: bool) -> [bool; COUNT] {
 fn at(hwnd: HWND, p: (i32, i32)) -> Option<usize> {
     let mut rc: RECT = unsafe { std::mem::zeroed() };
     unsafe { GetClientRect(hwnd, &mut rc) };
-    let dpi = APP.with_borrow(|a| (!a.files.is_empty()).then_some(a.dpi))?;
-    hit(&layout(rc.right, rc.bottom, dpi)?, p)
+    let (dpi, below) = APP.with_borrow(|a| (!a.files.is_empty()).then(|| (a.dpi, crate::tahoe::insets(a).1)))?;
+    hit(&layout(rc.right, rc.bottom - below, dpi)?, p)
 }
 
 fn set(hwnd: HWND, b: Bar) {
@@ -149,6 +149,9 @@ fn hint(i: usize) -> String {
 }
 
 fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
+    if winrust_window::on() {
+        return winrust_window::Ink::new(dc, 96).round(r, back, r.bottom - r.top); // a capsule without an outline
+    }
     let radius = if style().square() { 0 } else { radius };
     unsafe {
         let (pen, brush) = (CreatePen(PS_SOLID, 1, border), CreateSolidBrush(back));
@@ -193,8 +196,8 @@ fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
 /// Draws the buttons over the painted picture, and the hint of the one under the mouse.
 pub(crate) fn draw(dc: HDC, cw: i32, ch: i32) {
     let b = BAR.get();
-    let Some((on, dpi, font)) = APP.with_borrow(|a| (b.shown && !a.files.is_empty()).then(|| (enabled(a.idx, a.files.len(), a.img.is_some()), a.dpi, a.font as HFONT))) else { return };
-    let Some(rects) = layout(cw, ch, dpi) else { return };
+    let Some((on, dpi, font, below)) = APP.with_borrow(|a| (b.shown && !a.files.is_empty()).then(|| (enabled(a.idx, a.files.len(), a.img.is_some()), a.dpi, a.font as HFONT, crate::tahoe::insets(a).1))) else { return };
+    let Some(rects) = layout(cw, ch - below, dpi) else { return };
     let (p, px) = (pal(), |v: i32| v * dpi / 96);
     let bar = RECT { right: rects[COUNT - 1].right, ..rects[0] };
     let icons = unsafe { CreateFontW(-px(18), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(icon_face()).as_ptr()) };

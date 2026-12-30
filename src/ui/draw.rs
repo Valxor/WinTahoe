@@ -1,8 +1,8 @@
 //! Colours, the painter and the small controls.
 use super::*;
 
-/// The installer window's accent, Rust's own colour. It shadows the crate's lime one, which the update windows keep.
-pub(crate) const ACCENT: u32 = rgb(206, 66, 43);
+/// The blue of the look.
+pub(crate) const ACCENT: u32 = rgb(10, 132, 255);
 
 // ---------- drawing ----------
 //
@@ -74,13 +74,6 @@ impl Ui {
         GdipFillPolygon(self.g, br as *mut GpBrush, p.as_ptr(), p.len() as i32, FillModeAlternate);
         GdipDeleteBrush(br as *mut GpBrush);
     }
-    pub(crate) unsafe fn polyline(&self, pts: &[(f32, f32)], width: f32, color: u32) {
-        let p = self.points(pts);
-        let mut pen = null_mut::<GpPen>();
-        GdipCreatePen1(color, width * self.s, UnitPixel, &mut pen);
-        GdipDrawLines(self.g, pen, p.as_ptr(), p.len() as i32);
-        GdipDeletePen(pen);
-    }
     pub(crate) fn points(&self, pts: &[(f32, f32)]) -> Vec<PointF> {
         pts.iter().map(|&(x, y)| PointF { X: x * self.s, Y: y * self.s }).collect()
     }
@@ -114,16 +107,16 @@ impl Ui {
 
 // layout, logical px: the desktop (layout.rs), under it a footer with the links on the left and the buttons on the right.
 
-/// A button: `kind` 0 = primary (accent), 1 = secondary (outlined), 2 = danger (red), 3 = disabled.
+/// A button: `kind` 0 = primary (accent), 1 = secondary (grey), 2 = danger (red), 3 = disabled.
 pub(crate) unsafe fn button(ui: &Ui, b: Box4, label: &str, kind: u8, hot: bool) {
     let (fill, line, fg, wt) = match kind {
         0 => (ACCENT, ACCENT, ON_ACCENT, 700),
-        1 => (rgb(38, 46, 56), rgb(110, 124, 140), TEXT, 600),
+        1 => (rgb(72, 72, 76), rgb(88, 88, 92), TEXT, 600),
         2 => (BAD, BAD, rgb(255, 255, 255), 700),
         _ => (rgb(52, 52, 52), rgb(52, 52, 52), lerp(DIM, BG, 0.3), 600),
     };
     let (fill, line) = if hot && kind != 3 { (lerp(fill, rgb(255, 255, 255), 0.12), lerp(line, rgb(255, 255, 255), 0.2)) } else { (fill, line) };
-    ui.round(b, 4.0, fill, line);
+    ui.round(b, (b[3] - b[1]) / 2.0, fill, line);
     ui.text(label, b, 13.5, wt, fg, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 }
 
@@ -136,23 +129,6 @@ pub(crate) unsafe fn switch(ui: &Ui, b: Box4, on: bool, dim: bool) {
     let k = h - 4.0;
     let x = if on { b[2] - 2.0 - k } else { b[0] + 2.0 };
     ui.round([x, b[1] + 2.0, x + k, b[3] - 2.0], k / 2.0, rgb(255, 255, 255), rgb(255, 255, 255));
-}
-
-/// The colour of a component's picture.
-pub(crate) fn tile_color(name: &str) -> u32 {
-    match name {
-        "rust-search" => rgb(10, 132, 255),
-        "rtaskmgr-win32" => rgb(48, 209, 88),
-        "topbar" => rgb(94, 92, 230),
-        "rust-explorer" | "rust-explorer-app" => rgb(255, 159, 10),
-        "wiztree" => rgb(191, 90, 242),
-        "photoview" => rgb(255, 55, 95),
-        "rust-shortcuts" => rgb(50, 173, 230),
-        "wintools" => rgb(48, 176, 199),
-        "debloat" => rgb(100, 210, 255),
-        "purge" => rgb(255, 69, 58),
-        _ => rgb(142, 142, 147),
-    }
 }
 
 pub(crate) fn names(v: &[usize]) -> String {

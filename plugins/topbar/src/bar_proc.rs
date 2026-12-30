@@ -6,6 +6,9 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
     if msg == SNIP && matches!(wp, 0 | 1 | 3 | 6) { clip::hint::dismiss(); }
     if matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP) { drop_target::bar_press(msg == WM_LBUTTONDOWN); } // a held click of our own is no file drag
     if matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MBUTTONDOWN) { here::pressed(hwnd); }
+    if msg == WM_COPYDATA {
+        if let Some((ask, path)) = winrust_common::dock::question(lp) { return pins::asked(ask, &path); }
+    }
     if winrust_common::startmenu::is_changed_message(msg) { fly::start_preferences_changed(); return 0; }
     if msg == i18n::shortcuts::msg() {
         i18n::shortcuts::reload(); // the shortcut settings changed: the keyboard hook reads the cached table
@@ -114,7 +117,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         }
         WIN_START => {
             // wp 1: the program chosen for Start did not start
-            if wp == 1 || !start_program::open_chosen() { fly::toggle(fly::Kind::Start) }
+            if wp == 1 || !(start_program::open_chosen() || menubar::spotlight()) { fly::toggle(fly::Kind::Start) }
             dim::wake(hwnd);
         }
         ALT_TAB => { dim::wake(hwnd); alt_tab(wp == 1, lp == 1); }
@@ -162,8 +165,8 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         }
         SNIP if wp == 13 => say(hwnd, clip::color_notice(lp)), SNIP if wp == 14 => shot::auto_copy::show_pending(hwnd),
         SNIP if wp == 8 => clip::pin::global(lp as usize),
-        SNIP if wp == 9 => say(hwnd, t!("Нет изображения или текста", "No image or text in the clipboard", ar: "لا توجد صورة أو نص في الحافظة", ja: "クリップボードに画像もテキストもありません", pt: "Não há imagem nem texto na área de transferência", zh: "剪贴板中没有可贴出的图片或文字", cs: "Ve schránce není obrázek ani text", es: "No hay imágenes ni texto en el portapapeles", de: "Kein Bild oder Text in der Zwischenablage", fr: "Aucune image ni aucun texte dans le presse-papiers", tr: "Panoda görüntü veya metin yok", tw: "剪貼簿中沒有圖片或文字", ko: "클립보드에 이미지나 텍스트가 없습니다", pl: "W schowku nie ma obrazu ani tekstu").into()),
-        SNIP if wp == 10 => say(hwnd, t!("Вернуть мышь можно в настройках снимков", "Restore mouse input in Screenshots settings", ar: "استعد إدخال الفأرة في إعدادات لقطات الشاشة", ja: "スクリーンショット設定でマウス操作を元に戻せます", pt: "Reative o mouse nas configurações de captura de tela", zh: "可在截图设置中恢复贴图的鼠标操作", cs: "Ovládání myší obnovíte v nastavení snímků obrazovky", es: "Restablece el uso del ratón en los ajustes de capturas de pantalla", de: "Maussteuerung in den Screenshot-Einstellungen wieder aktivieren", fr: "Réactivez la souris dans les paramètres des captures d’écran", tr: "Ekran görüntüsü ayarlarından fare girişini geri yükleyin", tw: "可在螢幕擷取設定中還原滑鼠操作", ko: "스크린샷 설정에서 마우스 입력을 복원하세요", pl: "Przywróć obsługę myszy w ustawieniach Zrzutów ekranu").into()),
+        SNIP if wp == 9 => say(hwnd, t!("Нет изображения или текста", "No image or text in the clipboard", ar: "لا توجد صورة أو نص في الحافظة", ja: "クリップボードに画像もテキストもありません", pt: "Não há imagem nem texto na área de transferência", zh: "剪贴板中没有可贴出的图片或文字", cs: "Ve schránce není obrázek ani text", es: "No hay imágenes ni texto en el portapapeles", de: "Kein Bild oder Text in der Zwischenablage", fr: "Aucune image ni aucun texte dans le presse-papiers", tr: "Panoda görüntü veya metin yok", tw: "剪貼簿中沒有圖片或文字", ko: "클립보드에 이미지나 텍스트가 없습니다", pl: "W schowku nie ma obrazu ani tekstu", uk: "У буфері обміну немає зображення чи тексту").into()),
+        SNIP if wp == 10 => say(hwnd, t!("Вернуть мышь можно в настройках снимков", "Restore mouse input in Screenshots settings", ar: "استعد إدخال الفأرة في إعدادات لقطات الشاشة", ja: "スクリーンショット設定でマウス操作を元に戻せます", pt: "Reative o mouse nas configurações de captura de tela", zh: "可在截图设置中恢复贴图的鼠标操作", cs: "Ovládání myší obnovíte v nastavení snímků obrazovky", es: "Restablece el uso del ratón en los ajustes de capturas de pantalla", de: "Maussteuerung in den Screenshot-Einstellungen wieder aktivieren", fr: "Réactivez la souris dans les paramètres des captures d’écran", tr: "Ekran görüntüsü ayarlarından fare girişini geri yükleyin", tw: "可在螢幕擷取設定中還原滑鼠操作", ko: "스크린샷 설정에서 마우스 입력을 복원하세요", pl: "Przywróć obsługę myszy w ustawieniach Zrzutów ekranu", uk: "Поверніть введення мишею в параметрах знімків екрана").into()),
         SNIP if wp == 11 => clip::hint::show(hwnd, lp != 0),
         SNIP if wp == 1 && opt(Opt::PrtScWindows) != 0 => snip::windows_capture(),
         SNIP if wp == 12 => unsaved_notice(hwnd, lp != 0),
@@ -245,7 +248,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         WM_DESTROY => {
             snapview::stop();
             tiler::close(); always_on_top::cleanup(); dim::shutdown(hwnd); outside_click::shutdown(); // the tiled windows go back where they were
-            liquid::stop(); shelf::release(); mac::release_unused();
+            crate::menubar::remove(); liquid::stop(); shelf::release(); mac::release_unused();
             lang::stop(); desk_icons::reset(); popups::stop_desktop_watch();
             drop_target::uninstall(hwnd);
             notify_ui::on_destroy();

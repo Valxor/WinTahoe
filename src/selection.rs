@@ -1,10 +1,6 @@
-//! Default component selection for the installer window and `install all`.
+//! Which components the installer window and the command line pick, and what follows from a click.
 
 pub(crate) const RUST_EXPLORER: &str = "rust-explorer";
-
-pub(crate) fn selected_by_default(name: &str, installed: bool) -> bool {
-    name != RUST_EXPLORER || installed
-}
 
 /// Resolve explicit names and "all" in installer table order, regardless of the argument order.
 pub(crate) fn install_order<'a, I: Iterator<Item = usize>>(
@@ -42,15 +38,6 @@ pub(crate) fn linked(name: &str, on: bool) -> Option<(&'static str, bool)> {
     }
 }
 
-/// Components that cannot be enabled together: turning one on turns the other off.
-pub(crate) fn exclusive_with(name: &str) -> Option<&'static str> {
-    match name {
-        RUST_EXPLORER => Some("rust-explorer-app"),
-        "rust-explorer-app" => Some(RUST_EXPLORER),
-        _ => None,
-    }
-}
-
 /// What the last linked click changed besides itself: (clicked, dragged along, its switch before).
 pub(crate) type Dragged = Option<(usize, usize, bool)>;
 
@@ -64,37 +51,15 @@ pub(crate) fn drag(memory: Dragged, i: usize, link: Option<(usize, bool)>, ticke
     }
 }
 
-/// Which installed plugins `update all` refreshes: non-cleanup components only (debloat/purge would re-apply).
-pub(crate) fn updatable_all(plugins: impl IntoIterator<Item = (usize, bool, bool, bool)>) -> Vec<usize> {
-    plugins.into_iter().filter(|&(_, has_actions, updatable, installed)| has_actions && updatable && installed).map(|(i, ..)| i).collect()
-}
-
-/// Whether `update <plugin>` must require `--yes` and print the plugin's warning first.
-pub(crate) fn update_needs_yes(updatable: bool) -> bool {
-    !updatable
-}
-
-#[derive(Debug, Eq, PartialEq)]
-pub(crate) enum UpdateAction { Confirm, RefreshPurge, RefreshDebloat, Install }
-
-pub(crate) fn update_action(name: &str, updatable: bool, yes: bool) -> UpdateAction {
-    if update_needs_yes(updatable) && !yes { return UpdateAction::Confirm; }
-    // These installers invoke --apply. An update may replace the tool but must not run it.
-    match name {
-        "purge" => UpdateAction::RefreshPurge,
-        "debloat" => UpdateAction::RefreshDebloat,
-        _ => UpdateAction::Install,
-    }
-}
-
-/// The tools that replace nothing in Windows: the window installs them without questions.
+/// Replaces nothing in Windows: the window installs it without questions.
 pub(crate) fn replaces_nothing(name: &str) -> bool {
-    matches!(name, "wiztree" | "photoview" | "rust-settings")
+    matches!(name, "rust-settings" | "photoview" | "wiztree" | "rust-shortcuts")
 }
 
-/// What the window has picked when it opens: what is installed, and on a system without WinRust the tools that replace nothing.
-pub(crate) fn preselected(name: &str, installed: bool, fresh: bool) -> bool {
-    installed || (fresh && replaces_nothing(name))
+/// What the window has picked when it opens: what is installed, and on a system without WinTahoe all of it, because the look
+/// is only whole with every part.
+pub(crate) fn preselected(installed: bool, fresh: bool) -> bool {
+    installed || fresh
 }
 
 #[cfg(test)]
@@ -128,13 +93,6 @@ mod tests {
     }
 
     #[test]
-    fn explorer_shell_and_standalone_app_are_mutually_exclusive() {
-        assert_eq!(exclusive_with(RUST_EXPLORER), Some("rust-explorer-app"));
-        assert_eq!(exclusive_with("rust-explorer-app"), Some(RUST_EXPLORER));
-        assert_eq!(exclusive_with("topbar"), None);
-    }
-
-    #[test]
     fn a_second_click_puts_the_dragged_switch_back() {
         // 0 = topbar, 1 = explorer, both on: topbar off drags explorer off, topbar on brings it back
         let (set, memory) = drag(None, 0, Some((1, false)), |_| true);
@@ -148,52 +106,19 @@ mod tests {
     }
 
     #[test]
-    fn fresh_install_does_not_replace_explorer_by_default() {
-        assert!(!selected_by_default(RUST_EXPLORER, false));
-        assert!(selected_by_default("topbar", false));
-        assert!(selected_by_default("rust-search", false));
+    fn a_fresh_system_gets_the_whole_look_and_another_one_starts_as_it_is() {
+        assert!(preselected(false, true));
+        assert!(preselected(true, false));
+        assert!(!preselected(false, false)); // removed on purpose earlier: not picked again
     }
 
     #[test]
-    fn existing_rust_explorer_is_selected_for_gui_updates() {
-        assert!(selected_by_default(RUST_EXPLORER, true));
-    }
-
-    #[test]
-    fn window_starts_as_the_system_is_and_a_fresh_one_with_harmless_tools() {
-        for name in ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "debloat", "purge", "future-plugin"] {
-            assert!(!preselected(name, false, true), "{name}");
-            assert!(preselected(name, true, false), "{name}");
+    fn what_changes_nothing_in_windows_installs_without_a_question() {
+        for name in ["rust-settings", "photoview", "wiztree", "rust-shortcuts"] {
+            assert!(replaces_nothing(name), "{name}");
         }
-        for name in ["wiztree", "photoview", "rust-settings"] {
-            assert!(preselected(name, false, true), "{name}");
-            assert!(!preselected(name, false, false), "{name}"); // removed on purpose earlier: not picked again
+        for name in ["rust-search", "topbar", RUST_EXPLORER, "wintools"] {
+            assert!(!replaces_nothing(name), "{name}");
         }
-    }
-
-    #[test]
-    fn explicit_cleanup_updates_never_apply_cleanup() {
-        use UpdateAction::*;
-        for (name, action) in [("purge", RefreshPurge), ("debloat", RefreshDebloat)] {
-            assert_eq!(update_action(name, false, false), Confirm);
-            assert_eq!(update_action(name, false, true), action);
-        }
-        assert_eq!(update_action("topbar", true, false), Install);
-        assert_eq!(update_action("extra", false, false), Confirm);
-        assert_eq!(update_action("extra", false, true), Install);
-    }
-
-    #[test]
-    fn update_all_skips_cleanup_extras_and_single_extra_needs_yes() {
-        // (index, has_actions, updatable, installed)
-        let plugins = [
-            (0, true, true, true),    // installed non-cleanup plugin (including wintools / rust-explorer-app) -> updated
-            (1, true, true, false),   // not installed -> skipped
-            (2, false, true, true),   // stub -> skipped
-            (3, true, false, true),   // cleanup (debloat / purge) installed -> skipped by `update all`
-        ];
-        assert_eq!(updatable_all(plugins), vec![0]);
-        assert!(!update_needs_yes(true));
-        assert!(update_needs_yes(false));
     }
 }

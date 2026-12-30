@@ -324,6 +324,9 @@ fn shell_execute(target: &str) -> bool {
     shell_execute_args(target, "")
 }
 
+/// Starts `target` with `args` through the shell, which asks for administrator rights when the program demands them.
+pub fn program_with(target: &str, args: &str) -> bool { shell_execute_args(target, args) }
+
 /// `ShellExecuteW("open", file, args)`: true when the shell started it.
 fn shell_execute_args(file: &str, args: &str) -> bool {
     use std::ptr::{null, null_mut};

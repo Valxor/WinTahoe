@@ -62,6 +62,7 @@ pub(crate) const F_HINT: usize = 4;
 pub(crate) struct St {
     pub(crate) scale: f32,
     pub(crate) round_with_region: bool, // DWM could not round the corners (Windows 10): clip with a region instead
+    pub(crate) spot: bool, // the macOS style: a bar of glass in the middle of the screen (spot.rs)
     pub(crate) fonts: [isize; 5],
     pub(crate) edit: editor::Edit,
     pub(crate) text: Vec<u16>,
@@ -109,7 +110,7 @@ pub(crate) struct St {
 const ENTER_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 impl St {
     pub(crate) fn card_position(&mut self, work: RECT) -> (i32, i32) {
-        let y = work.top + (work.bottom - work.top) / 5;
+        let y = if self.spot { spot::top(&work, self.scale) } else { work.top + (work.bottom - work.top) / 5 };
         self.room = work.bottom - y;
         (work.left + (work.right - work.left - (W as f32 * self.scale) as i32) / 2, y)
     }
@@ -173,7 +174,7 @@ pub(crate) fn labels(path: &str) -> (String, String) {
     if let Some((a, b, ..)) = quick::split(path) {
         return (a.into(), b.into());
     }
-    let application = || t!("Приложение", "Application", ar: "التطبيق", ja: "アプリケーション", pt: "Aplicativo", zh: "应用", es: "Aplicación", de: "Anwendung", tr: "Uygulama", tw: "應用程式", ko: "앱", uk: "Програма", pl: "Aplikacja").to_string();
+    let application = || t!("Приложение", "Application", ar: "التطبيق", ja: "アプリケーション", pt: "Aplicativo", zh: "应用", es: "Aplicación", de: "Anwendung", tr: "Uygulama", tw: "應用程式", ko: "앱", uk: "Програма", pl: "Aplikacja", cs: "Aplikace", fr: "Application").to_string();
     // an app found by its name in the Apps folder (a Store app has no file to show)
     if let Some(id) = apps::id_of(path) {
         return (apps::name_of(path).unwrap_or_else(|| id.to_string()), application());
@@ -195,14 +196,14 @@ pub(crate) fn run_labels(line: &str, src: Option<run::Src>) -> (String, String) 
     };
     let known = run::describe(line).map(desc); // a typed or recent command we know gets its description too
     match src {
-        Some(run::Src::Typed) => (line.to_string(), known.unwrap_or(t!("Выполнить", "Run", ar: "تشغيل", ja: "実行", pt: "Executar", zh: "运行", es: "Ejecutar", de: "Ausführen", fr: "Exécuter", tr: "Çalıştır", tw: "執行", ko: "실행", uk: "Виконати", pl: "Uruchom")).into()),
+        Some(run::Src::Typed) => (line.to_string(), known.unwrap_or(t!("Выполнить", "Run", ar: "تشغيل", ja: "実行", pt: "Executar", zh: "运行", es: "Ejecutar", de: "Ausführen", fr: "Exécuter", tr: "Çalıştır", tw: "執行", ko: "실행", uk: "Виконати", pl: "Uruchom", cs: "Spustit")).into()),
         Some(run::Src::Folder) => {
             let (dir, name) = line.trim_end_matches('\\').rsplit_once('\\').unwrap_or(("", line));
             (format!("{name}{}", if line.ends_with('\\') { "\\" } else { "" }), dir.to_string())
         }
         Some(run::Src::Known(i)) => (line.to_string(), desc(i).into()),
-        Some(run::Src::Program) => (line.to_string(), t!("Программа", "Program", ar: "البرنامج", ja: "プログラム", pt: "Programa", zh: "程序", es: "Programa", de: "Programm", fr: "Programme", tw: "程式", ko: "프로그램", uk: "Програма", pl: "Program").into()),
-        _ => (line.to_string(), known.map_or(t!("Недавнее", "Recent", ar: "الأخيرة", ja: "最近", pt: "Recentes", zh: "最近", es: "Recientes", de: "Zuletzt verwendet", fr: "Récents", tr: "Son kullanılanlar", tw: "最近", ko: "최근 항목", uk: "Нещодавнє", pl: "Ostatnie").into(), |d| format!("{}  \u{00B7}  {d}", t!("Недавнее", "Recent", ar: "الأخيرة", ja: "最近", pt: "Recentes", zh: "最近", es: "Recientes", de: "Zuletzt verwendet", fr: "Récents", tr: "Son kullanılanlar", tw: "最近", ko: "최근 항목", uk: "Нещодавнє", pl: "Ostatnie")))),
+        Some(run::Src::Program) => (line.to_string(), t!("Программа", "Program", ar: "البرنامج", ja: "プログラム", pt: "Programa", zh: "程序", es: "Programa", de: "Programm", fr: "Programme", tw: "程式", ko: "프로그램", uk: "Програма", pl: "Program", tr: "Program", cs: "Program").into()),
+        _ => (line.to_string(), known.map_or(t!("Недавнее", "Recent", ar: "الأخيرة", ja: "最近", pt: "Recentes", zh: "最近", es: "Recientes", de: "Zuletzt verwendet", fr: "Récents", tr: "Son kullanılanlar", tw: "最近", ko: "최근 항목", uk: "Нещодавнє", pl: "Ostatnie", cs: "Nedávné").into(), |d| format!("{}  \u{00B7}  {d}", t!("Недавнее", "Recent", ar: "الأخيرة", ja: "最近", pt: "Recentes", zh: "最近", es: "Recientes", de: "Zuletzt verwendet", fr: "Récents", tr: "Son kullanılanlar", tw: "最近", ko: "최근 항목", uk: "Нещодавнє", pl: "Ostatnie", cs: "Nedávné")))),
     }
 }
 

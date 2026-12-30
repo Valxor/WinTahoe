@@ -33,8 +33,8 @@ pub(crate) fn friendly_date_in(s: String, days: &Days) -> String {
     if !crate::date_format::current().relative() { return s; }
     let (today, yest) = (&days.today, &days.yest);
     match s.get(..10) {
-        Some(d) if s.len() >= 16 && today.get(..10) == Some(d) => tf!("Сегодня, {}", "Today, {}", ar: "اليوم، {}", ja: "今日 {}", pt: "Hoje, {}", zh: "今天 {}", es: "Hoy, {}", de: "Heute, {}", fr: "Aujourd’hui, {}", tr: "Bugün, {}", tw: "今天 {}", uk: "Сьогодні, {}", pl: "Dzisiaj, {}", &s[11..]),
-        Some(d) if s.len() >= 16 && yest.get(..10) == Some(d) => tf!("Вчера, {}", "Yesterday, {}", ar: "أمس، {}", ja: "昨日 {}", pt: "Ontem, {}", zh: "昨天 {}", es: "Ayer, {}", de: "Gestern, {}", fr: "Hier, {}", tr: "Dün, {}", tw: "昨天 {}", uk: "Учора, {}", pl: "Wczoraj, {}", &s[11..]),
+        Some(d) if s.len() >= 16 && today.get(..10) == Some(d) => tf!("Сегодня, {}", "Today, {}", ar: "اليوم، {}", ja: "今日 {}", pt: "Hoje, {}", zh: "今天 {}", es: "Hoy, {}", de: "Heute, {}", fr: "Aujourd’hui, {}", tr: "Bugün, {}", tw: "今天 {}", uk: "Сьогодні, {}", pl: "Dzisiaj, {}", cs: "Dnes, {}", ko: "오늘, {}", &s[11..]),
+        Some(d) if s.len() >= 16 && yest.get(..10) == Some(d) => tf!("Вчера, {}", "Yesterday, {}", ar: "أمس، {}", ja: "昨日 {}", pt: "Ontem, {}", zh: "昨天 {}", es: "Ayer, {}", de: "Gestern, {}", fr: "Hier, {}", tr: "Dün, {}", tw: "昨天 {}", uk: "Учора, {}", pl: "Wczoraj, {}", cs: "Včera, {}", ko: "어제, {}", &s[11..]),
         _ => s,
     }
 }
@@ -73,7 +73,8 @@ pub(crate) fn items_text(k: usize) -> String {
             (_, 11..=99) => format!("{k} عنصرًا"),
             _ => format!("{k} عنصر"),
         },
-        Lang::En | Lang::Cs => format!("{k} item{}", if k == 1 { "" } else { "s" }),
+        Lang::Cs => format!("{k} {}", match k { 1 => "položka", 2..=4 => "položky", _ => "položek" }),
+        Lang::En => format!("{k} item{}", if k == 1 { "" } else { "s" }),
     }
 }
 
@@ -190,14 +191,14 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                     t!("Загрузка…", "Loading…", ja: "読み込み中…", pt: "Carregando…", zh: "正在加载…", cs: "Načítání…", es: "Cargando…", de: "Wird geladen…", fr: "Chargement…", tr: "Yükleniyor…", tw: "載入中…", ko: "불러오는 중…", uk: "Завантаження…", ar: "جارٍ التحميل…", pl: "Ładowanie…")
                 } else if SEARCHING.with_borrow(|s| s.is_some()) {
                     if crate::finding::search_live() {
-                        t!("Поиск…", "Searching…", ar: "جارٍ البحث…", ja: "検索中…", pt: "Procurando…", zh: "正在搜索…", es: "Buscando…", de: "Suche…", fr: "Recherche en cours…", tr: "Aranıyor…", tw: "搜尋中…", ko: "검색 중…", uk: "Пошук…", pl: "Wyszukiwanie…")
+                        t!("Поиск…", "Searching…", ar: "جارٍ البحث…", ja: "検索中…", pt: "Procurando…", zh: "正在搜索…", es: "Buscando…", de: "Suche…", fr: "Recherche en cours…", tr: "Aranıyor…", tw: "搜尋中…", ko: "검색 중…", uk: "Пошук…", pl: "Wyszukiwanie…", cs: "Hledání…")
                     } else {
-                        t!("Ничего не найдено", "Nothing found", ar: "لم يتم العثور على شيء", ja: "何も見つかりません", pt: "Nada encontrado", zh: "未找到任何内容", es: "No se encontró nada", de: "Nichts gefunden", fr: "Aucun résultat", tr: "Bir şey bulunamadı", tw: "找不到任何項目", ko: "검색 결과가 없습니다", uk: "Нічого не знайдено", pl: "Nic nie znaleziono")
+                        t!("Ничего не найдено", "Nothing found", ar: "لم يتم العثور على شيء", ja: "何も見つかりません", pt: "Nada encontrado", zh: "未找到任何内容", es: "No se encontró nada", de: "Nichts gefunden", fr: "Aucun résultat", tr: "Bir şey bulunamadı", tw: "找不到任何項目", ko: "검색 결과가 없습니다", uk: "Нічого не знайдено", pl: "Nic nie znaleziono", cs: "Nic nenalezeno")
                     }
                 } else if ST.with(|c| c.try_borrow().is_ok_and(|s| crate::is_network(&s.dir))) {
                     t!("Компьютеры не найдены. Возможно, сетевое обнаружение выключено", "No computers found. Network discovery may be turned off", ar: "لم يتم العثور على أجهزة كمبيوتر. قد يكون اكتشاف الشبكة متوقفًا", ja: "コンピューターが見つかりません。ネットワーク探索が無効になっている可能性があります", pt: "Nenhum computador encontrado. A descoberta de rede pode estar desativada", zh: "未找到计算机。网络发现可能已关闭", cs: "Nebyly nalezeny žádné počítače. Zjišťování sítě může být vypnuté", es: "No se encontraron equipos. Es posible que la detección de redes esté desactivada", de: "Keine Computer gefunden. Die Netzwerkerkennung ist möglicherweise ausgeschaltet", fr: "Aucun ordinateur trouvé. La découverte de réseau est peut-être désactivée", tr: "Bilgisayar bulunamadı. Ağ bulma kapalı olabilir", tw: "找不到電腦。網路探索可能已關閉", ko: "컴퓨터를 찾을 수 없습니다. 네트워크 검색이 꺼져 있을 수 있습니다", uk: "Комп'ютери не знайдено. Можливо, мережеве виявлення вимкнено", pl: "Nie znaleziono komputerów. Odnajdowanie sieci może być wyłączone")
                 } else {
-                    t!("Эта папка пуста", "This folder is empty", ar: "هذا المجلد فارغ", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня", pl: "Ten folder jest pusty")
+                    t!("Эта папка пуста", "This folder is empty", ar: "هذا المجلد فارغ", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня", pl: "Ten folder jest pusty", cs: "Tato složka je prázdná")
                 };
                 text(dc, msg, rc(0, mid + sc(14), cr.right, mid + sc(40)), pal().dim, DT_CENTER);
                 SelectObject(dc, of);
@@ -250,7 +251,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 fill(dc, pill, mix(base, pal().accent, 0.55), sc(10));
                 fill(dc, rc(pill.left + 1, pill.top + 1, pill.right - 1, pill.bottom - 1), card, sc(10) - 2);
             } else if bg != base { fill(dc, pill, bg, sc(10)); }
-            if sel { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
+            if sel && !finder::on() { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
             if checks::on() && !drives && (sel || hot) { checks::draw(dc, checks::row_box(r.left, pill), sel); }
             // columns from the header widths cached in CDDS_PREPAINT (left of the row = minus the horizontal scroll)
             let (_, cw, himl, iw, ih) = get_metrics();
@@ -258,7 +259,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let seen = |r: RECT| RectVisible(dc, &r) != 0; // a dragged divider repaints only what is right of it
             let icon_seen = icon >= 0 && seen(rc(0, r.top, x[0] + icon_x() + iw, r.bottom));
             if icon_seen && clip == clipcue::CUT { draw_dimmed(himl, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, iw, ih); } // a cut file waits half-faded, like in Explorer
-            else if icon_seen { ImageList_Draw(himl as _, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, ILD_TRANSPARENT); }
+            else if icon_seen { folder_icon::draw(himl, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, ih); }
             let (f_name, f_det) = list_fonts();
             SetBkMode(dc, TRANSPARENT as i32);
             let of = SelectObject(dc, f_name as HFONT);

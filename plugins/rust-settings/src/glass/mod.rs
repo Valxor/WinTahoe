@@ -156,6 +156,9 @@ pub(super) unsafe fn chosen(g: *mut GpGraphics, r: RECT, t: &Theme, d: i32) {
             fill_rounded_on(g, r, t.accent, 0.15, d);
             return outline(g, r, t.accent, 0.55, 1.0, d);
         }
+        if style::style() == Style::Mac {
+            return fill_rounded_on(g, r, t.fg, 0.15, d); // macOS marks it with a plain grey, nothing glows
+        }
         if !t.square {
             // the edge glows outwards
             for (k, a) in [(3, 0.05), (2, 0.08), (1, 0.12)] {

@@ -46,8 +46,8 @@ pub(super) fn cells(prefs: Prefs, dpi: i32, w: i32, h: i32) -> Cells {
         cells[id] = rect(x(col),y(row),x(col+1)-gap,y(row+1)-gap);
     }
     if prefs.hide_all {
-        // Measure from the actual last row, including any gap between columns.
-        let last = cells[EXIT-1];
+        // Measure from the actual last row, including any gap between columns. A hidden page has no cell.
+        let last = cells[visible().last().unwrap_or(0)];
         cells[EXIT] = rect(cells[0].left,last.bottom+margin,w-margin,h-margin);
     } else {
         let fw = (w-2*margin).min(p(352));
@@ -103,8 +103,8 @@ mod tests {
         for height in [h,380] {
             let c = cells(Prefs { hide_all:true, ..Prefs::default() },96,w,height);
             assert_eq!(c[TOPBAR_PAGE].right,0);
-            assert_eq!(neighbor(&c,WALL_PAGE,VK_TAB,false),MENU_PAGE);
-            assert_eq!(neighbor(&c,MENU_PAGE,VK_TAB,true),WALL_PAGE);
+            assert_eq!(neighbor(&c,WALL_PAGE,VK_TAB,false),WINDER_PAGE);
+            assert_eq!(neighbor(&c,WINDER_PAGE,VK_TAB,true),WALL_PAGE);
             assert_eq!(c[EXIT].right+c[EXIT].left,w);
         }
         HAS_BAR.set(true);
@@ -120,7 +120,7 @@ mod tests {
                 for h in [hh,hh.min(380*dpi/96)] {
                     let c=cells(p,dpi,w,h);
                     for (id,r) in c.iter().enumerate() {
-                        if hide_all && id==FULL {
+                        if hide_all && id==FULL || id<EXIT && !page_visible_with(id,true) {
                             assert_eq!((r.left,r.top,r.right,r.bottom),(0,0,0,0));
                             continue;
                         }

@@ -63,14 +63,14 @@ fn list(path: &str) -> Result<String, u32> {
             continue;
         }
         let rights = if a.Mask & KEY_ALL_ACCESS == KEY_ALL_ACCESS || a.Mask & 0x1000_0000 != 0 {
-            t!("полный доступ", "full control", ar: "التحكم الكامل", zh: "完全控制", tw: "完全控制", uk: "повний доступ", es: "control total", fr: "contrôle total", de: "Vollzugriff", tr: "tam denetim", pl: "pełna kontrola")
+            t!("полный доступ", "full control", ar: "التحكم الكامل", zh: "完全控制", tw: "完全控制", uk: "повний доступ", es: "control total", fr: "contrôle total", de: "Vollzugriff", tr: "tam denetim", pl: "pełna kontrola", ja: "フル コントロール", pt: "controle total", cs: "úplné řízení", ko: "모든 권한")
         } else if a.Mask & KEY_READ == KEY_READ || a.Mask & 0x8000_0000 != 0 {
-            t!("чтение", "read", ar: "القراءة", zh: "读取", tw: "讀取", uk: "читання", es: "lectura", fr: "lecture", de: "Lesen", tr: "okuma", pl: "odczyt")
+            t!("чтение", "read", ar: "القراءة", zh: "读取", tw: "讀取", uk: "читання", es: "lectura", fr: "lecture", de: "Lesen", tr: "okuma", pl: "odczyt", ja: "読み取り", pt: "leitura", cs: "čtení", ko: "읽기")
         } else {
-            t!("особые права", "special rights", ar: "حقوق خاصة", zh: "特殊权限", tw: "特殊權限", uk: "особливі права", es: "derechos especiales", fr: "droits particuliers", de: "spezielle Rechte", tr: "özel haklar", pl: "uprawnienia specjalne")
+            t!("особые права", "special rights", ar: "حقوق خاصة", zh: "特殊权限", tw: "特殊權限", uk: "особливі права", es: "derechos especiales", fr: "droits particuliers", de: "spezielle Rechte", tr: "özel haklar", pl: "uprawnienia specjalne", ja: "特殊なアクセス許可", pt: "direitos especiais", cs: "zvláštní práva", ko: "특수 권한")
         };
-        let deny = if a.Header.AceType == 1 { t!("ЗАПРЕТ: ", "DENY: ", ar: "رفض: ", zh: "拒绝: ", tw: "拒絕: ", uk: "ЗАБОРОНА: ", es: "DENEGAR: ", fr: "REFUS : ", de: "VERWEIGERT: ", tr: "ENGELLENDİ: ", pl: "ODMOWA: ") } else { "" };
-        let inherited = if a.Header.AceFlags & INHERITED_ACE as u8 != 0 { t!(" (унаследовано)", " (inherited)", ar: " (موروث)", zh: " (继承)", tw: " (繼承)", uk: " (успадковано)", es: " (heredado)", fr: " (hérité)", de: " (geerbt)", tr: " (devralındı)", pl: " (dziedziczone)") } else { "" };
+        let deny = if a.Header.AceType == 1 { t!("ЗАПРЕТ: ", "DENY: ", ar: "رفض: ", zh: "拒绝: ", tw: "拒絕: ", uk: "ЗАБОРОНА: ", es: "DENEGAR: ", fr: "REFUS : ", de: "VERWEIGERT: ", tr: "ENGELLENDİ: ", pl: "ODMOWA: ", ja: "拒否: ", pt: "NEGAR: ", cs: "ODEPŘÍT: ", ko: "거부: ") } else { "" };
+        let inherited = if a.Header.AceFlags & INHERITED_ACE as u8 != 0 { t!(" (унаследовано)", " (inherited)", ar: " (موروث)", zh: " (继承)", tw: " (繼承)", uk: " (успадковано)", es: " (heredado)", fr: " (hérité)", de: " (geerbt)", tr: " (devralındı)", pl: " (dziedziczone)", ja: " (継承)", pt: " (herdado)", cs: " (zděděno)", ko: " (상속됨)") } else { "" };
         out += &format!("{}: {deny}{rights}{inherited}\n", account((&a.SidStart as *const u32 as *mut u32).cast()));
     }
     Ok(out)
@@ -238,11 +238,11 @@ pub fn dialog(h: HWND, path: &str) {
         Ok(t) => t,
         Err(e) => return os_error(h, path, e),
     };
-    if !confirm(h, &tf!("{path}\n\n{text}\nИзменить права?", "{path}\n\n{text}\nChange the permissions?", ar: "{path}\n\n{text}\nهل تريد تغيير الأذونات؟", zh: "{path}\n\n{text}\n要更改权限吗？", tw: "{path}\n\n{text}\n要變更權限嗎？", uk: "{path}\n\n{text}\nЗмінити права?", es: "{path}\n\n{text}\n¿Cambiar los permisos?", fr: "{path}\n\n{text}\nModifier les autorisations ?", de: "{path}\n\n{text}\nDie Berechtigungen ändern?", tr: "{path}\n\n{text}\nİzinler değiştirilsin mi?", pl: "{path}\n\n{text}\nZmienić uprawnienia?")) {
+    if !confirm(h, &tf!("{path}\n\n{text}\nИзменить права?", "{path}\n\n{text}\nChange the permissions?", ar: "{path}\n\n{text}\nهل تريد تغيير الأذونات؟", zh: "{path}\n\n{text}\n要更改权限吗？", tw: "{path}\n\n{text}\n要變更權限嗎？", uk: "{path}\n\n{text}\nЗмінити права?", es: "{path}\n\n{text}\n¿Cambiar los permisos?", fr: "{path}\n\n{text}\nModifier les autorisations ?", de: "{path}\n\n{text}\nDie Berechtigungen ändern?", tr: "{path}\n\n{text}\nİzinler değiştirilsin mi?", pl: "{path}\n\n{text}\nZmienić uprawnienia?", ja: "{path}\n\n{text}\nアクセス許可を変更しますか?", pt: "{path}\n\n{text}\nAlterar as permissões?", cs: "{path}\n\n{text}\nZměnit oprávnění?", ko: "{path}\n\n{text}\n사용 권한을 변경할까요?")) {
         return;
     }
-    let Some(user) = prompt(h, t!("Учётная запись", "Account", ar: "الحساب", zh: "帐户", tw: "帳戶", uk: "Обліковий запис", es: "Cuenta", fr: "Compte", de: "Konto", tr: "Hesap", pl: "Konto"), "").filter(|s| !s.is_empty()) else { return };
-    let what = t!("Права: чтение, полный или убрать (r / f / -)", "Rights: read, full or remove (r / f / -)", ar: "الحقوق: القراءة أو التحكم الكامل أو الإزالة (r / f / -)", zh: "权限：读取、完全控制或删除 (r / f / -)", tw: "權限：讀取、完全控制或移除 (r / f / -)", uk: "Права: читання, повний або прибрати (r / f / -)", es: "Derechos: lectura, total o quitar (r / f / -)", fr: "Droits : lecture, total ou retirer (r / f / -)", de: "Rechte: Lesen, Vollzugriff oder entfernen (r / f / -)", tr: "Haklar: okuma, tam veya kaldır (r / f / -)", pl: "Uprawnienia: odczyt, pełne lub usuń (r / f / -)");
+    let Some(user) = prompt(h, t!("Учётная запись", "Account", ar: "الحساب", zh: "帐户", tw: "帳戶", uk: "Обліковий запис", es: "Cuenta", fr: "Compte", de: "Konto", tr: "Hesap", pl: "Konto", ja: "アカウント", pt: "Conta", cs: "Účet", ko: "계정"), "").filter(|s| !s.is_empty()) else { return };
+    let what = t!("Права: чтение, полный или убрать (r / f / -)", "Rights: read, full or remove (r / f / -)", ar: "الحقوق: القراءة أو التحكم الكامل أو الإزالة (r / f / -)", zh: "权限：读取、完全控制或删除 (r / f / -)", tw: "權限：讀取、完全控制或移除 (r / f / -)", uk: "Права: читання, повний або прибрати (r / f / -)", es: "Derechos: lectura, total o quitar (r / f / -)", fr: "Droits : lecture, total ou retirer (r / f / -)", de: "Rechte: Lesen, Vollzugriff oder entfernen (r / f / -)", tr: "Haklar: okuma, tam veya kaldır (r / f / -)", pl: "Uprawnienia: odczyt, pełne lub usuń (r / f / -)", ja: "権限: 読み取り、フル、削除 (r / f / -)", pt: "Direitos: leitura, total ou remover (r / f / -)", cs: "Práva: čtení, úplná nebo odebrat (r / f / -)", ko: "권한: 읽기, 전체 또는 제거(r / f / -)");
     let Some(choice) = prompt(h, what, "r") else { return };
     let (mode, mask) = match choice.trim() {
         // SET, not GRANT: that one adds to what the account has, and "read" left full control as it was
@@ -251,7 +251,7 @@ pub fn dialog(h: HWND, path: &str) {
         "-" => (REVOKE_ACCESS, 0),
         _ => return,
     };
-    let ask = tf!("Изменить права «{user}» на этот раздел?\n{path}", "Change what '{user}' may do with this key?\n{path}", ar: "هل تريد تغيير ما يمكن لـ '{user}' فعله بهذا المفتاح؟\n{path}", zh: "要更改“{user}”对此项的权限吗？\n{path}", tw: "要變更「{user}」對此機碼的權限嗎？\n{path}", uk: "Змінити права «{user}» на цей розділ?\n{path}", es: "¿Cambiar lo que «{user}» puede hacer con esta clave?\n{path}", fr: "Modifier ce que « {user} » peut faire avec cette clé ?\n{path}", de: "Ändern, was „{user}“ mit diesem Schlüssel tun darf?\n{path}", tr: "\"{user}\" hesabının bu anahtarda yapabilecekleri değiştirilsin mi?\n{path}", pl: "Zmienić uprawnienia „{user}” do tego klucza?\n{path}");
+    let ask = tf!("Изменить права «{user}» на этот раздел?\n{path}", "Change what '{user}' may do with this key?\n{path}", ar: "هل تريد تغيير ما يمكن لـ '{user}' فعله بهذا المفتاح؟\n{path}", zh: "要更改“{user}”对此项的权限吗？\n{path}", tw: "要變更「{user}」對此機碼的權限嗎？\n{path}", uk: "Змінити права «{user}» на цей розділ?\n{path}", es: "¿Cambiar lo que «{user}» puede hacer con esta clave?\n{path}", fr: "Modifier ce que « {user} » peut faire avec cette clé ?\n{path}", de: "Ändern, was „{user}“ mit diesem Schlüssel tun darf?\n{path}", tr: "\"{user}\" hesabının bu anahtarda yapabilecekleri değiştirilsin mi?\n{path}", pl: "Zmienić uprawnienia „{user}” do tego klucza?\n{path}", ja: "'{user}' がこのキーでできることを変更しますか?\n{path}", pt: "Alterar o que '{user}' pode fazer com esta chave?\n{path}", cs: "Změnit, co může '{user}' s tímto klíčem dělat?\n{path}", ko: "'{user}'이(가) 이 키로 할 수 있는 작업을 변경할까요?\n{path}");
     if !confirm(h, &ask) {
         return;
     }

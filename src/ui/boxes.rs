@@ -1,4 +1,4 @@
-//! Where the top strip, list viewport, footer, popups and their buttons are.
+//! Where the footer, the dialogs and their buttons are.
 use super::*;
 
 pub(crate) const WIN_W: f32 = DESK_W;
@@ -11,43 +11,6 @@ pub(crate) const BTN_H: f32 = 38.0;
 pub(crate) const BTN_Y: f32 = DESK_H + 16.0;
 pub(crate) const BTN_W: f32 = 150.0;
 pub(crate) const PRIMARY_W: f32 = 200.0; // "Nothing selected" is long in some languages
-pub(crate) const LIST_SUMMARY_H: f32 = 32.0;
-
-pub(crate) fn view_seg_box() -> Box4 {
-    [WIN_W - PAD - 224.0, 8.0, WIN_W - PAD, TOP_H - 8.0]
-}
-
-pub(crate) fn view_btn_box(mode: ViewMode) -> Box4 {
-    let seg = view_seg_box();
-    let mid = (seg[0] + seg[2]) / 2.0;
-    match mode {
-        ViewMode::Desktop => [seg[0] + 3.0, seg[1] + 3.0, mid - 1.5, seg[3] - 3.0],
-        ViewMode::List => [mid + 1.5, seg[1] + 3.0, seg[2] - 3.0, seg[3] - 3.0],
-    }
-}
-
-/// Quick preset pills along the left side of the top strip (`idx`: 0 = AppsOnly, 1 = Balanced, 2 = Ltsc).
-pub(crate) fn preset_box(idx: usize) -> Box4 {
-    let (x, w) = match idx {
-        0 => (PAD, 134.0),
-        1 => (PAD + 142.0, 136.0),
-        _ => (PAD + 286.0, 198.0),
-    };
-    [x, 9.0, x + w, TOP_H - 9.0]
-}
-
-pub(crate) fn list_viewport() -> Box4 {
-    [0.0, TOP_H, WIN_W, DESK_H - LIST_SUMMARY_H]
-}
-
-pub(crate) fn list_summary_box() -> Box4 {
-    [0.0, DESK_H - LIST_SUMMARY_H, WIN_W, DESK_H]
-}
-
-pub(crate) fn list_scrollbar_box() -> Box4 {
-    let vp = list_viewport();
-    [WIN_W - 14.0, vp[1] + 6.0, WIN_W - 4.0, vp[3] - 6.0]
-}
 
 pub(crate) fn primary_box() -> Box4 {
     [WIN_W - PAD - PRIMARY_W, BTN_Y, WIN_W - PAD, BTN_Y + BTN_H]
@@ -60,47 +23,19 @@ pub(crate) fn back_box() -> Box4 {
 
 /// The language drop-down left of the buttons.
 pub(crate) fn lang_box() -> Box4 {
+    if PAGE.get() == HELLO { return hello_lang_box(); }
     let b = back_box();
     [b[0] - 10.0 - 134.0, BTN_Y + 4.0, b[0] - 10.0, BTN_Y + BTN_H - 4.0]
 }
 
-/// "Remove WinRust": plain red text at the bottom left.
+/// "Remove WinTahoe": plain red text at the bottom left.
 pub(crate) fn rollback_box() -> Box4 {
     [PAD, LINK_T, PAD + 180.0, LINK_T + LINK_H]
 }
 
-pub(crate) fn shortcuts_box() -> Box4 {
-    [PAD + 190.0, LINK_T, PAD + 340.0, LINK_T + LINK_H]
-}
-
-/// The only link of its page: "Try for 15 minutes" while nothing is installed, "WinRust Notepad as default…" when done.
+/// "Try for 15 minutes", while nothing is installed.
 pub(crate) fn wide_link_box() -> Box4 {
     [PAD, LINK_T, lang_box()[0] - 10.0, LINK_T + LINK_H]
-}
-
-/// "New version v0.6.0" after the version.
-pub(crate) fn update_box() -> Box4 {
-    [PAD + 130.0, UP_T, lang_box()[0] - 10.0, UP_T + LINK_H]
-}
-
-thread_local! { pub(crate) static SHOW_DEFAULT: Cell<Option<bool>> = const { Cell::new(None) }; } // computed once per job
-
-pub(crate) fn show_default_link() -> bool {
-    SHOW_DEFAULT.with(|c| {
-        c.get().unwrap_or_else(|| {
-            let installed = RESULTS.lock().unwrap().iter().any(|(i, install, err)| *install && err.is_none() && PLUGINS[*i].name == "wintools");
-            let notepad = wt_installed_selection().has(winrust_common::wintools::WtTool::Notepad);
-            let v = installed && notepad && !text_default_is_ours();
-            c.set(Some(v));
-            v
-        })
-    })
-}
-
-pub(crate) fn text_default_is_ours() -> bool {
-    let base = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt";
-    let choice = reg_str(&format!(r"{base}\UserChoiceLatest\ProgId"), "ProgId").or_else(|| reg_str(&format!(r"{base}\UserChoice"), "ProgId"));
-    choice.is_some_and(|p| p.eq_ignore_ascii_case("WinRustText"))
 }
 
 /// On/off switch inside the settings panel's `row` (0-indexed).

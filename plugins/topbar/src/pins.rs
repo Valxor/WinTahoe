@@ -196,7 +196,9 @@ pub(super) unsafe fn pin_exe(path: &str, args: &str) {
     if exe.is_empty() || PINS.with_borrow(|p| p.iter().any(|p| p.target == exe && p.args.eq_ignore_ascii_case(&args))) {
         return;
     }
-    let stem = std::path::Path::new(if is_lnk || manager.is_none() { path } else { exe }).file_stem().unwrap_or_default().to_string_lossy().to_string();
+    let named = std::path::Path::new(if is_lnk || manager.is_none() { path } else { exe });
+    // a folder keeps what comes after a dot in its name
+    let stem = if named.is_dir() { named.file_name() } else { named.file_stem() }.unwrap_or_default().to_string_lossy().to_string();
     let name: String = stem.chars().enumerate().map(|(i, c)| if i == 0 { c.to_ascii_uppercase() } else { c }).collect();
     let _ = winrust_common::user_fs::create_dir_all(pin_dir());
     let Some(file) = free_pin_file(&name) else { return };
@@ -218,6 +220,29 @@ pub(super) unsafe fn pin_exe(path: &str, args: &str) {
         let pin = new_pin(lnk, exe, args, manager.is_some());
         PINS.with_borrow_mut(|p| p.push(pin));
     }
+}
+
+/// Another program (the file manager's right-click menu) asks about a pin: 1 = it is on the bar now, 2 = it is not.
+pub(super) unsafe fn asked(ask: winrust_common::dock::Ask, path: &str) -> LRESULT {
+    use winrust_common::dock::Ask;
+    // an app the search found by its name: a program is pinned as its file, a Store app by its id
+    let id = winrust_common::apps::id_of(path);
+    let program = id.and_then(winrust_common::apps::program_path).filter(|p| std::path::Path::new(p).is_file());
+    let id = id.filter(|_| program.is_none());
+    let path = program.as_deref().unwrap_or(path);
+    let place = || {
+        if let Some(id) = id { return PINS.with_borrow(|p| p.iter().position(|p| p.aumid.eq_ignore_ascii_case(id))); }
+        let lnk = path.to_lowercase().ends_with(".lnk");
+        let key = if lnk { pin_key(&wide(path)) } else { (path.to_lowercase(), String::new()) };
+        PINS.with_borrow(|p| p.iter().position(|p| wstr_of(&p.lnk).eq_ignore_ascii_case(path) || (!key.0.is_empty() && pin_key(&p.lnk) == key)))
+    };
+    match (ask, place()) {
+        (Ask::Pin, None) => match id { Some(id) => pin_store_app(id), None => pin_exe(path, "") },
+        (Ask::Unpin, Some(i)) => unpin(i),
+        _ => {}
+    }
+    if ask != Ask::State { refresh_buttons(); }
+    if place().is_some() { 1 } else { 2 }
 }
 
 /// The primary bar uses its own layout to resolve the client point of a WM_DROPFILES drop.
@@ -271,9 +296,9 @@ pub(super) unsafe fn drop_files(hwnd: HWND, h: i32, files: Vec<String>) {
             fly::toggle(fly::Kind::Start);
         }
         fly::note(&match added.len() {
-            0 => t!("Уже в «Пуске»", "Already in Start", ar: "موجود في قائمة ابدأ بالفعل", zh: "已在开始菜单中", es: "Ya está en Inicio", tw: "已釘選到「開始」", uk: "Уже в Пуску", fr: "Déjà dans Démarrer", de: "Bereits in Start", tr: "Zaten Başlat'ta", pl: "Już w menu Start").to_string(),
-            1 => tf!("Добавлено в «Пуск»: {}", "Added to Start: {}", ar: "أُضيف إلى قائمة ابدأ: {}", zh: "已添加到开始菜单：{}", es: "Agregado a Inicio: {}", tw: "已將「{}」釘選到「開始」", uk: "Додано до Пуску: {}", fr: "Ajouté à Démarrer : {}", de: "Zu Start hinzugefügt: {}", tr: "Başlat'a eklendi: {}", pl: "Dodano do menu Start: {}", name(added[0])),
-            n => tf!("Добавлено в «Пуск» элементов: {n}", "Added {n} items to Start", ar: "أُضيفت {n} عناصر إلى قائمة ابدأ", zh: "已将 {n} 项添加到开始菜单", es: "Se agregaron {n} elementos a Inicio", tw: "已將 {n} 個項目釘選到「開始」", uk: "Додано елементів до Пуску: {n}", fr: "{n} éléments ajoutés à Démarrer", de: "{n} Elemente zu Start hinzugefügt", tr: "Başlat'a {n} öğe eklendi", pl: "Elementy dodane do menu Start: {n}"),
+            0 => t!("Уже в «Пуске»", "Already in Start", ar: "موجود في قائمة ابدأ بالفعل", zh: "已在开始菜单中", es: "Ya está en Inicio", tw: "已釘選到「開始」", uk: "Уже в Пуску", fr: "Déjà dans Démarrer", de: "Bereits in Start", tr: "Zaten Başlat'ta", pl: "Już w menu Start", ja: "すでにスタートにあります", pt: "Já está no Iniciar", cs: "Už je ve Startu", ko: "이미 시작에 있음").to_string(),
+            1 => tf!("Добавлено в «Пуск»: {}", "Added to Start: {}", ar: "أُضيف إلى قائمة ابدأ: {}", zh: "已添加到开始菜单：{}", es: "Agregado a Inicio: {}", tw: "已將「{}」釘選到「開始」", uk: "Додано до Пуску: {}", fr: "Ajouté à Démarrer : {}", de: "Zu Start hinzugefügt: {}", tr: "Başlat'a eklendi: {}", pl: "Dodano do menu Start: {}", ja: "スタートに追加しました: {}", pt: "Adicionado ao Iniciar: {}", cs: "Přidáno do nabídky Start: {}", ko: "시작에 추가됨: {}", name(added[0])),
+            n => tf!("Добавлено в «Пуск» элементов: {n}", "Added {n} items to Start", ar: "أُضيفت {n} عناصر إلى قائمة ابدأ", zh: "已将 {n} 项添加到开始菜单", es: "Se agregaron {n} elementos a Inicio", tw: "已將 {n} 個項目釘選到「開始」", uk: "Додано елементів до Пуску: {n}", fr: "{n} éléments ajoutés à Démarrer", de: "{n} Elemente zu Start hinzugefügt", tr: "Başlat'a {n} öğe eklendi", pl: "Elementy dodane do menu Start: {n}", ja: "{n} 個の項目をスタートに追加しました", pt: "{n} itens adicionados ao Iniciar", cs: "Do nabídky Start přidáno položek: {n}", ko: "시작에 {n}개 항목을 추가했습니다"),
         });
     } else if let Some((exe, args, manager)) = button_app(h) {
         // the app that starts from here must be allowed to come to the front, the bar never holds the foreground

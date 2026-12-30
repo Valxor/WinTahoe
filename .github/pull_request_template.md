@@ -1,10 +1,10 @@
 ## Summary
-- What changed and why
+- What changes and why
 - Related issue: #
 
-## Testing
-- [ ] Built and ran `cargo test --workspace` (and `plugins/rust-search` if applicable)
-- Manual checks performed:
+## Checks
+- [ ] `scripts\check.ps1` passes
+- Tried by hand:
 
-## UI Demo (required for UI/visual changes)
-Attach a screenshot, GIF, or short demo video showing the change. Write N/A if there are no UI changes.
+## Screenshot
+For a change that can be seen. Otherwise write "none".

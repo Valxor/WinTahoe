@@ -1,11 +1,7 @@
 use super::*;
 use super::super::wintools_links::{self, WT_LINKS};
-use std::sync::atomic::AtomicU16;
 use winrust_common::assoc::{WT_REPLACES, WT_TYPES};
-use winrust_common::wintools::{SELECTION_FILE, WtSelection, WtTool};
-
-/// Explicit selection override for the next `wt_install()` run (`u16::MAX` = use saved or default all).
-static WT_TARGET: AtomicU16 = AtomicU16::new(u16::MAX);
+use winrust_common::wintools::{SELECTION_FILE, WtSelection};
 
 pub(crate) fn wt_dir() -> PathBuf {
     program_files().join("wintools")
@@ -13,80 +9,6 @@ pub(crate) fn wt_dir() -> PathBuf {
 
 pub(crate) fn wt_selection_file() -> PathBuf {
     wt_dir().join(SELECTION_FILE)
-}
-
-/// What is currently installed on disk (`EMPTY` if `wintools.exe` is absent, `ALL` if legacy install has no file yet).
-pub(crate) fn wt_installed_selection() -> WtSelection {
-    if !wt_dir().join("wintools.exe").is_file() {
-        return WtSelection::EMPTY;
-    }
-    winrust_common::wintools::load_from(&wt_selection_file())
-}
-
-pub(crate) fn set_wt_target(sel: Option<WtSelection>) {
-    WT_TARGET.store(sel.map_or(u16::MAX, |s| s.bits() as u16), Relaxed);
-}
-
-pub(crate) fn wt_target() -> Option<WtSelection> {
-    let raw = WT_TARGET.load(Relaxed);
-    (raw <= u8::MAX as u16).then(|| WtSelection::from_bits(raw as u8))
-}
-
-pub(crate) fn wt_effective_selection() -> WtSelection {
-    wt_target().unwrap_or_else(|| {
-        if wt_dir().join("wintools.exe").is_file() {
-            wt_installed_selection()
-        } else {
-            WtSelection::ALL
-        }
-    })
-}
-
-/// Warning text describing the actual system changes for `selected`.
-pub(crate) fn wt_warning(selected: WtSelection, full_warn: &str) -> String {
-    if selected.is_all() {
-        return full_warn.to_string();
-    }
-    let replaced: Vec<&str> = selected
-        .tools()
-        .into_iter()
-        .filter(|t| t.replaces_hint().is_some())
-        .map(WtTool::label)
-        .collect();
-    if replaced.is_empty() {
-        return t!(
-            "Ничего системного не меняется: добавится только ярлык «Уведомления WinRust» в меню Пуск.",
-            "Nothing in Windows is replaced: only WinRust Notifications is added (Start menu shortcut).",
-            ja: "Windows の機能は置き換わりません: スタート メニューに「WinRust 通知」のショートカットだけが追加されます。",
-            pt: "Nada no Windows é substituído: apenas o atalho 'WinRust Notificações' é adicionado ao menu Iniciar.",
-            zh: "不替换任何 Windows 程序：仅在开始菜单中添加「WinRust 通知」快捷方式。",
-            cs: "Nic ve Windows se nenahrazuje: do nabídky Start přibude jen zástupce «WinRust Oznámení».",
-            es: "No se reemplaza nada en Windows: solo se agrega el acceso directo «WinRust Notificaciones» en el menú Inicio.",
-            de: "Nichts in Windows wird ersetzt: Nur die Verknüpfung «WinRust Benachrichtigungen» wird im Startmenü hinzugefügt.",
-            fr: "Rien n’est remplacé dans Windows : seul le raccourci « WinRust Notifications » est ajouté au menu Démarrer.",
-            tr: "Windows'ta hiçbir şey değiştirilmez: yalnızca Başlat menüsüne «WinRust Bildirimler» kısayolu eklenir.",
-            tw: "不取代任何 Windows 程式：僅在開始功能表中新增「WinRust 通知」捷徑。",
-            ko: "Windows 프로그램은 바뀌지 않습니다. 시작 메뉴에 'WinRust 알림' 바로 가기만 추가됩니다.",
-            uk: "У системі нічого не замінюється: додасться лише ярлик «WinRust Сповіщення» в меню Пуск.", pl: "Nic w Windows nie zostanie zastąpione: dodane zostaną tylko Powiadomienia WinRust (skrót w menu Start)."
-        )
-        .to_string();
-    }
-    let list = replaced.join(", ");
-    tf!(
-        "Выбранные приложения заменят стандартные программы Windows (через реестр, системные файлы не меняются): {list}. Удаление wintools всё возвращает.",
-        "Selected apps will replace Windows' versions (through the registry, system files stay): {list}. Uninstalling wintools brings them back.",
-        ja: "選択したアプリは Windows 標準のものを置き換えます (レジストリ経由、システム ファイルは変更しません): {list}。wintools を削除すると元に戻ります。",
-        pt: "Os apps selecionados substituirão os do Windows (pelo registro, os arquivos do sistema não mudam): {list}. Desinstalar o wintools restaura tudo.",
-        zh: "所选应用将通过注册表替换对应的 Windows 程序（不修改系统文件）：{list}。卸载 wintools 即可恢复。",
-        cs: "Vybrané aplikace nahradí výchozí programy Windows (přes registr, systémové soubory zůstávají): {list}. Odinstalace wintools vše vrátí.",
-        es: "Las aplicaciones seleccionadas reemplazarán las de Windows (mediante el registro, los archivos del sistema no cambian): {list}. Desinstalar wintools lo restaura.",
-        de: "Ausgewählte Apps ersetzen die Windows-Versionen (über die Registry, Systemdateien bleiben unverändert): {list}. Deinstallieren von wintools stellt alles wieder her.",
-        fr: "Les applications sélectionnées remplaceront celles de Windows (via le registre, les fichiers système restent intacts) : {list}. Désinstaller wintools rétablit tout.",
-        tr: "Seçilen uygulamalar Windows sürümlerinin yerini alacak (kayıt defteri üzerinden, sistem dosyaları değişmez): {list}. wintools kaldırıldığında her şey geri döner.",
-        tw: "所選應用程式將透過登錄取代對應的 Windows 程式（系統檔案不變）：{list}。解除安裝 wintools 即可還原。",
-        ko: "선택한 앱이 Windows 기본 프로그램을 대체합니다(레지스트리 사용, 시스템 파일은 변경되지 않음): {list}. wintools를 제거하면 원래대로 돌아갑니다.",
-        uk: "Вибрані програми замінять стандартні програми Windows (через реєстр, системні файли залишаться): {list}. Видалення wintools усе поверне.", pl: "Wybrane aplikacje zastąpią wersje systemu Windows (przez rejestr, pliki systemowe zostają): {list}. Odinstalowanie wintools je przywraca."
-    )
 }
 
 fn ifeo(exe: &str) -> String {
@@ -111,31 +33,6 @@ fn restore_one_ifeo(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// IFEO Debugger for selected tools; restores any previously redirected tool that is no longer selected.
-/// Another program's Debugger is always left alone.
-fn wt_sync_redirect(selected: WtSelection) -> Result<(), String> {
-    let exe = format!("\"{}\"", wt_dir().join("wintools.exe").display());
-    let targets = selected.ifeo_targets();
-    for name in WT_REPLACES {
-        if !targets.contains(&name) {
-            restore_one_ifeo(name)?;
-            continue;
-        }
-        let key = ifeo(name);
-        if reg_str(&key, "Debugger").is_some() && !wt_redirected(&key) {
-            soft(name, Err(tf!("уже заменён другой программой, не трогаю", "already replaced by another program, left alone", ar: "استُبدل بالفعل ببرنامج آخر، فتُرك كما هو", es: "ya reemplazado por otro programa, se deja como está", tw: "已由其他程式取代，保持不變", uk: "уже замінено іншою програмою, не чіпаю", de: "bereits durch ein anderes Programm ersetzt, bleibt unverändert", pl: "już zastąpione przez inny program, pozostawiono bez zmian")));
-            continue;
-        }
-        // Windows 11 filters notepad.exe to its Store app, which skips the Debugger above
-        if reg_dword(&key, "UseFilter") == Some(1) {
-            reg_add_dword(&key, "WinRustUseFilter", 1)?;
-            reg_add_dword(&key, "UseFilter", 0)?;
-        }
-        reg_add_str(&key, "Debugger", &exe)?;
-    }
-    Ok(())
-}
-
 pub(crate) fn wt_leftovers() -> bool {
     // Older installs have no selection file. Restore redirects even when the exe was removed.
     WT_REPLACES.iter().any(|name| {
@@ -151,6 +48,32 @@ fn wt_restore() -> Result<(), String> {
     Ok(())
 }
 
+/// IFEO Debugger for selected tools; restores any previously redirected tool that is no longer selected.
+/// Another program's Debugger is always left alone.
+fn wt_sync_redirect(selected: WtSelection) -> Result<(), String> {
+    let exe = format!("\"{}\"", wt_dir().join("wintools.exe").display());
+    let targets = selected.ifeo_targets();
+    for name in WT_REPLACES {
+        if !targets.contains(&name) {
+            restore_one_ifeo(name)?;
+            continue;
+        }
+        let key = ifeo(name);
+        if reg_str(&key, "Debugger").is_some() && !wt_redirected(&key) {
+            soft(name, Err(tf!("уже заменён другой программой, не трогаю", "already replaced by another program, left alone", ar: "استُبدل بالفعل ببرنامج آخر، فتُرك كما هو", es: "ya reemplazado por otro programa, se deja como está", tw: "已由其他程式取代，保持不變", uk: "уже замінено іншою програмою, не чіпаю", de: "bereits durch ein anderes Programm ersetzt, bleibt unverändert", pl: "już zastąpione przez inny program, pozostawiono bez zmian", ja: "既に別のプログラムに置き換えられているため、そのままにしました", pt: "já substituído por outro programa, deixado como está", zh: "已被其他程序替换，保持不变", cs: "už nahrazeno jiným programem, ponecháno beze změny", fr: "déjà remplacé par un autre programme, laissé tel quel", tr: "başka bir programla zaten değiştirilmiş, olduğu gibi bırakıldı", ko: "이미 다른 프로그램으로 대체되어 그대로 두었습니다")));
+            continue;
+        }
+        // Windows 11 filters notepad.exe to its Store app, which skips the Debugger above
+        if reg_dword(&key, "UseFilter") == Some(1) {
+            reg_add_dword(&key, "WinRustUseFilter", 1)?;
+            reg_add_dword(&key, "UseFilter", 0)?;
+        }
+        reg_add_str(&key, "Debugger", &exe)?;
+    }
+    Ok(())
+}
+
+/// The Start Menu shortcuts of `selected`; those of the others go, in whichever language they were made.
 fn wt_sync_links(selected: WtSelection) {
     let exe = wt_dir().join("wintools.exe");
     let quote = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "''"));
@@ -168,23 +91,6 @@ fn wt_sync_links(selected: WtSelection) {
     }
 }
 
-/// Install or reconfigure `wintools` for the chosen subset of apps. An empty selection performs a full uninstall.
-pub(crate) fn wt_install_selected(selected: WtSelection) -> Result<(), String> {
-    if selected.is_empty() {
-        return wt_uninstall();
-    }
-    tool_install("wintools.exe", &wt_dir(), None)?;
-    winrust_common::wintools::save_to(&wt_selection_file(), selected)?;
-    wt_sync_links(selected);
-    soft("Open with", wt_sync_open_with(selected));
-    wt_sync_redirect(selected)
-}
-
-/// Default entry point used by `PLUGINS`: uses the pending target, or preserves the saved subset, or all 8 on fresh install.
-pub(crate) fn wt_install() -> Result<(), String> {
-    wt_install_selected(wt_effective_selection())
-}
-
 fn remove_open_with_entry(prog: &str, app: &str, tool: &str, exts: &[&str]) {
     for e in exts {
         let _ = reg_del_val(&format!(r"HKLM\SOFTWARE\Classes\.{e}\OpenWithProgids"), prog);
@@ -192,6 +98,24 @@ fn remove_open_with_entry(prog: &str, app: &str, tool: &str, exts: &[&str]) {
     let _ = reg_del_val(r"HKLM\SOFTWARE\RegisteredApplications", app);
     let _ = reg_del_tree(&format!(r"HKLM\SOFTWARE\Classes\{prog}"));
     let _ = reg_del_tree(&format!(r"HKLM\SOFTWARE\WinRust\wintools\{tool}"));
+}
+
+fn wt_open_without() {
+    for (prog, app, tool, _, exts) in WT_TYPES {
+        remove_open_with_entry(prog, app, tool, exts);
+    }
+    let _ = reg_del_tree(r"HKLM\SOFTWARE\WinRust\wintools");
+    super::assoc::notify_assoc_changed();
+}
+
+/// All of them on a new install; an update keeps what WinRust's own installer was told to leave out.
+pub(crate) fn wt_install() -> Result<(), String> {
+    let selected = if wt_dir().join("wintools.exe").is_file() { winrust_common::wintools::load_from(&wt_selection_file()) } else { WtSelection::ALL };
+    tool_install("wintools.exe", &wt_dir(), None)?;
+    winrust_common::wintools::save_to(&wt_selection_file(), selected)?;
+    wt_sync_links(selected);
+    soft("Open with", wt_sync_open_with(selected));
+    wt_sync_redirect(selected)
 }
 
 /// "Open with" and Default apps entries for selected tools; removes entries for deselected tools.
@@ -226,14 +150,6 @@ fn wt_sync_open_with(selected: WtSelection) -> Result<(), String> {
     }
     super::assoc::notify_assoc_changed();
     Ok(())
-}
-
-fn wt_open_without() {
-    for (prog, app, tool, _, exts) in WT_TYPES {
-        remove_open_with_entry(prog, app, tool, exts);
-    }
-    let _ = reg_del_tree(r"HKLM\SOFTWARE\WinRust\wintools");
-    super::assoc::notify_assoc_changed();
 }
 
 pub(crate) fn wt_uninstall() -> Result<(), String> {

@@ -1,4 +1,4 @@
-//! rtaskmgr-win32: replaces Task Manager through an IFEO Debugger; ships rs-du (disk cleaner) and debloat (optional Speed page actions, not run automatically) next to it.
+//! rtaskmgr-win32, the task manager of WinRust: WinTahoe only removes it. Also the disk cleaner (rs-du) in its folder, which the bar's menu uses.
 use crate::*;
 
 pub(crate) const TM_KEY: &str = r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe";
@@ -8,31 +8,12 @@ pub(crate) const TM_STATE: &str = r"HKLM\SOFTWARE\plugin-launcher\rtaskmgr-win32
 
 /// Ours only: a Debugger set by another program is not this plugin.
 pub(crate) fn tm_installed() -> bool {
-    reg_str(TM_KEY, "Debugger").is_some_and(|d| d.to_lowercase().contains("rtaskmgr"))
+    let ours = |d: String| d.to_lowercase().contains("rtaskmgr");
+    reg_str(TM_KEY, "Debugger").is_some_and(ours) || mn_before().is_some_and(ours) // Monitor took its place and remembers it
 }
 
 pub(crate) fn tm_dir() -> PathBuf {
     program_files().join("rtaskmgr")
-}
-
-// Image File Execution Options "Debugger": Windows starts our exe instead of taskmgr.exe (the system file stays untouched, so this is fully reversible).
-pub(crate) fn tm_install() -> Result<(), String> {
-    if let Some(old) = i18n::reg::get_text(TM_KEY, "Debugger").filter(|_| !tm_installed() && reg_str(TM_STATE, "Debugger").is_none()) {
-        reg_add_str(TM_STATE, "Debugger", &old)?;
-    }
-    with_payload(&["Task manager.exe", "rs-du.exe", "debloat.exe"], |d| {
-        let dst = tm_dir().join("rtaskmgr-win32.exe");
-        let _ = run("taskkill", &["/f", "/im", "rtaskmgr-win32.exe"]); // an update: a running exe cannot be overwritten
-        fs::create_dir_all(tm_dir()).map_err(|e| e.to_string())?;
-        put(&d.join("Task manager.exe"), &dst)?;
-        put(&d.join("rs-du.exe"), &tm_dir().join("rs-du.exe"))?;
-        put(&d.join("debloat.exe"), &tm_dir().join("debloat.exe"))?; // the Speed page's optional groups (updaters, Defender, NTFS, hosts)
-        // the search (and the bar's Start panel) lists Start Menu shortcuts only, so without one the task manager is invisible to them
-        soft(t!("ярлык в меню Пуск не создан, поиск не увидит диспетчер", "Start menu shortcut was not created, search will not find the task manager", ar: "لم يُنشأ اختصار قائمة ابدأ، فلن يجد البحث إدارة المهام", ja: "スタート メニューのショートカットを作成できませんでした。検索でタスク マネージャーが見つかりません", pt: "O atalho do menu Iniciar não foi criado; a pesquisa não encontrará o gerenciador de tarefas", zh: "开始菜单快捷方式未创建，搜索将找不到任务管理器", es: "no se creó el acceso directo del menú Inicio; la búsqueda no encontrará el administrador de tareas", de: "Die Startmenü-Verknüpfung wurde nicht erstellt, die Suche findet den Task-Manager nicht", fr: "le raccourci du menu Démarrer n’a pas été créé ; le Gestionnaire des tâches ne sera pas trouvé par la recherche", tr: "Başlat menüsü kısayolu oluşturulamadı; arama Görev Yöneticisi'ni bulamayacak", tw: "未建立「開始」功能表捷徑，搜尋將找不到工作管理員", uk: "ярлик у меню «Пуск» не створено, пошук не побачить диспетчер завдань", pl: "nie utworzono skrótu w menu Start, wyszukiwanie nie znajdzie menedżera zadań"), shortcut(&start_lnk("Task manager"), &dst, ""));
-        // elevated start without a UAC prompt (the exe re-launches itself through this task), so it can end protected processes
-        soft(t!("задача rtaskmgr не создана, запуск от администратора будет через UAC", "rtaskmgr task was not created, launching as administrator will go through UAC", ar: "لم تُنشأ مهمة rtaskmgr، وسيمر التشغيل كمسؤول عبر UAC", ja: "rtaskmgr タスクを作成できませんでした。管理者として起動すると UAC が表示されます", pt: "a tarefa rtaskmgr não foi criada; abrir como administrador passará pelo UAC", zh: "rtaskmgr 计划任务未创建，以管理员身份启动时会经过 UAC", es: "no se creó la tarea rtaskmgr; abrirlo como administrador pasará por el UAC", de: "Die Aufgabe rtaskmgr wurde nicht erstellt, der Start als Administrator läuft über die Benutzerkontensteuerung", fr: "la tâche rtaskmgr n’a pas été créée ; son lancement en tant qu’administrateur passera par l’UAC", tr: "rtaskmgr görevi oluşturulamadı; yönetici olarak açarken UAC devreye girecek", tw: "未建立 rtaskmgr 排程工作，以系統管理員身分啟動時將會經過 UAC 提示", uk: "завдання rtaskmgr не створено, запуск від імені адміністратора відбуватиметься через UAC", pl: "nie utworzono zadania rtaskmgr, uruchamianie jako administrator będzie wymagać UAC"), user_task("rtaskmgr", &dst, "", true, crate::task::When::OnDemand));
-        reg_add_str(TM_KEY, "Debugger", &format!("\"{}\"", dst.display()))
-    })
 }
 
 pub(crate) fn tm_uninstall() -> Result<(), String> {
@@ -46,6 +27,7 @@ pub(crate) fn tm_uninstall() -> Result<(), String> {
     // registry before removing files, shortcut, or task: if IFEO delete/restore is denied, rtaskmgr stays intact and retryable.
     // Only our value: the key may hold other IFEO settings (e.g. mitigation policies) that are not ours to remove. The replacement found at install comes back.
     match i18n::reg::get_text(TM_STATE, "Debugger") {
+        old if mn_in_place() => if tm_installed() { mn_forget_before(old.as_deref())? },
         Some(old) => reg_add_str(TM_KEY, "Debugger", &old)?,
         None if tm_installed() => reg_del_val(TM_KEY, "Debugger")?,
         None => {}
@@ -65,8 +47,8 @@ fn quarantined() -> Vec<char> {
     ('A'..='Z').filter(|d| fs::metadata(tm_dir().join(format!("quarantine-{d}.tsv"))).is_ok_and(|m| m.len() > 0)).collect()
 }
 
-/// The cleaner promises that quarantined files go after 30 days, also when it is not opened again.
-/// Spawns once detached so a slow or busy drive never blocks the hourly update check.
+/// The cleaner promises that quarantined files go after 30 days: looked at whenever something is installed, removed or updated,
+/// besides when it is opened. Spawned detached so that a slow or busy drive holds nobody up.
 pub(crate) fn purge_old_quarantine() {
     let exe = tm_dir().join("rs-du.exe");
     if quarantined().is_empty() || !exe.is_file() {
@@ -88,7 +70,7 @@ pub(crate) fn cleaner_release(other_installed: bool) {
     } else if !other_installed {
         let exe = exe.display();
         for d in held {
-            WARN.lock().unwrap().push(tf!("в карантине чистильщика остались файлы: \"{exe}\" {d}: --restore вернёт их, --purge удалит", "files are left in the disk cleaner's quarantine: \"{exe}\" {d}: --restore brings them back, --purge deletes them", ar: "تُركت الملفات في حجر منظف القرص: \"{exe}\" {d}: يعيدها --restore، ويحذفها --purge", ja: "ディスク クリーナーの隔離にファイルが残っています: \"{exe}\" {d}: --restore で復元、--purge で削除", pt: "há arquivos na quarentena do limpador de disco: \"{exe}\" {d}: --restore os traz de volta, --purge os exclui", zh: "磁盘清理工具的隔离区中仍有文件：\"{exe}\" {d}: --restore 可恢复，--purge 可删除", es: "quedan archivos en la cuarentena del limpiador de disco: \"{exe}\" {d}: --restore los recupera, --purge los elimina", de: "in der Quarantäne der Datenträgerbereinigung liegen noch Dateien: \"{exe}\" {d}: --restore holt sie zurück, --purge löscht sie", fr: "des fichiers restent dans la quarantaine du nettoyeur de disque : \"{exe}\" {d}: --restore les récupère, --purge les supprime", tr: "disk temizleyicinin karantinasında dosyalar kaldı: \"{exe}\" {d}: --restore geri getirir, --purge siler", tw: "磁碟清理工具的隔離區中仍有檔案：\"{exe}\" {d}: --restore 可還原，--purge 可刪除", ko: "디스크 정리 도구의 격리 폴더에 파일이 남아 있습니다: \"{exe}\" {d}: --restore는 복원, --purge는 삭제", uk: "у карантині очищувача лишилися файли: \"{exe}\" {d}: --restore поверне їх, --purge видалить", pl: "pliki pozostały w kwarantannie oczyszczania dysku: \"{exe}\" {d}: --restore przywraca je, --purge usuwa"));
+            WARN.lock().unwrap().push(tf!("в карантине чистильщика остались файлы: \"{exe}\" {d}: --restore вернёт их, --purge удалит", "files are left in the disk cleaner's quarantine: \"{exe}\" {d}: --restore brings them back, --purge deletes them", ar: "تُركت الملفات في حجر منظف القرص: \"{exe}\" {d}: يعيدها --restore، ويحذفها --purge", ja: "ディスク クリーナーの隔離にファイルが残っています: \"{exe}\" {d}: --restore で復元、--purge で削除", pt: "há arquivos na quarentena do limpador de disco: \"{exe}\" {d}: --restore os traz de volta, --purge os exclui", zh: "磁盘清理工具的隔离区中仍有文件：\"{exe}\" {d}: --restore 可恢复，--purge 可删除", es: "quedan archivos en la cuarentena del limpiador de disco: \"{exe}\" {d}: --restore los recupera, --purge los elimina", de: "in der Quarantäne der Datenträgerbereinigung liegen noch Dateien: \"{exe}\" {d}: --restore holt sie zurück, --purge löscht sie", fr: "des fichiers restent dans la quarantaine du nettoyeur de disque : \"{exe}\" {d}: --restore les récupère, --purge les supprime", tr: "disk temizleyicinin karantinasında dosyalar kaldı: \"{exe}\" {d}: --restore geri getirir, --purge siler", tw: "磁碟清理工具的隔離區中仍有檔案：\"{exe}\" {d}: --restore 可還原，--purge 可刪除", ko: "디스크 정리 도구의 격리 폴더에 파일이 남아 있습니다: \"{exe}\" {d}: --restore는 복원, --purge는 삭제", uk: "у карантині очищувача лишилися файли: \"{exe}\" {d}: --restore поверне їх, --purge видалить", pl: "pliki pozostały w kwarantannie oczyszczania dysku: \"{exe}\" {d}: --restore przywraca je, --purge usuwa", cs: "v karanténě čističe disku zůstaly soubory: \"{exe}\" {d}: --restore je vrátí, --purge je odstraní"));
         }
     }
     let _ = fs::remove_dir(tm_dir()); // only succeeds when empty

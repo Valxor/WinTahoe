@@ -58,7 +58,7 @@ pub(crate) unsafe fn paint_item(mem: HDC, ink: &mut Ink, a: &App, t: &Theme, r: 
     }
     let bt = if let Cmd::BtDevice(id) = cmd { Some(id.as_str()) } else { None };
     let armed = a.armed.as_deref() == Some(bt.unwrap_or(label)); // two devices can have one name
-    let value = if armed { t!("Нажмите ещё раз", "Click again", ar: "انقر مرة أخرى", ja: "もう一度クリック", pt: "Clique de novo", zh: "再次点击", es: "Haz clic de nuevo", de: "Erneut klicken", fr: "Cliquez à nouveau", tr: "Tekrar tıkla", tw: "再按一下", uk: "Натисніть ще раз", pl: "Kliknij ponownie").to_string() } else { value.to_string() };
+    let value = if armed { t!("Нажмите ещё раз", "Click again", ar: "انقر مرة أخرى", ja: "もう一度クリック", pt: "Clique de novo", zh: "再次点击", es: "Haz clic de nuevo", de: "Erneut klicken", fr: "Cliquez à nouveau", tr: "Tekrar tıkla", tw: "再按一下", uk: "Натисніть ще раз", pl: "Kliknij ponownie", cs: "Klikněte znovu", ko: "다시 클릭").to_string() } else { value.to_string() };
     let reveal = bt.is_some() || matches!(cmd, Cmd::Reveal(_));
     let btn = p(SIDE_BTN);
     let avail = (inner.right - inner.left - if reveal { btn + p(26) } else { p(38) }).max(0);

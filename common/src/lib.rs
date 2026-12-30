@@ -19,11 +19,12 @@ pub mod barmenu;
 pub mod brightness;
 pub mod bt;
 pub mod calm;
+pub mod caption;
 pub mod crash;
 pub mod desktop;
 pub mod deskicons;
-pub mod dev_updates;
 pub mod dialog;
+pub mod dock;
 pub mod dpi;
 #[cfg(feature = "dwrite")]
 pub mod dwrite;
@@ -33,6 +34,7 @@ pub mod fg;
 pub mod files;
 pub mod icons;
 pub mod install;
+pub mod online;
 pub mod ipv4_backup;
 pub mod journal;
 pub mod launch;
@@ -68,6 +70,7 @@ pub mod settings;
 pub mod shell_block;
 pub mod shortcuts;
 pub mod startmenu;
+pub mod smbios;
 pub mod startup;
 pub mod storage;
 pub mod store;
@@ -86,7 +89,7 @@ pub mod window_list;
 pub mod wintools;
 pub mod zip_temp;
 
-pub use i18n::{Lang, lang, oem_to_utf8, reload_lang, set_lang};
+pub use i18n::{date_locale, Lang, lang, oem_to_utf8, reload_lang, set_lang};
 #[cfg(test)]
 use i18n::file;
 
@@ -265,8 +268,8 @@ macro_rules! __lang {
 mod tests {
     #[test]
     fn tests_run_in_russian() {
-        assert_eq!(t!("да", "yes", ar: "نعم", pl: "tak"), "да");
-        assert_eq!(tf!("{} шт", "{} pcs", ar: "{} قطعة", pl: "{} szt.", 3), "3 шт");
+        assert_eq!(t!("да", "yes", ar: "نعم", pl: "tak", ja: "はい", pt: "sim", zh: "是", uk: "так"), "да");
+        assert_eq!(tf!("{} шт", "{} pcs", ar: "{} قطعة", pl: "{} szt.", ja: "{} 個", pt: "{} un.", zh: "{} 个", uk: "{} шт", 3), "3 шт");
         assert_eq!(t!("да", "yes", ar: "نعم", ja: "はい", pt: "sim", zh: "是", uk: "так", pl: "tak"), "да");
         assert_eq!(tf!("{} шт", "{} pcs", ar: "{} قطعة", ja: "{} 個", pt: "{} un.", zh: "{} 个", uk: "{} шт", pl: "{} szt.", 3), "3 шт");
     }
@@ -435,9 +438,7 @@ mod tests {
         assert_eq!(super::launch::system_program("pwsh"), format!(r"{real_pf}\PowerShell\7\pwsh.exe"));
         assert_eq!(super::install::home(), real_pf_path.join("WinRust"));
         assert_eq!(super::install::self_exe(), real_pf_path.join(r"WinRust\WinRust.exe"));
-        assert_eq!(super::install::version_file(), real_pf_path.join(r"WinRust\version.txt"));
         assert_eq!(super::install::settings_exe(), real_pf_path.join(r"rust-settings\rust-settings.exe"));
-        assert_eq!(super::install::update_state_file(), real_pd_path.join(r"WinRust\update-state.txt"));
         assert_eq!(
             super::install::component_exe_paths("rust-settings"),
             vec![real_pf_path.join(r"rust-settings\rust-settings.exe"), real_pf_path.join(r"rust-settings\rs-wallpaper.exe")]

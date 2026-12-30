@@ -115,7 +115,7 @@ mod tests {
     #[test]
     fn each_menu_order_retains_time_and_relative_choice() {
         let stamp = SYSTEMTIME { wYear: 2026, wMonth: 11, wDay: 8, wHour: 3, wMinute: 7, ..Default::default() };
-        const { assert!(FIRST > viewmode::CHECKS && LAST < ownstyle::FIRST); }
+        const { assert!(FIRST > viewmode::CHECKS); }
         for (i, expected) in ["2026-11-08 03:07", "08.11.2026 03:07", "11/08/2026 03:07"].iter().enumerate() {
             let f = Format::default().picked(FIRST + i).unwrap();
             let abs = f.picked(LAST).unwrap();
@@ -133,6 +133,6 @@ mod tests {
     fn missing_preference_keeps_previous_layout() {
         for s in ["", "invalid", "not-a-date absolute"] { assert_eq!(Format::parse(s), Format::default()); }
         assert_eq!(Format::default().picked(viewmode::CHECKS), None);
-        assert_eq!(Format::default().picked(ownstyle::FIRST), None);
+        assert_eq!(Format::default().picked(LAST + 1), None);
     }
 }

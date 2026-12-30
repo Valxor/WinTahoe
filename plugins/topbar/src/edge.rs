@@ -42,7 +42,7 @@ pub(crate) fn edge_distance(edge: Edge, mon: [i32; 4], others: &[[i32; 4]], pt: 
 
 /// How often the pointer is looked at while the bar may hide: rarely while it is past the nearest quarter of the
 /// screen (or on another one) and the bar is away, as nothing can happen until it comes closer.
-fn edge_ms(dist_and_axis: Option<(i32, i32)>, shown: bool) -> u32 {
+pub(crate) fn edge_ms(dist_and_axis: Option<(i32, i32)>, shown: bool) -> u32 {
     if shown || dist_and_axis.is_some_and(|(d, axis)| d < axis / 4) { EDGE_NEAR_MS } else { EDGE_FAR_MS }
 }
 

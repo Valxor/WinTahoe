@@ -3,7 +3,12 @@ use windows::{Win32::{Foundation::*, Graphics::Gdi::*, System::Threading::*, UI:
 
 /// Barra em uso. usable = visivel, dentro da tela e sem programa em tela cheia no monitor dela.
 #[derive(Clone, Copy)]
-pub struct Bar { pub index: usize, pub hwnd: HWND, pub rect: RECT, pub tray: i32, pub scale: f64, pub top: bool, pub usable: bool }
+pub struct Bar { pub index: usize, pub hwnd: HWND, pub rect: RECT, pub tray: i32, pub scale: f64, pub top: bool, pub usable: bool, pub menu: Option<Menu> }
+
+/// O que a barra de menus do estilo macOS conta de si: onde os menus acabam (pixels da tela), se a tinta e escura e
+/// quanto dela esta na tela (1.0 = toda; menos enquanto ela desliza para se esconder ou voltar).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Menu { pub end: i32, pub dark: bool, pub part: f64 }
 
 fn find(class: PCWSTR) -> Option<HWND> { unsafe { FindWindowW(class, None).ok() } }
 fn rect(h: HWND) -> Option<RECT> { let mut r = RECT::default(); unsafe { GetWindowRect(h, &mut r).ok()? }; Some(r) }
@@ -13,7 +18,7 @@ pub fn winrust() -> bool { find(w!("topbar")).is_some() }
 
 /// True when the bar is the Oxid dock: a short, floating bar that does not span the monitor.
 pub fn oxid(bar: &Bar) -> bool {
-    if !winrust() { return false }
+    if !winrust() || bar.menu.is_some() { return false }
     let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
     let m = unsafe { MonitorFromWindow(bar.hwnd, MONITOR_DEFAULTTONEAREST) };
     unsafe { let _ = GetMonitorInfoW(m, &mut mi); }
@@ -41,8 +46,27 @@ fn monitor(h: HWND) -> (HMONITOR, RECT) {
     (m, mi.rcMonitor)
 }
 
+/// A barra de menus no topo, no estilo macOS. A do WinRust publica o espaco livre como propriedades da janela.
+fn menu_bar() -> Option<Bar> {
+    let hwnd = find(w!("topbar_menubar"))?;
+    let r = rect(hwnd)?;
+    let prop = |name| unsafe { GetPropW(hwnd, name) }.0 as isize as i32;
+    let (tray, menu) = menu_room(r, prop(w!("WinRustMenusEnd")), prop(w!("WinRustStatusLeft")), prop(w!("WinRustInk")), prop(w!("WinRustBarPart")))?;
+    let scale = unsafe { GetDpiForWindow(hwnd) }.max(96) as f64 / 96.0;
+    let (mon, m) = monitor(hwnd);
+    let usable = unsafe { IsWindowVisible(hwnd).as_bool() } && menu.part > 0.0 && !fullscreen(mon, m);
+    Some(Bar { index: 0, hwnd, rect: r, tray, scale, top: true, usable, menu: Some(menu) })
+}
+
+/// 0 = propriedade que falta: a barra ainda nao se desenhou.
+fn menu_room(r: RECT, end: i32, status: i32, ink: i32, part: i32) -> Option<(i32, Menu)> {
+    if end <= 0 || status <= end || status > r.right - r.left || ink <= 0 { return None }
+    Some((r.left + status, Menu { end: r.left + end, dark: ink == 2, part: if part > 0 { (part - 1) as f64 / 1000.0 } else { 1.0 } }))
+}
+
 /// 0 = barra principal; 1, 2... = as dos outros monitores.
 pub fn get(index: usize) -> Option<Bar> {
+    if index == 0 && let Some(bar) = menu_bar() { return Some(bar) }
     let shell = find(w!("Shell_TrayWnd"));
     let hwnd = if index > 0 { *others().get(index - 1)? } else { find(w!("topbar")).or(shell)? };
     let r = rect(hwnd)?;
@@ -53,7 +77,7 @@ pub fn get(index: usize) -> Option<Bar> {
     let (mon, m) = monitor(hwnd);
     let inside = r.top >= m.top - 2 && r.bottom <= m.bottom + 2;
     let usable = unsafe { IsWindowVisible(hwnd).as_bool() } && inside && r.right - r.left > r.bottom - r.top && !fullscreen(mon, m);
-    Some(Bar { index, hwnd, rect: r, tray, scale, top: r.top + r.bottom < m.top + m.bottom, usable })
+    Some(Bar { index, hwnd, rect: r, tray, scale, top: r.top + r.bottom < m.top + m.bottom, usable, menu: None })
 }
 
 fn fullscreen(mon: HMONITOR, m: RECT) -> bool {
@@ -210,6 +234,14 @@ pub fn single(name: PCWSTR) -> bool {
 mod tests {
     use super::*;
     mod fullscreen;
+
+    #[test]
+    fn the_menu_bar_tells_where_the_room_is() {
+        let r = RECT { left: 100, top: 0, right: 1700, bottom: 28 };
+        assert_eq!(menu_room(r, 400, 1200, 2, 0), Some((1300, Menu { end: 500, dark: true, part: 1.0 })));
+        assert_eq!(menu_room(r, 400, 1200, 1, 251).map(|m| (m.1.dark, m.1.part)), Some((false, 0.25)));
+        for (end, status, ink) in [(0, 1200, 1), (400, 0, 1), (400, 1200, 0), (900, 800, 1), (400, 1601, 1)] { assert_eq!(menu_room(r, end, status, ink, 1001), None) }
+    }
 
     #[test]
     fn finds_icons_and_ignores_gradient() {

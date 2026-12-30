@@ -83,6 +83,32 @@ pub(crate) unsafe fn front_covers(bar_wnd: HWND, bar: [i32; 4]) -> bool {
     covered(monitor as isize, bar, focused, windows_in_front().map(read))
 }
 
+/// Whether any app window at all reaches under a bar at `bar` on `monitor`, also one behind the window in front.
+pub(crate) unsafe fn any_under(monitor: isize, bar: [i32; 4]) -> bool {
+    windows_in_front().any(|w| {
+        let mut r: RECT = zeroed();
+        GetWindowRect(w, &mut r);
+        let here = MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST) as isize == monitor;
+        reaches_under(here, IsZoomed(w) != 0, [r.left, r.top, r.right, r.bottom], bar)
+    })
+}
+
+/// A maximized window reaches a few px over its own monitor's edges: next door that is not a window under the bar.
+fn reaches_under(here: bool, zoomed: bool, win: [i32; 4], bar: [i32; 4]) -> bool {
+    (here || !zoomed) && win[0] < bar[2] && win[2] > bar[0] && win[1] < bar[3] && win[3] > bar[1]
+}
+
+#[cfg(test)]
+#[test]
+fn a_window_behind_the_front_one_still_lies_under_the_bar() {
+    let bar = [0, 0, 1600, 28];
+    assert!(reaches_under(true, true, [-8, -8, 1608, 849], bar));
+    assert!(!reaches_under(true, false, [70, 28, 1510, 800], bar), "it begins where the bar ends");
+    assert!(reaches_under(true, false, [70, 20, 1510, 800], bar));
+    assert!(!reaches_under(false, true, [1592, -8, 3528, 1088], bar), "maximized on the next monitor");
+    assert!(reaches_under(false, false, [1500, 0, 3000, 600], bar), "half on each");
+}
+
 /// Where the shown main bar is.
 unsafe fn bar_area() -> [i32; 4] {
     if vert() {

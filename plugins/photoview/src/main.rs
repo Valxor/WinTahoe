@@ -19,6 +19,7 @@ mod menu;
 mod print;
 mod render;
 mod slides;
+mod tahoe;
 mod wndproc;
 use std::{
     cell::RefCell,
@@ -146,7 +147,8 @@ pub(crate) fn zoom_at(a: &mut App, p: (f64, f64), z2: f64, cw: f64, ch: f64) {
     let (w, h) = (i.w as f64, i.h as f64);
     // beside the picture its nearest edge counts
     let (u, v) = (((p.0 - x) / z).clamp(0.0, w), ((p.1 - y) / z).clamp(0.0, h));
-    a.off = (p.0 - u * z2 - (cw - w * z2) / 2.0, p.1 - v * z2 - (ch - h * z2) / 2.0);
+    let (top, ch) = tahoe::area(a, ch);
+    a.off = (p.0 - u * z2 - (cw - w * z2) / 2.0, p.1 - v * z2 - top - (ch - h * z2) / 2.0);
     a.zoom = Some(z2);
 }
 
@@ -159,11 +161,12 @@ pub(crate) fn zoom_by(hwnd: HWND, p: (f64, f64), k: f64) {
     APP.with_borrow_mut(|a| {
         a.immediate_hq = false;
         if let (Some(i), Some((z, x, y))) = (&a.img, view(a, cw, ch)) {
+            let (top, ch) = tahoe::area(a, ch);
             let fit = (cw / i.w as f64).min(ch / i.h as f64);
             let z2 = render::zoomed(z, k, fit);
             // keep the image point under the cursor where it is
             let (u, v) = ((p.0 - x) / z, (p.1 - y) / z);
-            a.off = (p.0 - u * z2 - (cw - i.w as f64 * z2) / 2.0, p.1 - v * z2 - (ch - i.h as f64 * z2) / 2.0);
+            a.off = (p.0 - u * z2 - (cw - i.w as f64 * z2) / 2.0, p.1 - v * z2 - top - (ch - i.h as f64 * z2) / 2.0);
             a.zoom = Some(z2);
             if k < 1.0 && z2 <= fit.min(1.0) {
                 (a.zoom, a.off) = (None, (0.0, 0.0)); // back at the fitted size: centred again, and it follows the window
@@ -187,9 +190,10 @@ pub(crate) fn go(hwnd: HWND, to: impl FnOnce(usize, usize) -> usize) {
 /// (scale, x, y) of the picture inside a client area of cw x ch.
 pub(crate) fn view(a: &App, cw: f64, ch: f64) -> Option<(f64, f64, f64)> {
     let i = a.img.as_ref()?;
+    let (top, ch) = tahoe::area(a, ch);
     let z = a.zoom.unwrap_or_else(|| (cw / i.w as f64).min(ch / i.h as f64).min(1.0));
     let (w, h) = (i.w as f64 * z, i.h as f64 * z);
-    Some((z, (cw - w) / 2.0 + kept(a.off.0, w, cw), (ch - h) / 2.0 + kept(a.off.1, h, ch)))
+    Some((z, (cw - w) / 2.0 + kept(a.off.0, w, cw), top + (ch - h) / 2.0 + kept(a.off.1, h, ch)))
 }
 
 /// How far from the centre the picture may be on one axis: up to its own edge, and not at all where it fits.
@@ -208,9 +212,9 @@ pub(crate) fn title(hwnd: HWND) {
                 let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 let size = img.as_ref().map_or(String::new(), |i| format!("  {}x{}", i.w, i.h));
                 let zoom = view(a, rc.right as f64, rc.bottom as f64).map_or(String::new(), |(z, _, _)| format!("  {} %", (z * 100.0).round()));
-                format!("{name}  ({}/{}){size}{zoom}  - {}", a.idx + 1, a.files.len(), winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć"))
+                format!("{name}  ({}/{}){size}{zoom}  - {}", a.idx + 1, a.files.len(), winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć", cs: "Prohlížeč fotografií", ko: "사진 뷰어"))
             }
-            _ => winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć").into(),
+            _ => winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć", cs: "Prohlížeč fotografií", ko: "사진 뷰어").into(),
         };
         if t == a.last_title {
             None
@@ -233,13 +237,14 @@ fn main() {
         let wc = WNDCLASSW { style: CS_DBLCLKS, lpfnWndProc: Some(wndproc::proc), cbClsExtra: 0, cbWndExtra: 0, hInstance: inst, hIcon: null_mut(), hCursor: LoadCursorW(null_mut(), IDC_ARROW), hbrBackground: null_mut(), lpszMenuName: null(), lpszClassName: class.as_ptr() };
         RegisterClassW(&wc);
         let p = winrust_common::place::centered(1280, 800);
-        let hwnd = CreateWindowExW(0, class.as_ptr(), wide(winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć")).as_ptr(), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h, null_mut(), null_mut(), inst, null());
+        let hwnd = CreateWindowExW(0, class.as_ptr(), wide(winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć", cs: "Prohlížeč fotografií", ko: "사진 뷰어")).as_ptr(), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h, null_mut(), null_mut(), inst, null());
         if hwnd.is_null() { return; }
         winrust_common::icons::apply(hwnd, 1);
         frame::apply(hwnd);
+        winrust_window::dress(hwnd);
         ShowWindow(hwnd, winrust_common::window_memory::restore(hwnd, "photoview"));
-        if let Some(p) = std::env::args_os().nth(1) {
-            open(hwnd, Path::new(&p));
+        if let Some(p) = std::env::args_os().nth(1).map(PathBuf::from).or_else(tahoe::home) {
+            open(hwnd, &p);
         }
         let mut m: MSG = std::mem::zeroed();
         while winrust_common::msg::next(&mut m) {

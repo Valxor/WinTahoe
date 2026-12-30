@@ -55,6 +55,7 @@ mod newfile; // "New" submenu: registry ShellNew file types with their icons, pl
 mod layouts; // desktop icon history, manual checkpoints and undo restore
 mod listing;
 mod date_format;
+mod options_sync;
 mod actions; mod ask_delete; mod icons_only; mod batch_rename; // the question before the Recycle Bin (#1931); Rename: the name box on one item, a window for several
 mod undo; // Ctrl+Z / Ctrl+Y: undo and redo file operations made through this window
 mod menus;
@@ -69,7 +70,7 @@ mod finding;
 mod edits;
 mod clipboard_file;
 mod clipcue; // the cue on files waiting on the clipboard: cut = dimmed icon, copy = outline (#681)
-mod share; mod ownstyle; // ownstyle: the file manager's own theme (#1426)
+mod share;
 mod thumbq; // which picture is made next: the rows on screen first
 mod viewmode; mod selmenu; mod compact; // compact (#1786): "Decrease space between items", spacing numbers, pure and tested
 mod folder_dates; mod folders; mod shellbags; // each folder's sort order, view, visits, and Windows Explorer ShellBags fallback
@@ -113,6 +114,12 @@ fn main() {
     }
     if let Some(code) = fences::import_command() { std::process::exit(code); }
     let bin = bin_wanted();
+    if let Some(file) = winrust_common::launch::args().nth(2).filter(|_| winrust_common::launch::args().nth(1).as_deref() == Some("--open-with")) {
+        sh::init();
+        ui::gdiplus_start();
+        ui::dark_mode();
+        return unsafe { appchooser::ask(ptr::null_mut(), Path::new(&file)) };
+    }
     if let Some(t) = namespace_target().filter(|t| !bin && !is_this_pc_address(t) && !is_network_address(t) && !is_home_address(t)) {
         // control.exe opens its own window; explorer.exe given a namespace address opens it directly (no folder verb involved)
         // Only the "open" verb of folders is ours: control.exe and explorer.exe <address> both come back here through it
@@ -149,7 +156,7 @@ fn main() {
     unsafe {
         // DPI awareness is declared in the manifest. The screen DPI is just the startup default.
         ui::init_scale();
-        ui::gdiplus_start(); ownstyle::load(); icons_only::reload(); desk_arrow::reload(); date_format::reload();
+        ui::gdiplus_start(); icons_only::reload(); desk_arrow::reload(); date_format::reload();
         ui::dark_mode();
         InitCommonControlsEx(&INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_LISTVIEW_CLASSES });
         if bin { sh::init(); return recycle::run(); } // OLE: for dragging out

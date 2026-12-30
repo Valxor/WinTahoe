@@ -140,7 +140,7 @@ pub(crate) fn bars() -> Vec<(HWND, [i32; 4])> {
 
 /// Whether `w` is the bar window of one of the other monitors.
 pub(crate) fn is_bar(w: HWND) -> bool {
-    BARS.with_borrow(|b| b.iter().any(|&(h, _)| h == w))
+    crate::menubar::is(w) || BARS.with_borrow(|b| b.iter().any(|&(h, _)| h == w))
 }
 
 pub(super) fn rect([left, top, right, bottom]: [i32; 4]) -> RECT {

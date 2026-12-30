@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// Where an icon `s` px tall stands in a dock of `h` px: a little above the middle, over the dot of a running app.
+fn icon_top(h: i32, s: f32) -> f32 {
+    ((h as f32 - s) / 2.0 - sc(1) as f32).round()
+}
+
 /// Paints the bar over its glass.
 pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
     let [f_txt, f_small, f_glyph, _] = fonts;
@@ -27,6 +32,7 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
 
     // Start
     let start_w = l.btn_width(0);
+    let tahoe = crate::menubar::moved(); // tiles in a row, and at the end the bin: the rest is on the menu bar
     if start_w > 0 {
         wash(dc, tile(l.start_x, start_w), lit(0, hot == 0 || fly::is_open(fly::Kind::Start)), sc(9));
         start_mark(dc, l.start_x as f32 + start_w as f32 / 2.0, mid as f32, (rest * 0.68).round(), mark, 0.9 - 0.3 * press_t(0));
@@ -49,9 +55,9 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
         field(dc, r, hv(SEARCH, hot == SEARCH) + press_t(SEARCH), (r.bottom - r.top) / 2);
         magnifier(dc, (r.left + sc(19)) as f32, mid as f32, sc(13) as f32, mark, 0.6);
         SelectObject(dc, f_txt);
-        text(dc, t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisar", zh: "搜索", es: "Buscar", tw: "搜尋", uk: "Пошук", fr: "Rechercher", de: "Suchen", tr: "Ara", pl: "Szukaj"), RECT { left: r.left + sc(34), right: r.right - sc(10), ..r }, pal().dim, DT_LEFT);
+        text(dc, t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisar", zh: "搜索", es: "Buscar", tw: "搜尋", uk: "Пошук", fr: "Rechercher", de: "Suchen", tr: "Ara", pl: "Szukaj", cs: "Hledat", ko: "검색"), RECT { left: r.left + sc(34), right: r.right - sc(10), ..r }, pal().dim, DT_LEFT);
     }
-    if n > 1 && apps_x0() > pad() {
+    if n > 1 && apps_x0() > pad() + start_w {
         divider(dc, apps_x0() - divider_room() / 2, h);
     }
     let _a = liquid::Span::new("    apps");
@@ -79,9 +85,9 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
             let tp = press_t(k);
             let key = b.pin.map(|p| -(p as isize) - 1).or_else(|| b.wins.first().map(|&w| w as isize)).unwrap_or(0);
             let att = !act && flash_phase() && flashing_in(&b.wins);
-            wash(dc, tile(x, l.bw), if act { 0.13 } else { 0.0 } + lit(k, hot == k), sc(9));
+            if !tahoe { wash(dc, tile(x, l.bw), if act { 0.13 } else { 0.0 } + lit(k, hot == k), sc(9)); }
             let s = (app_rest * (0.7 + 0.3 * appear(key))).round();
-            let lift = hop(key, !b.wins.is_empty(), att && attention_mode() == attention::Mode::Blink) * sc(4) as f32;
+            let lift = hop(key, !b.wins.is_empty(), att && attention_mode() == attention::Mode::Blink) * sc(if tahoe { 12 } else { 4 }) as f32;
             let ic = match b.pin {
                 Some(p) => PINS.with_borrow(|pins| pins.get(p).map_or(null_mut(), |p| p.icon)),
                 None => b.icon,
@@ -89,10 +95,14 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
             let ic = if ic.is_null() { b.wins.first().map_or(ic, |&w| icon_of(w)) } else { ic };
             let ic = second::icon_for(b, ic);
             if !ic.is_null() {
-                draw_icon(dc, ic, (cx - s / 2.0).round(), ((h as f32 - s) / 2.0 - sc(1) as f32 - lift).round(), s, tp);
-                progress::paint(dc, (cx - s / 2.0).round() as i32, ((h as f32 - s) / 2.0 - sc(1) as f32 - lift).round() as i32, s as i32, &b.wins, true);
+                let (ix, iy) = ((cx - s / 2.0).round(), (icon_top(h, s) - lift).round());
+                if tahoe && tiles::is_finder(b) { draw_own(dc, Own::Finder, ix, iy, s, tp) } else if tahoe { draw_tile(dc, ic, ix, iy, s, tp) } else { draw_icon(dc, ic, ix, iy, s, tp) }
+                progress::paint(dc, ix as i32, iy as i32, s as i32, &b.wins, true);
             }
-            if !b.wins.is_empty() && i18n::style::glass_cfg().dots {
+            if tahoe && !b.wins.is_empty() && i18n::style::glass_cfg().dots {
+                let d = (3.5 * crate::display_scale()).round().max(3.0); // one dot, whichever window is in front
+                fill_round(dc, cx - d / 2.0, h as f32 - d - (1.5 * crate::display_scale()).round(), d, d, d / 2.0, if att { pal().accent } else { ink }, if att { 1.0 } else { 0.75 });
+            } else if !b.wins.is_empty() && i18n::style::glass_cfg().dots {
                 let min = b.wins.iter().all(|&w| IsIconic(w) != 0);
                 let w = if act { sc(14).min((l.bw - sc(4)).max(sc(5))) } else { sc(5).min((l.bw - sc(2)).max(sc(3))) } as f32;
                 let t = (sc(4) as f32 * 0.5).max(2.0);
@@ -106,6 +116,11 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
     if crate::opt(crate::Opt::NoTrayLine) == 0 { divider(dc, apps_right + divider_room() / 2, h); }
 
     drop(_a);
+    if tahoe {
+        let x = l.apps.0 as f32 + (super::cell() as f32 - rest) / 2.0;
+        draw_own(dc, Own::Trash { full: bin_full() }, x.round(), icon_top(h, rest), rest, press_t(TRASH));
+        return winrust_common::dwrite::finish_text_frame();
+    }
     let _r = liquid::Span::new("    right");
     // the right group: the same pieces as the other styles, soft washes for hover
     let (top, bot) = (sc(6), h - sc(6));

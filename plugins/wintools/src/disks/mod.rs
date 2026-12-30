@@ -136,7 +136,7 @@ pub(super) fn load() {
         let size = ioctl(h, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, &[]).map_or(0, |b| unsafe { (*(b.as_ptr() as *const DISK_GEOMETRY_EX)).DiskSize } as u64);
         let head = at;
         heads.push((at, n));
-        add([&tf!("Диск {n}: {}", "Disk {n}: {}", ar: "القرص {n}: {}", zh: "磁盘 {n}: {}", tw: "磁碟 {n}: {}", uk: "Диск {n}: {}", es: "Disco {n}: {}", fr: "Disque {n} : {}", de: "Datenträger {n}: {}", tr: "Disk {n}: {}", pl: "Dysk {n}: {}", model(h)), "", "", "", &size_text(size), ""], None);
+        add([&tf!("Диск {n}: {}", "Disk {n}: {}", ar: "القرص {n}: {}", zh: "磁盘 {n}: {}", tw: "磁碟 {n}: {}", uk: "Диск {n}: {}", es: "Disco {n}: {}", fr: "Disque {n} : {}", de: "Datenträger {n}: {}", tr: "Disk {n}: {}", pl: "Dysk {n}: {}", ja: "ディスク {n}: {}", pt: "Disco {n}: {}", cs: "Disk {n}: {}", ko: "디스크 {n}: {}", model(h)), "", "", "", &size_text(size), ""], None);
         at += 1;
         let (mut parts, mut style) = (vec![], None);
         if let Some(b) = ioctl(h, IOCTL_DISK_GET_DRIVE_LAYOUT_EX, &[]) {
@@ -152,7 +152,7 @@ pub(super) fn load() {
                 let v = volumes.iter().position(|v| v.disk == Some((n, p.StartingOffset))).map(|i| volumes.remove(i));
                 parts.push(map::part(p, v.as_ref(), at));
                 let (mount, label, fs, free) = v.as_ref().map(volume_cells).unwrap_or_default();
-                add([&format!("    {} {}", t!("Раздел", "Partition", ar: "القسم", zh: "分区", tw: "磁碟分割", uk: "Розділ", es: "Partición", fr: "Partition", de: "Partition", tr: "Bölüm", pl: "Partycja"), p.PartitionNumber), &mount, &label, &fs, &size_text(p.PartitionLength as u64), &free], v);
+                add([&format!("    {} {}", t!("Раздел", "Partition", ar: "القسم", zh: "分区", tw: "磁碟分割", uk: "Розділ", es: "Partición", fr: "Partition", de: "Partition", tr: "Bölüm", pl: "Partycja", ja: "パーティション", pt: "Partição", ko: "파티션", cs: "Oddíl"), p.PartitionNumber), &mount, &label, &fs, &size_text(p.PartitionLength as u64), &free], v);
                 at += 1;
             }
         }
@@ -166,7 +166,7 @@ pub(super) fn load() {
     // optical drives, RAM disks: volumes on no listed disk
     for v in volumes {
         let (mount, label, fs, free) = volume_cells(&v);
-        add([t!("Другой том", "Other volume", ar: "وحدة تخزين أخرى", zh: "其他卷", tw: "其他磁碟區", uk: "Інший том", es: "Otro volumen", fr: "Autre volume", de: "Anderes Volume", tr: "Diğer birim", pl: "Inny wolumin"), &mount, &label, &fs, "", &free], Some(v));
+        add([t!("Другой том", "Other volume", ar: "وحدة تخزين أخرى", zh: "其他卷", tw: "其他磁碟區", uk: "Інший том", es: "Otro volumen", fr: "Autre volume", de: "Anderes Volume", tr: "Diğer birim", pl: "Inny wolumin", ja: "ほかのボリューム", pt: "Outro volume", cs: "Jiný svazek", ko: "다른 볼륨"), &mount, &label, &fs, "", &free], Some(v));
     }
     ROWS.set(rows);
     HEADS.set(heads);
@@ -176,7 +176,7 @@ pub(super) fn load() {
 pub(super) fn current(h: HWND) -> Option<Volume> {
     let v = selected(list_h()).and_then(|i| ROWS.with_borrow(|r| r.get(i).cloned().flatten()));
     if v.is_none() {
-        info(h, t!("Выберите том", "Select a volume", ar: "تحديد وحدة تخزين", zh: "请选择一个卷", tw: "請選擇磁碟區", uk: "Виберіть том", es: "Seleccione un volumen", fr: "Sélectionnez un volume", de: "Wählen Sie ein Volume aus", tr: "Bir birim seç", pl: "Wybierz wolumin"));
+        info(h, t!("Выберите том", "Select a volume", ar: "تحديد وحدة تخزين", zh: "请选择一个卷", tw: "請選擇磁碟區", uk: "Виберіть том", es: "Seleccione un volumen", fr: "Sélectionnez un volume", de: "Wählen Sie ein Volume aus", tr: "Bir birim seç", pl: "Wybierz wolumin", ja: "ボリュームを選択してください", pt: "Selecione um volume", cs: "Vyberte svazek", ko: "볼륨을 선택하세요"));
     }
     v
 }
@@ -185,20 +185,20 @@ pub(super) fn current(h: HWND) -> Option<Volume> {
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_CREATE => {
-            LIST.set(list(h, 1, &[(t!("Диск / раздел", "Disk / partition", ar: "القرص / القسم", zh: "磁盘 / 分区", tw: "磁碟 / 磁碟分割", uk: "Диск / розділ", es: "Disco / partición", fr: "Disque / partition", de: "Datenträger / Partition", tr: "Disk / bölüm", pl: "Dysk / partycja"), 260), (t!("Буква", "Letter", ar: "الحرف", zh: "驱动器号", tw: "代號", uk: "Літера", es: "Letra", fr: "Lettre", de: "Buchst.", tr: "Harf", pl: "Litera"), 60), (t!("Метка", "Label", ar: "التسمية", zh: "卷标", tw: "標籤", uk: "Мітка", es: "Etiqueta", fr: "Nom", de: "Bezeichnung", tr: "Etiket", pl: "Etykieta"), 150), (t!("Файловая система", "File system", ar: "نظام الملفات", zh: "文件系统", tw: "檔案系統", uk: "Файлова система", es: "Sistema de archivos", fr: "Système de fichiers", de: "Dateisystem", tr: "Dosya sistemi", pl: "System plików"), 110), (t!("Размер", "Size", ar: "الحجم", zh: "大小", tw: "大小", uk: "Розмір", es: "Tamaño", fr: "Taille", de: "Größe", tr: "Boyut", pl: "Rozmiar"), 90), (t!("Свободно", "Free", ar: "حر", zh: "可用空间", tw: "可用空間", uk: "Вільно", es: "Libre", fr: "Libre", de: "Frei", tr: "Boş", pl: "Wolne"), 90)]) as isize);
+            LIST.set(list(h, 1, &[(t!("Диск / раздел", "Disk / partition", ar: "القرص / القسم", zh: "磁盘 / 分区", tw: "磁碟 / 磁碟分割", uk: "Диск / розділ", es: "Disco / partición", fr: "Disque / partition", de: "Datenträger / Partition", tr: "Disk / bölüm", pl: "Dysk / partycja", ja: "ディスク / パーティション", pt: "Disco / partição", cs: "Disk / oddíl", ko: "디스크 / 파티션"), 260), (t!("Буква", "Letter", ar: "الحرف", zh: "驱动器号", tw: "代號", uk: "Літера", es: "Letra", fr: "Lettre", de: "Buchst.", tr: "Harf", pl: "Litera", ja: "文字", pt: "Letra", cs: "Písmeno", ko: "문자"), 60), (t!("Метка", "Label", ar: "التسمية", zh: "卷标", tw: "標籤", uk: "Мітка", es: "Etiqueta", fr: "Nom", de: "Bezeichnung", tr: "Etiket", pl: "Etykieta", ja: "ラベル", pt: "Rótulo", cs: "Jmenovka", ko: "레이블"), 150), (t!("Файловая система", "File system", ar: "نظام الملفات", zh: "文件系统", tw: "檔案系統", uk: "Файлова система", es: "Sistema de archivos", fr: "Système de fichiers", de: "Dateisystem", tr: "Dosya sistemi", pl: "System plików", ja: "ファイル システム", pt: "Sistema de arquivos", cs: "Systém souborů", ko: "파일 시스템"), 110), (t!("Размер", "Size", ar: "الحجم", zh: "大小", tw: "大小", uk: "Розмір", es: "Tamaño", fr: "Taille", de: "Größe", tr: "Boyut", pl: "Rozmiar", ja: "サイズ", pt: "Tamanho", cs: "Velikost", ko: "크기"), 90), (t!("Свободно", "Free", ar: "حر", zh: "可用空间", tw: "可用空間", uk: "Вільно", es: "Libre", fr: "Libre", de: "Frei", tr: "Boş", pl: "Wolne", ja: "空き", pt: "Livre", cs: "Volné", ko: "여유"), 90)]) as isize);
             map::create(h);
-            menu(h, &[(t!("Действие", "Action", ar: "الإجراء", zh: "操作", tw: "動作", uk: "Дія", es: "Acción", fr: "Action", de: "Aktion", tr: "Eylem", pl: "Akcja"), &[
-                (1, t!("Открыть", "Open", ar: "فتح", zh: "打开", tw: "開啟", uk: "Відкрити", es: "Abrir", fr: "Ouvrir", de: "Öffnen", tr: "Aç", pl: "Otwórz")),
-                (2, t!("Изменить метку…", "Change label…", ar: "تغيير التسمية…", zh: "更改卷标…", tw: "變更標籤…", uk: "Змінити мітку…", es: "Cambiar etiqueta…", fr: "Modifier le nom…", de: "Bezeichnung ändern…", tr: "Etiketi değiştir…", pl: "Zmień etykietę…")),
-                (3, t!("Изменить букву…", "Change letter…", ar: "تغيير الحرف…", zh: "更改驱动器号…", tw: "變更磁碟機代號…", uk: "Змінити літеру…", es: "Cambiar letra…", fr: "Modifier la lettre…", de: "Buchstaben ändern…", tr: "Harfi değiştir…", pl: "Zmień literę…")),
+            menu(h, &[(t!("Действие", "Action", ar: "الإجراء", zh: "操作", tw: "動作", uk: "Дія", es: "Acción", fr: "Action", de: "Aktion", tr: "Eylem", pl: "Akcja", ja: "操作", pt: "Ação", cs: "Akce", ko: "작업"), &[
+                (1, t!("Открыть", "Open", ar: "فتح", zh: "打开", tw: "開啟", uk: "Відкрити", es: "Abrir", fr: "Ouvrir", de: "Öffnen", tr: "Aç", pl: "Otwórz", ja: "開く", pt: "Abrir", cs: "Otevřít", ko: "열기")),
+                (2, t!("Изменить метку…", "Change label…", ar: "تغيير التسمية…", zh: "更改卷标…", tw: "變更標籤…", uk: "Змінити мітку…", es: "Cambiar etiqueta…", fr: "Modifier le nom…", de: "Bezeichnung ändern…", tr: "Etiketi değiştir…", pl: "Zmień etykietę…", ja: "ラベルの変更…", pt: "Alterar rótulo…", cs: "Změnit jmenovku…", ko: "레이블 변경…")),
+                (3, t!("Изменить букву…", "Change letter…", ar: "تغيير الحرف…", zh: "更改驱动器号…", tw: "變更磁碟機代號…", uk: "Змінити літеру…", es: "Cambiar letra…", fr: "Modifier la lettre…", de: "Buchstaben ändern…", tr: "Harfi değiştir…", pl: "Zmień literę…", ja: "ドライブ文字の変更…", pt: "Alterar letra…", cs: "Změnit písmeno…", ko: "문자 변경…")),
                 (0, ""),
-                (6, t!("Форматировать…", "Format…", ar: "تهيئة…", zh: "格式化…", tw: "格式化…", uk: "Форматувати…", es: "Formatear…", fr: "Formater…", de: "Formatieren…", tr: "Biçimlendir…", pl: "Formatuj…")),
-                (7, t!("Изменить размер…", "Resize…", ar: "تغيير الحجم…", zh: "调整大小…", tw: "調整大小…", uk: "Змінити розмір…", es: "Cambiar tamaño…", fr: "Redimensionner…", de: "Größe ändern…", tr: "Yeniden boyutlandır…", pl: "Zmień rozmiar…")),
-                (8, t!("Создать том на диске…", "New volume on disk…", ar: "وحدة تخزين جديدة على القرص…", zh: "在磁盘上新建卷…", tw: "在磁碟上建立新磁碟區…", uk: "Створити том на диску…", es: "Nuevo volumen en el disco…", fr: "Nouveau volume sur le disque…", de: "Neues Volume auf dem Datenträger…", tr: "Diskte yeni birim…", pl: "Nowy wolumin na dysku…")),
-                (9, t!("Удалить раздел…", "Delete partition…", ar: "حذف القسم…", zh: "删除分区…", tw: "刪除磁碟分割…", uk: "Видалити розділ…", es: "Eliminar partición…", fr: "Supprimer la partition…", de: "Partition löschen…", tr: "Bölümü sil…", pl: "Usuń partycję…")),
+                (6, t!("Форматировать…", "Format…", ar: "تهيئة…", zh: "格式化…", tw: "格式化…", uk: "Форматувати…", es: "Formatear…", fr: "Formater…", de: "Formatieren…", tr: "Biçimlendir…", pl: "Formatuj…", ja: "フォーマット…", pt: "Formatar…", cs: "Formátovat…", ko: "포맷…")),
+                (7, t!("Изменить размер…", "Resize…", ar: "تغيير الحجم…", zh: "调整大小…", tw: "調整大小…", uk: "Змінити розмір…", es: "Cambiar tamaño…", fr: "Redimensionner…", de: "Größe ändern…", tr: "Yeniden boyutlandır…", pl: "Zmień rozmiar…", ja: "サイズ変更…", pt: "Redimensionar…", cs: "Změnit velikost…", ko: "크기 조정…")),
+                (8, t!("Создать том на диске…", "New volume on disk…", ar: "وحدة تخزين جديدة على القرص…", zh: "在磁盘上新建卷…", tw: "在磁碟上建立新磁碟區…", uk: "Створити том на диску…", es: "Nuevo volumen en el disco…", fr: "Nouveau volume sur le disque…", de: "Neues Volume auf dem Datenträger…", tr: "Diskte yeni birim…", pl: "Nowy wolumin na dysku…", ja: "ディスクに新しいボリュームを作成…", pt: "Novo volume no disco…", cs: "Nový svazek na disku…", ko: "디스크에 새 볼륨…")),
+                (9, t!("Удалить раздел…", "Delete partition…", ar: "حذف القسم…", zh: "删除分区…", tw: "刪除磁碟分割…", uk: "Видалити розділ…", es: "Eliminar partición…", fr: "Supprimer la partition…", de: "Partition löschen…", tr: "Bölümü sil…", pl: "Usuń partycję…", ja: "パーティションの削除…", pt: "Excluir partição…", cs: "Odstranit oddíl…", ko: "파티션 삭제…")),
                 (0, ""),
-                (4, t!("Обновить\tF5", "Refresh\tF5", ar: "تحديث\tF5", zh: "刷新\tF5", tw: "重新整理\tF5", uk: "Оновити\tF5", es: "Actualizar\tF5", fr: "Actualiser\tF5", de: "Aktualisieren\tF5", tr: "Yenile\tF5", pl: "Odśwież\tF5")),
-                (5, t!("Перезапустить от администратора", "Restart as administrator", ar: "إعادة التشغيل كمسؤول", zh: "以管理员身份重新启动", tw: "以系統管理員身分重新啟動", uk: "Перезапустити від адміністратора", es: "Reiniciar como administrador", fr: "Redémarrer en tant qu’administrateur", de: "Als Administrator neu starten", tr: "Yönetici olarak yeniden başlat", pl: "Uruchom ponownie jako administrator")),
+                (4, t!("Обновить\tF5", "Refresh\tF5", ar: "تحديث\tF5", zh: "刷新\tF5", tw: "重新整理\tF5", uk: "Оновити\tF5", es: "Actualizar\tF5", fr: "Actualiser\tF5", de: "Aktualisieren\tF5", tr: "Yenile\tF5", pl: "Odśwież\tF5", ja: "最新の情報に更新\tF5", pt: "Atualizar\tF5", cs: "Aktualizovat\tF5", ko: "새로 고침\tF5")),
+                (5, t!("Перезапустить от администратора", "Restart as administrator", ar: "إعادة التشغيل كمسؤول", zh: "以管理员身份重新启动", tw: "以系統管理員身分重新啟動", uk: "Перезапустити від адміністратора", es: "Reiniciar como administrador", fr: "Redémarrer en tant qu’administrateur", de: "Als Administrator neu starten", tr: "Yönetici olarak yeniden başlat", pl: "Uruchom ponownie jako administrator", ja: "管理者として再起動", pt: "Reiniciar como administrador", cs: "Restartovat jako správce", ko: "관리자 권한으로 다시 시작")),
             ])]);
             load();
         }
@@ -235,7 +235,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 }
 
 pub fn run() {
-    let h = window("wintools-disks", t!("Управление дисками", "Disk Management", ar: "إدارة الأقراص", zh: "磁盘管理", tw: "磁碟管理", uk: "Керування дисками", es: "Administración de discos", fr: "Gestion des disques", de: "Datenträgerverwaltung", tr: "Disk Yönetimi", pl: "Zarządzanie dyskami"), 840, 640, proc, MAIN, 0);
+    let h = window("wintools-disks", t!("Управление дисками", "Disk Management", ar: "إدارة الأقراص", zh: "磁盘管理", tw: "磁碟管理", uk: "Керування дисками", es: "Administración de discos", fr: "Gestion des disques", de: "Datenträgerverwaltung", tr: "Disk Yönetimi", pl: "Zarządzanie dyskami", ja: "ディスクの管理", pt: "Gerenciamento de Disco", cs: "Správa disků", ko: "디스크 관리"), 840, 640, proc, MAIN, 0);
     keep_focus(h);
     crate::gui::run(h, &[(false, VK_F5, 4)]);
 }

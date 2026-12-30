@@ -138,6 +138,11 @@ mod tests {
         assert_eq!(super::bar_strips(Side::Top, Style::Tiling, false, top, 1080), (34, 0));
         assert_eq!(super::bar_strips(Side::Bottom, Style::Tiling, false, bottom, 1080), (0, 34));
         assert_eq!(super::bar_strips(Side::Top, Style::Normal, true, top, 1080), (0, 0));
+        // the macOS style's menu bar keeps its strip free on the primary monitor, and only there
+        let menubar = |l: i32, t: i32| RECT { left: l, top: t, right: l + 1920, bottom: t + 28 };
+        assert_eq!(super::menubar_strip(menubar(0, 0), (1920, 1080)), 28);
+        assert_eq!((super::menubar_strip(menubar(1920, 0), (1920, 1080)), super::menubar_strip(menubar(0, -1080), (1920, 1080))), (0, 0));
+        assert_eq!(super::menubar_strip(RECT { left: 0, top: 0, right: 0, bottom: 0 }, (1920, 1080)), 0);
 
         // Side bar strips (visible, mid-slide, fullscreen-slid-off, autohide, and secondary monitors).
         let left = super::RECT { left: 0, top: 0, right: 90, bottom: 2160 };

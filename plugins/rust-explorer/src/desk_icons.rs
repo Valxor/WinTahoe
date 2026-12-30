@@ -91,6 +91,7 @@ unsafe fn shil_px(shil: i32) -> i32 {
 
 unsafe fn build_scaled(idx: i32, px: i32) -> Option<(Box<[u32]>, *mut GpBitmap)> {
     let px = px.max(1);
+    if crate::ui::folder_icon::is(idx) { return scale_to_px(px, px, crate::ui::folder_icon::pixels(px), px); }
     let want = choose_shil(px);
     let mut hi = shil_icon(want, idx);
     if hi.is_null() {

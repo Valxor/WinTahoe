@@ -107,8 +107,9 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     let dc = FRAME.with(|f| f.get(wdc, cr.right, cr.bottom));
     if dc.is_null() { EndPaint(hwnd, &ps); return; }
     BUSY.set(false);
-    fill_rect_solid(dc, &cr, pal().bg);
-    winrust_common::style::backdrop(dc, cr, sc(100) as f32 / 100.0);
+    let (finder, ground, cap, round) = (finder::on(), finder::ground(), finder::capsule_color(), finder::button_round());
+    fill_rect_solid(dc, &cr, ground);
+    if !finder { winrust_common::style::backdrop(dc, cr, sc(100) as f32 / 100.0); }
     SetBkMode(dc, TRANSPARENT as i32);
     let l = layout(cr.right, labels.len());
     let hot = HOT.get();
@@ -122,11 +123,11 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         let on = i == active;
         let (th, ta) = (hv(TAB + i as i32, hot == TAB + i as i32 || hot == CLOSE + i as i32), hv(TAB_ACTIVE + i as i32, on));
         let p = press_t(TAB + i as i32);
-        let base = mix(mix(mix(pal().bg, pal().hover, th), pal().active, ta), pal().accent, 0.35 * p);
+        let base = mix(mix(mix(ground, pal().hover, th), pal().active, ta), pal().accent, 0.35 * p);
         let (picked, pulled) = drag.map_or((false, false), |d| (d.from == i, d.from == i && d.outside && (l.tabs.len() > 1 || !d.target.is_null())));
         // the dragged tab is dimmed in its old place (or lit while it is being pulled out into a new window)
-        fill(dc, *t, if pulled { mix(base, pal().accent, 0.45) } else if picked { mix(base, pal().bg, 0.55) } else { base }, sc(8));
-        if ta > 0.01 {
+        fill(dc, *t, if pulled { mix(base, pal().accent, 0.45) } else if picked { mix(base, ground, 0.55) } else { base }, sc(if finder { 28 } else { 8 }));
+        if ta > 0.01 && !finder {
             let half = sc(12).min((t.right - t.left) / 2);
             let cx = (t.left + t.right) / 2;
             fill(dc, rc(cx - half, t.bottom - sc(3), cx + half, t.bottom), mix(pal().active, pal().accent, ta), sc(3));
@@ -137,7 +138,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         if text_r.right > text_r.left { text(dc, &labels[i], text_r, mix(pal().dim, pal().text, ta.max(th)), DT_LEFT); }
         if l.close[i].right > 0 && (on || th > 0.05) {
             let c = l.close[i];
-            glow(dc, CLOSE + i as i32, c, mix(pal().bg, pal().active, ta), pal().hover, sc(6), hot == CLOSE + i as i32);
+            glow(dc, CLOSE + i as i32, c, mix(ground, pal().active, ta), pal().hover, sc(6), hot == CLOSE + i as i32);
             SelectObject(dc, f_small);
             text(dc, "\u{E711}", c, mix(pal().dim, pal().text, if hot == CLOSE + i as i32 { 1.0 } else { 0.4 }), DT_CENTER);
         }
@@ -147,7 +148,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     let local = drag.filter(|d| !d.outside && l.tabs.len() > 1);
     if let Some(slot) = local.map(|d| d.slot).or(REMOTE_HOVER.get()) {
         let gx = tab_gap_x(&l.tabs, slot, sc(12), sc(2));
-        fill(dc, rc(gx - sc(5), sc(12), gx + sc(5), sc(32)), mix(pal().bg, pal().accent, 0.28), sc(5));
+        fill(dc, rc(gx - sc(5), sc(12), gx + sc(5), sc(32)), mix(ground, pal().accent, 0.28), sc(5));
     }
     if let Some(d) = local {
         if let (Some(from_t), Some(from_label)) = (l.tabs.get(d.from), labels.get(d.from)) {
@@ -163,33 +164,38 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     SelectObject(dc, f_small);
     for (k, r, g, enabled) in [(TABS_PREV, l.tabs_prev, "\u{E76B}", l.can_prev()), (TABS_NEXT, l.tabs_next, "\u{E76C}", l.can_next())] {
         if r.right <= r.left { continue; }
-        if enabled { glow(dc, k, r, pal().bg, pal().hover, sc(6), hot == k); }
+        if enabled { glow(dc, k, r, ground, pal().hover, sc(6), hot == k); }
         text(dc, g, r, if enabled { mix(pal().dim, pal().text, if hot == k { 1.0 } else { 0.4 }) } else { off() }, DT_CENTER);
     }
     if l.plus.right > l.plus.left {
-        glow(dc, PLUS, l.plus, pal().bg, pal().hover, sc(6), hot == PLUS);
+        glow(dc, PLUS, l.plus, ground, pal().hover, sc(6), hot == PLUS);
         text(dc, "\u{E710}", l.plus, pal().dim, DT_CENTER);
     }
 
+    finder::paint_on_chrome(hwnd, dc);
+
     // toolbar buttons
+    if finder {
+        for group in [&[l.back, l.fwd, l.up, l.reload][..], &[l.new], &l.cmds, &[l.search, l.view, l.side, l.more]] { finder::capsule(dc, group); }
+    }
     SelectObject(dc, f_glyph);
     for (k, r, g, enabled) in [(BACK, l.back, "\u{E72B}", can_back), (FWD, l.fwd, "\u{E72A}", can_fwd), (UP, l.up, "\u{E74A}", true), (RELOAD, l.reload, "\u{E72C}", true), (SEARCH, l.search, "\u{E721}", true), (VIEW, l.view, if thumbs { "\u{E80A}" } else { "\u{E8FD}" }, true), (MORE, l.more, "\u{E712}", true)] {
         if r.right <= r.left { continue; }
-        if enabled { glow(dc, k, r, pal().bg, pal().hover, sc(8), hot == k); }
+        if enabled { glow(dc, k, r, cap, pal().hover, round, hot == k); }
         text(dc, g, r, if enabled { pal().text } else { off() }, DT_CENTER);
     }
     // the details pane toggle: lit while the pane is shown
     if l.side.right > l.side.left {
         let side_on = crate::details::enabled();
-        let side_base = if side_on { mix(pal().bg, pal().accent, 0.16) } else { pal().bg };
-        if side_on { fill(dc, l.side, side_base, sc(8)); }
-        glow(dc, SIDE, l.side, side_base, pal().hover, sc(8), hot == SIDE);
+        let side_base = if side_on { mix(cap, pal().accent, 0.16) } else { cap };
+        if side_on { fill(dc, l.side, side_base, round); }
+        glow(dc, SIDE, l.side, side_base, pal().hover, round, hot == SIDE);
         text(dc, "\u{E946}", l.side, if side_on { pal().accent } else { pal().text }, DT_CENTER);
     }
 
     // New button with its drop-down chevron
     if l.new.right > l.new.left {
-        glow(dc, NEW, l.new, pal().bg, pal().hover, sc(8), hot == NEW);
+        glow(dc, NEW, l.new, cap, pal().hover, round, hot == NEW);
         SelectObject(dc, f_glyph);
         text(dc, "\u{E710}", rc(l.new.left + sc(10), l.new.top, l.new.left + sc(26), l.new.bottom), pal().text, DT_CENTER);
         if l.new.right - l.new.left > sc(36) {
@@ -202,7 +208,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     }
 
     for (i, r) in l.cmds.iter().enumerate() {
-        glow(dc, CMD + i as i32, *r, pal().bg, pal().hover, sc(8), hot == CMD + i as i32);
+        glow(dc, CMD + i as i32, *r, cap, pal().hover, round, hot == CMD + i as i32);
         text(dc, CMD_GLYPHS[i], *r, pal().text, DT_CENTER);
     }
 
@@ -235,7 +241,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         let (t, b) = (l.pill.top + sc(5), l.pill.bottom - sc(5));
         if let Some(q) = &searching {
             SelectObject(dc, f_txt);
-            text(dc, &if recent() { recent_label().to_string() } else { tf!("Результаты для «{q}»", "Results for \u{201C}{q}\u{201D}", ar: "نتائج “{q}”", ja: "「{q}」の検索結果", pt: "Resultados para \u{201C}{q}\u{201D}", zh: "“{q}”的搜索结果", es: "Resultados de «{q}»", de: "Ergebnisse für „{q}“", fr: "Résultats pour « {q} »", tr: "\u{201C}{q}\u{201D} için sonuçlar", tw: "「{q}」的搜尋結果", uk: "Результати для «{q}»", pl: "Wyniki dla „{q}”") }, rc(x0 + sc(6), l.pill.top, x1.max(x0 + sc(6)), l.pill.bottom), pal().accent, DT_LEFT);
+            text(dc, &if recent() { recent_label().to_string() } else { tf!("Результаты для «{q}»", "Results for \u{201C}{q}\u{201D}", ar: "نتائج “{q}”", ja: "「{q}」の検索結果", pt: "Resultados para \u{201C}{q}\u{201D}", zh: "“{q}”的搜索结果", es: "Resultados de «{q}»", de: "Ergebnisse für „{q}“", fr: "Résultats pour « {q} »", tr: "\u{201C}{q}\u{201D} için sonuçlar", tw: "「{q}」的搜尋結果", uk: "Результати для «{q}»", pl: "Wyniki dla „{q}”", cs: "Výsledky pro \u{201C}{q}\u{201D}", ko: "\u{201C}{q}\u{201D} 검색 결과") }, rc(x0 + sc(6), l.pill.top, x1.max(x0 + sc(6)), l.pill.bottom), pal().accent, DT_LEFT);
         } else {
             let parts = crumbs_of(&dir);
             let width = |s: &str| { let mut r = rc(0, 0, 0, 0); DrawTextW(dc, w(s).as_ptr(), -1, &mut r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX); r.right + sc(16) };
@@ -267,7 +273,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     }
     CRUMBS.set(crumbs);
 
-    fill(dc, rc(0, cr.bottom - 1, cr.right, cr.bottom), pal().line, 0); // hairline under the chrome
+    if !finder { fill(dc, rc(0, cr.bottom - 1, cr.right, cr.bottom), pal().line, 0); } // hairline under the chrome
     FRAME.with(|f| f.show(wdc, &cr));
     SelectObject(dc, of);
     if BUSY.get() { winrust_common::frames::next(hwnd, 4); } else { KillTimer(hwnd, 4); }

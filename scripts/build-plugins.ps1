@@ -1,4 +1,4 @@
-# Builds every plugin and copies the exes listed in payload.txt into payload\. No admin needed.
+# Builds the plugins listed in payload.txt and copies their exes into payload\. No admin needed.
 #   powershell -ExecutionPolicy Bypass -File scripts\build-plugins.ps1
 # cargo only rebuilds what changed, so this is also the fast path after editing one plugin.
 $ErrorActionPreference = 'Stop'
@@ -19,7 +19,9 @@ function Build([string]$dir, [string[]]$a) {
         if ($LASTEXITCODE) { throw "cargo build failed in $dir" }
     } finally { Pop-Location }
 }
-$built = @(Build $root '--workspace', '--exclude', 'plugin-launcher' # plugins before the launcher
+# plugins before the launcher; each exe of this workspace has the name of its package
+$packages = Get-Content "$root\payload.txt" | ForEach-Object { if ($_ -match '=\s*target/release/(.+)\.exe\s*$') { '-p', $Matches[1] } }
+$built = @(Build $root $packages
     Build "$root\plugins\rust-search" @()) # separate workspace (panic = unwind)
 # Validate every expected executable against this build before changing the payload.
 $payload = foreach ($l in Get-Content "$root\payload.txt") {

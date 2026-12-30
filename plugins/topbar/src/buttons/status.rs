@@ -159,6 +159,7 @@ pub(crate) fn refresh_status() {
             }
         }
         lowbat::check(tray_vis || (up && shell_exp));
+        own_update::tick();
         // Back off during startup, then retry once a minute only if the tray is empty.
         if announce_due(n, TAPPS.with_borrow(|t| t.len())) {
             announce();

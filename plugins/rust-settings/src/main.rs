@@ -52,6 +52,7 @@ mod power_mode;
 mod sys;
 mod wall;
 mod wifi;
+mod winder;
 mod whats_new;
 mod wu;
 mod labels;
@@ -138,9 +139,6 @@ fn main() {
         };
         std::process::exit(if r.is_ok() { 0 } else { 1 });
     }
-    if args.get(1).map(String::as_str) == Some("--retry-plugin-refresh") {
-        std::process::exit(rows::run_retry_plugin_refresh_cli()); // elevated offline helper for legacy-safe retry
-    }
     if args.get(1).map(String::as_str) == Some("--fetch") {
         return winrust_common::terminal::fetch(); // the greeting of the WinRust profile of Windows Terminal
     }
@@ -157,11 +155,9 @@ fn main() {
     let start = start_page(arg1);
     let app_query = start_app_query(start, args.get(2).map(String::as_str));
     let class = wide("WinRustSettings");
-    let apply_ver = arg1.and_then(winrust_common::install::parse_apply_uri);
-    let dev_action = arg1.and_then(winrust_common::install::parse_dev_uri);
-    let mini_start = mini::load() && start.is_none() && apply_ver.is_none() && dev_action.is_none();
-    // Share one window per desktop. Update URIs must always run their own action.
-    let _home_instance = if apply_ver.is_none() && dev_action.is_none() {
+    let mini_start = mini::load() && start.is_none();
+    // Share one window per desktop.
+    let _home_instance = {
         use std::os::windows::io::{FromRawHandle, OwnedHandle};
         let name = wide(&format!(r"Local\WinRust.Settings.Home.{}", unsafe { GetDesktopWindow() } as usize));
         unsafe {
@@ -173,7 +169,7 @@ fn main() {
             if starting && old.is_null() { return; } // two quick clicks before the first window exists
             guard
         }
-    } else { None };
+    };
     audio::init();
     unsafe {
         let (mut token, mut input): (usize, windows_sys::Win32::Graphics::GdiPlus::GdiplusStartupInput) = (0, std::mem::zeroed());
@@ -192,7 +188,7 @@ fn main() {
         let wc = WNDCLASSW { style: 0, lpfnWndProc: Some(proc), cbClsExtra: 0, cbWndExtra: 0, hInstance: inst, hIcon: LoadIconW(inst, 1 as _), hCursor: LoadCursorW(null_mut(), IDC_ARROW), hbrBackground: null_mut(), lpszMenuName: null(), lpszClassName: class.as_ptr() };
         RegisterClassW(&wc);
         let p = winrust_common::place::centered(1010 * dpi / 96, 740 * dpi / 96);
-        let hwnd = CreateWindowExW(0, class.as_ptr(), wide(t!("Параметры", "Settings", ar: "الإعدادات", ja: "設定", pt: "Configurações", zh: "设置", es: "Configuración", de: "Einstellungen", fr: "Paramètres", tr: "Ayarlar", tw: "設定", uk: "Параметри", pl: "Ustawienia")).as_ptr(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, p.x, p.y, p.w, p.h, null_mut(), null_mut(), inst, null());
+        let hwnd = CreateWindowExW(0, class.as_ptr(), wide(t!("Параметры", "Settings", ar: "الإعدادات", ja: "設定", pt: "Configurações", zh: "设置", es: "Configuración", de: "Einstellungen", fr: "Paramètres", tr: "Ayarlar", tw: "設定", uk: "Параметри", pl: "Ustawienia", cs: "Nastavení", ko: "설정")).as_ptr(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, p.x, p.y, p.w, p.h, null_mut(), null_mut(), inst, null());
         frame(hwnd);
         winrust_common::icons::apply(hwnd, 1);
         MAIN.store(hwnd as isize, std::sync::atomic::Ordering::Relaxed);
@@ -215,18 +211,9 @@ fn main() {
         UpdateWindow(hwnd);
         // Win+I is handled by the bar's keyboard hook, so showing alone may not grant focus (#3417).
         winrust_common::fg::force(hwnd);
-        if let Some(ver) = apply_ver {
-            if winrust_common::install::filter_stable_release(
-                Some(ver.clone()), winrust_common::install::installed_version().as_deref(),
-                winrust_common::install::dev_wait_baseline().as_deref(), winrust_common::install::update_channel(),
-            ).is_some() {
-                run_winrust_apply(ver);
-            }
-        }
         if !mini::active() { overview::refresh(); bt::refresh(ping); }
         if let Some(page) = start {
             goto(hwnd, page); // reads the page fresh and starts what it needs (a Wi-Fi scan, the Bluetooth lists)
-            if dev_action.is_some() { rows::handle_dev_notice(); }
             if let Some(q) = app_query.as_deref() {
                 apply_app_query(hwnd, q);
             }
@@ -363,9 +350,11 @@ mod tests {
         assert_eq!((page_for("ms-settings:about"), page_for("more"), page_for("ms-settings:display"), page_for("")), (ABOUT_PAGE, 0, 0, 0));
         assert_eq!(page_for_with("ms-settings:taskbar", true), TOPBAR_PAGE);
         assert_eq!(page_for_with("topbar", true), TOPBAR_PAGE);
+        assert_eq!(page_for("winder"), WINDER_PAGE);
         assert_eq!(page_for_with("ms-settings:taskbar", false), 0);
         assert_eq!(page_for_with("ms-settings:personalization-colors", true), PERSONAL_PAGE);
         assert_eq!(page_for_with("ms-settings:personalization-background", true), WALL_PAGE);
+        // the page of its own updates, not the one of Windows Update
         assert_eq!(page_for("ms-settings:winrust"), WINRUST_UPDATE_PAGE);
         assert_eq!(page_for("winrust-update://apply/v0.8.8"), WINRUST_UPDATE_PAGE);
         assert_eq!(page_for("ms-settings:windowsupdate"), WU_PAGE);

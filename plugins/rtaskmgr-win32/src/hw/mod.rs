@@ -4,7 +4,6 @@ mod cpu;
 mod disk;
 pub mod drivepool;
 mod gpu;
-mod mem;
 
 pub use cpu::{CoreKind, cpu_core_kinds};
 #[cfg(test)]
@@ -13,8 +12,8 @@ pub use disk::{DiskInfo, disk_info_for, disk_info_for_formatted, has_page_file, 
 pub use drivepool::{PoolTopology, StorageTopology, discover_topology};
 pub use gpu::{GpuReg, Nvml, gpu_registry};
 #[cfg(test)]
-pub use mem::{Dimm, parse_smbios};
-pub use mem::{MemHw, memory_hw};
+pub use winrust_common::smbios::{Dimm, parse_smbios};
+pub use winrust_common::smbios::{MemHw, memory_hw};
 
 pub(super) fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()

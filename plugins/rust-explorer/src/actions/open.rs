@@ -158,10 +158,24 @@ unsafe fn exec_verb(hw: HWND, verb: Option<&[u16]>, file: &[u16], params_ptr: *c
     }
 }
 
+/// Opens `path` on the caller's thread: with the app the person said "Always" for, with ours
+/// where it takes the place of the one of Windows, by asking when nobody opens such files (in the
+/// WinTahoe look), else as Windows does.
+pub(crate) unsafe fn shell_execute_path(hw: HWND, path: &Path, params: Option<&str>, run_as_admin: bool) {
+    use crate::appchooser::{always, ask};
+    unsafe {
+        if params.is_none_or(str::is_empty) && !is_lnk(path) && !run_as_admin {
+            if always::open(hw, path) || always::open_with_ours(hw, path) { return; }
+            if crate::ui::own_head() && always::unknown(path) { return ask(hw, path); }
+        }
+        shell_execute_windows(hw, path, params, run_as_admin);
+    }
+}
+
 /// Executes `path` via the Windows Shell on the caller's thread.
 /// Uses `ShellExecuteExW` with `SEE_MASK_NOASYNC` so launches on short-lived worker threads finish
 /// before the thread exits. `.lnk` shortcuts with `SLDF_RUNAS_USER` go through `run_admin`.
-pub(crate) unsafe fn shell_execute_path(hw: HWND, path: &Path, params: Option<&str>, run_as_admin: bool) {
+pub(crate) unsafe fn shell_execute_windows(hw: HWND, path: &Path, params: Option<&str>, run_as_admin: bool) {
     // like Explorer: the program starts in the file's folder (games look for files next to it)
     let file = w(&path.to_string_lossy());
     let dir = crate::desk_sys::launch_dir(path);

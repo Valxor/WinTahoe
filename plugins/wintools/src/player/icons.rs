@@ -1,4 +1,4 @@
-use super::gdip as g;
+use crate::gdip as g;
 use super::state::*;
 use crate::gui::*;
 use super::paint::label;
@@ -95,14 +95,15 @@ pub(super) fn paint_bar(dc: HDC, g: &Geom) {
     let c = pal();
     let sq = style::style().square();
     let (hot, open) = UI.with_borrow(|u| (u.hot, u.open));
+    let rad = if sq { 0 } else if crate::frame::on() { px(32) } else { px(8) };
     TITLES.with_borrow(|titles| {
         for (i, title) in titles.iter().enumerate() {
             let rc = g.menu[i];
             let is_open = open == Some(i);
             if is_open {
-                g::round_fill(dc, rc, c.active, if sq { 0 } else { px(8) });
+                g::round_fill(dc, rc, c.active, rad);
             } else if hot == Part::Menu(i) {
-                g::round_fill(dc, rc, c.hover, if sq { 0 } else { px(8) });
+                g::round_fill(dc, rc, c.hover, rad);
             }
             label(dc, title, rc, c.text, 9, 400, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         }

@@ -277,7 +277,7 @@ pub(super) unsafe fn refresh(hwnd: HWND) {
 pub(crate) unsafe fn tick() {
     if own::changed() {
         sync();
-        liquid::sync_gpu();
+        liquid::sync_worker();
         bars().into_iter().for_each(|(w, _)| refresh(w));
     }
     let fg = GetForegroundWindow();

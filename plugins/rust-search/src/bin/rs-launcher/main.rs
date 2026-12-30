@@ -43,7 +43,7 @@ mod recent;
 mod editor;
 use editor::{chip, history_h};
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
     fs,
     mem::{size_of, zeroed},
@@ -87,6 +87,7 @@ mod mods;
 mod purge;
 mod render;
 mod render_purge;
+mod spot;
 mod state;
 mod wndproc;
 use format::*;
@@ -149,7 +150,7 @@ fn main() {
         });
         let main = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, cls.as_ptr(), wide(launcher_title()).as_ptr(), WS_POPUP, 0, 0, 10, 10, null_mut(), null_mut(), hi, null());
         if main.is_null() {
-            let msg = wide(&winrust_common::tf!("cannot create window (error {})", "cannot create window (error {})", ar: "تعذر إنشاء النافذة (الخطأ {})", zh: "无法创建搜索窗口（错误代码 {}）", es: "no se puede crear la ventana (error {})", tw: "無法建立視窗（錯誤 {}）", uk: "не вдалося створити вікно (помилка {})", fr: "impossible de créer la fenêtre (erreur {})", de: "Fenster kann nicht erstellt werden (Fehler {})", tr: "pencere oluşturulamadı (hata {})", pl: "nie można utworzyć okna (błąd {})", GetLastError()));
+            let msg = wide(&winrust_common::tf!("cannot create window (error {})", "cannot create window (error {})", ar: "تعذر إنشاء النافذة (الخطأ {})", zh: "无法创建搜索窗口（错误代码 {}）", es: "no se puede crear la ventana (error {})", tw: "無法建立視窗（錯誤 {}）", uk: "не вдалося створити вікно (помилка {})", fr: "impossible de créer la fenêtre (erreur {})", de: "Fenster kann nicht erstellt werden (Fehler {})", tr: "pencere oluşturulamadı (hata {})", pl: "nie można utworzyć okna (błąd {})", ja: "ウィンドウを作成できません (エラー {})", pt: "não foi possível criar a janela (erro {})", cs: "nelze vytvořit okno (chyba {})", ko: "창을 만들 수 없습니다(오류 {})", GetLastError()));
             MessageBoxW(null_mut(), msg.as_ptr(), wide(launcher_title()).as_ptr(), MB_ICONERROR);
             return;
         }
@@ -162,7 +163,7 @@ fn main() {
 
         if sync_hotkeys(main, true) == Some(false) {
             let key = winrust_common::shortcuts::get(winrust_common::shortcuts::Action::SearchOpen).display();
-            let text = winrust_common::tf!("{} занят (запускатель уже работает?)", "{} is taken (is the launcher already running?)", ar: "{} مستخدم (هل المشغّل يعمل بالفعل؟)", ja: "{} は使用中です（ランチャーが既に実行中では？）", pt: "{} está em uso (o iniciador já está em execução?)", zh: "{} 已被占用（启动器是否已在运行？）", es: "{} está ocupado (¿el iniciador ya está en ejecución?)", tw: "{} 已被佔用（啟動器是否已在執行中？）", uk: "{} зайнято (запускач уже працює?)", fr: "{} est déjà pris (le lanceur est-il déjà ouvert ?)", de: "{} ist belegt (läuft der Starter bereits?)", tr: "{} kullanımda (başlatıcı zaten çalışıyor mu?)", pl: "{} jest zajęty (czy launcher już działa?)", key);
+            let text = winrust_common::tf!("{} занят (запускатель уже работает?)", "{} is taken (is the launcher already running?)", ar: "{} مستخدم (هل المشغّل يعمل بالفعل؟)", ja: "{} は使用中です（ランチャーが既に実行中では？）", pt: "{} está em uso (o iniciador já está em execução?)", zh: "{} 已被占用（启动器是否已在运行？）", es: "{} está ocupado (¿el iniciador ya está en ejecución?)", tw: "{} 已被佔用（啟動器是否已在執行中？）", uk: "{} зайнято (запускач уже працює?)", fr: "{} est déjà pris (le lanceur est-il déjà ouvert ?)", de: "{} ist belegt (läuft der Starter bereits?)", tr: "{} kullanımda (başlatıcı zaten çalışıyor mu?)", pl: "{} jest zajęty (czy launcher już działa?)", cs: "{} je obsazeno (neběží už spouštěč?)", ko: "{}은(는) 사용 중입니다(실행기가 이미 실행 중인가요?)", key);
             MessageBoxW(null_mut(), wide(&text).as_ptr(), wide(launcher_title()).as_ptr(), MB_ICONERROR);
             return;
         }

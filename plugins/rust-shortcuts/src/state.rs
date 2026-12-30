@@ -208,8 +208,14 @@ pub(crate) fn check_assignment(act: Action, s: Shortcut, table: &Table, only_ins
 
 // ---------- layout rects (logical px) ----------
 
+/// Room for the three window buttons over the sidebar in WinTahoe, where Windows draws no caption.
+fn lights() -> i32 {
+    if winrust_window::on() { 34 } else { 0 }
+}
+
 pub(crate) fn search_rect() -> [i32; 4] {
-    [14, 16, SIDE_W - 14, 48]
+    let y = 16 + lights();
+    [14, y, SIDE_W - 14, y + 32]
 }
 
 pub(crate) fn show_all_rect(ch_log: i32) -> [i32; 4] {
@@ -222,7 +228,7 @@ pub(crate) fn next_page(now: usize, n: usize, back: bool) -> usize {
 }
 
 pub(crate) fn nav_rect(idx: usize) -> [i32; 4] {
-    let y = 62 + idx as i32 * 40;
+    let y = 62 + lights() + idx as i32 * 40;
     [10, y, SIDE_W - 10, y + 34]
 }
 
@@ -330,7 +336,8 @@ mod tests {
         assert_eq!(scroll_bounds(&items, 640).1, 0);
         assert_eq!(scroll_bounds(&items, HEAD_H + FOOT_H + 16 + ROW_H), (ROW_H, 2 * ROW_H));
         assert!(matches!(hit_test(&a, 960, 640, SIDE_W + 40, HEAD_H + 20), Some(Hit::Row(Action::DiskUp))));
-        assert!(matches!(hit_test(&a, 960, 640, 40, 24), Some(Hit::Search)));
+        let field = search_rect(); // lower in WinTahoe, under the window buttons
+        assert!(matches!(hit_test(&a, 960, 640, field[0] + 26, field[1] + 8), Some(Hit::Search)));
 
         a.recording = Some(Action::DiskUp);
         let right_x = 960 - 24;

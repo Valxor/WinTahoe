@@ -10,55 +10,49 @@ pub(super) fn in_settings() -> bool {
 /// The sections' names: without the theme and colours, the first one says what is left in it.
 pub(super) fn named(mut all: [(&'static str, &'static str, &'static str); 12]) -> [(&'static str, &'static str, &'static str); 12] {
     if in_settings() {
-        all[0].1 = t!("Прозрачность и затемнение", "Transparency and dimming", ar: "الشفافية والتعتيم", ja: "透明度と減光", pt: "Transparência e escurecimento", zh: "透明与变暗", es: "Transparencia y atenuación", de: "Transparenz und Abdunkeln", fr: "Transparence et assombrissement", tr: "Saydamlık ve karartma", tw: "透明與變暗", ko: "투명도 및 어둡게", uk: "Прозорість і затемнення", pl: "Przezroczystość i przyciemnianie");
+        all[0].1 = t!("Прозрачность и затемнение", "Transparency and dimming", ar: "الشفافية والتعتيم", ja: "透明度と減光", pt: "Transparência e escurecimento", zh: "透明与变暗", es: "Transparencia y atenuación", de: "Transparenz und Abdunkeln", fr: "Transparence et assombrissement", tr: "Saydamlık ve karartma", tw: "透明與變暗", ko: "투명도 및 어둡게", uk: "Прозорість і затемнення", pl: "Przezroczystość i przyciemnianie", cs: "Průhlednost a ztlumení");
         all[0].2 = "";
     }
     all
 }
 
 pub(super) unsafe fn theme_rows() -> Vec<Row> {
-    use i18n::style::{self as st, ALL, PALS};
+    use i18n::style as st;
     // where WinRust Settings is installed its Personalization picks the theme and colours; the bar alone keeps them here
     let own = !in_settings();
-    let mut v = vec![head(t!("Тема", "Theme", ar: "السمة", ja: "テーマ", pt: "Tema", zh: "主题", es: "Tema", de: "Design", fr: "Thème", tr: "Tema", tw: "佈景主題", ko: "테마", uk: "Тема", pl: "Motyw"))];
+    let mut v = vec![head(t!("Тема", "Theme", ar: "السمة", ja: "テーマ", pt: "Tema", zh: "主题", es: "Tema", de: "Design", fr: "Thème", tr: "Tema", tw: "佈景主題", ko: "테마", uk: "Тема", pl: "Motyw", cs: "Motiv"))];
     if own {
         if st::custom_colors().is_some() && !st::following_windows() {
-            v.push(Row::new(t!("Цвета вашего вида остаются при смене темы", "Your look's colors stay on when you switch the theme", ar: "تبقى ألوان مظهرك مفعّلة عند تبديل السمة", ja: "テーマを切り替えても外観の色はそのままです", pt: "As cores da sua aparência continuam ao trocar o tema", zh: "切换主题时，外观的颜色保持不变", es: "Los colores de tu aspecto se mantienen al cambiar el tema", tw: "切換佈景主題時，外觀的色彩會維持不變", uk: "Кольори вашого вигляду залишаються під час зміни теми", fr: "Les couleurs de votre apparence restent quand vous changez de thème", de: "Ihre eigenen Farben bleiben beim Wechsel des Designs erhalten", tr: "Temayı değiştirdiğinizde görünümünüzün renkleri kalır", pl: "Kolory Twojego wyglądu pozostają po zmianie motywu"), Kind::Note, |_| {}));
+            v.push(Row::new(t!("Цвета вашего вида остаются при смене темы", "Your look's colors stay on when you switch the theme", ar: "تبقى ألوان مظهرك مفعّلة عند تبديل السمة", ja: "テーマを切り替えても外観の色はそのままです", pt: "As cores da sua aparência continuam ao trocar o tema", zh: "切换主题时，外观的颜色保持不变", es: "Los colores de tu aspecto se mantienen al cambiar el tema", tw: "切換佈景主題時，外觀的色彩會維持不變", uk: "Кольори вашого вигляду залишаються під час зміни теми", fr: "Les couleurs de votre apparence restent quand vous changez de thème", de: "Ihre eigenen Farben bleiben beim Wechsel des Designs erhalten", tr: "Temayı değiştirdiğinizde görünümünüzün renkleri kalır", pl: "Kolory Twojego wyglądu pozostają po zmianie motywu", cs: "Barvy vašeho vzhledu zůstanou i po změně motivu", ko: "테마를 바꿔도 내 모양의 색은 유지됩니다"), Kind::Note, |_| {}));
         }
-        for (k, &s) in ALL.iter().enumerate() {
-            v.push(radio(style_name(s), s == style(), move || {
-                st::set_style(s);
-                relook(false);
-            }).swatch(PALS[k].accent).hint(if s.beta() { "BETA" } else { "" }));
-        }
-        v.push(head(t!("Цвета поверх темы", "Colors on top of the theme", ar: "الألوان فوق السمة", ja: "テーマの上に適用する色", pt: "Cores sobre o tema", zh: "在主题之上的颜色", es: "Colores sobre el tema", de: "Farben über dem Design", fr: "Couleurs personnalisées par-dessus le thème", tr: "Temanın üstüne renk ekle", tw: "覆蓋於佈景主題上的色彩", ko: "테마 색상 사용자 지정", uk: "Кольори поверх теми", pl: "Kolory nałożone na motyw")));
+        v.push(head(t!("Цвета поверх темы", "Colors on top of the theme", ar: "الألوان فوق السمة", ja: "テーマの上に適用する色", pt: "Cores sobre o tema", zh: "在主题之上的颜色", es: "Colores sobre el tema", de: "Farben über dem Design", fr: "Couleurs personnalisées par-dessus le thème", tr: "Temanın üstüne renk ekle", tw: "覆蓋於佈景主題上的色彩", ko: "테마 색상 사용자 지정", uk: "Кольори поверх теми", pl: "Kolory nałożone na motyw", cs: "Barvy nad motivem")));
         let names = [
-            t!("Фон", "Background", ar: "الخلفية", ja: "背景", pt: "Fundo", zh: "背景", es: "Fondo", de: "Hintergrund", fr: "Arrière-plan", tr: "Arka plan", tw: "背景", ko: "배경", uk: "Тло", pl: "Tło"),
-            t!("Линии и рамки", "Lines and borders", ar: "الخطوط والحدود", ja: "線と枠", pt: "Linhas e bordas", zh: "线条与边框", es: "Líneas y bordes", de: "Linien und Rahmen", fr: "Lignes et bordures", tr: "Çizgiler ve kenarlıklar", tw: "線條與邊框", ko: "선 및 테두리", uk: "Лінії та рамки", pl: "Linie i obramowania"),
-            t!("Наведение", "Hover", ar: "عند التمرير", ja: "ホバー", pt: "Passar o mouse", zh: "悬停", es: "Al pasar el puntero", fr: "Survol", tr: "Üzerine gelince", tw: "滑鼠停留時", ko: "마우스를 올렸을 때", uk: "Наведення", de: "Darüberfahren", pl: "Najechanie"),
-            t!("Нажатие и выбранное", "Pressed and selected", ar: "مضغوط ومحدد", ja: "押下中と選択中", pt: "Pressionado e selecionado", zh: "按下和选中", es: "Presionado y seleccionado", de: "Gedrückt und ausgewählt", fr: "Enfoncé et sélectionné", tr: "Basılı ve seçili", tw: "按下與選取", ko: "눌림 및 선택", uk: "Натиснуте та вибране", pl: "Naciśnięte i wybrane"),
-            t!("Акцент", "Accent", ar: "لون التمييز", ja: "アクセント", pt: "Destaque", zh: "强调色", es: "Énfasis", de: "Akzent", fr: "Accentuation", tr: "Vurgu", tw: "強調色", ko: "강조색", uk: "Акцент", pl: "Akcent"),
-            t!("Текст", "Text", ar: "النص", ja: "テキスト", pt: "Texto", zh: "文本", es: "Texto", fr: "Texte", tr: "Metin", tw: "文字", ko: "글자 크기", uk: "Текст", de: "Text", pl: "Tekst"),
-            t!("Второстепенный текст", "Secondary text", ar: "النص الثانوي", ja: "補助テキスト", pt: "Texto secundário", zh: "次要文本", es: "Texto secundario", de: "Sekundärer Text", fr: "Texte secondaire", tr: "İkincil metin", tw: "次要文字", ko: "보조 텍스트", uk: "Другорядний текст", pl: "Tekst pomocniczy"),
+            t!("Фон", "Background", ar: "الخلفية", ja: "背景", pt: "Fundo", zh: "背景", es: "Fondo", de: "Hintergrund", fr: "Arrière-plan", tr: "Arka plan", tw: "背景", ko: "배경", uk: "Тло", pl: "Tło", cs: "Pozadí"),
+            t!("Линии и рамки", "Lines and borders", ar: "الخطوط والحدود", ja: "線と枠", pt: "Linhas e bordas", zh: "线条与边框", es: "Líneas y bordes", de: "Linien und Rahmen", fr: "Lignes et bordures", tr: "Çizgiler ve kenarlıklar", tw: "線條與邊框", ko: "선 및 테두리", uk: "Лінії та рамки", pl: "Linie i obramowania", cs: "Čáry a okraje"),
+            t!("Наведение", "Hover", ar: "عند التمرير", ja: "ホバー", pt: "Passar o mouse", zh: "悬停", es: "Al pasar el puntero", fr: "Survol", tr: "Üzerine gelince", tw: "滑鼠停留時", ko: "마우스를 올렸을 때", uk: "Наведення", de: "Darüberfahren", pl: "Najechanie", cs: "Při najetí"),
+            t!("Нажатие и выбранное", "Pressed and selected", ar: "مضغوط ومحدد", ja: "押下中と選択中", pt: "Pressionado e selecionado", zh: "按下和选中", es: "Presionado y seleccionado", de: "Gedrückt und ausgewählt", fr: "Enfoncé et sélectionné", tr: "Basılı ve seçili", tw: "按下與選取", ko: "눌림 및 선택", uk: "Натиснуте та вибране", pl: "Naciśnięte i wybrane", cs: "Stisknuté a vybrané"),
+            t!("Акцент", "Accent", ar: "لون التمييز", ja: "アクセント", pt: "Destaque", zh: "强调色", es: "Énfasis", de: "Akzent", fr: "Accentuation", tr: "Vurgu", tw: "強調色", ko: "강조색", uk: "Акцент", pl: "Akcent", cs: "Barva zvýraznění"),
+            t!("Текст", "Text", ar: "النص", ja: "テキスト", pt: "Texto", zh: "文本", es: "Texto", fr: "Texte", tr: "Metin", tw: "文字", ko: "글자 크기", uk: "Текст", de: "Text", pl: "Tekst", cs: "Text"),
+            t!("Второстепенный текст", "Secondary text", ar: "النص الثانوي", ja: "補助テキスト", pt: "Texto secundário", zh: "次要文本", es: "Texto secundario", de: "Sekundärer Text", fr: "Texte secondaire", tr: "İkincil metin", tw: "次要文字", ko: "보조 텍스트", uk: "Другорядний текст", pl: "Tekst pomocniczy", cs: "Vedlejší text"),
             t!("Значки", "Icons", ar: "الأيقونات", ja: "アイコン", pt: "Ícones", zh: "图标", cs: "Ikony", es: "Iconos", de: "Symbole", fr: "Icônes", tr: "Simgeler", tw: "圖示", ko: "아이콘", uk: "Значки", pl: "Ikony"),
         ];
         let cur = st::custom_colors().unwrap_or([u32::MAX; 8]);
         let p = st::pal();
         let now = [p.bg, p.line, p.hover, p.active, p.accent, p.text, p.dim, st::icon_ink()]; // what is shown now: the dialog starts there
         for (i, n) in names.into_iter().enumerate() {
-            let mine = if cur[i] != u32::MAX { t!("свой", "custom", ar: "مخصص", ja: "カスタム", pt: "personalizada", zh: "自定义", es: "personalizado", de: "benutzerdefiniert", fr: "personnalisé", tr: "özel", tw: "自訂", ko: "사용자 지정", uk: "власний", pl: "własny") } else { "" };
+            let mine = if cur[i] != u32::MAX { t!("свой", "custom", ar: "مخصص", ja: "カスタム", pt: "personalizada", zh: "自定义", es: "personalizado", de: "benutzerdefiniert", fr: "personnalisé", tr: "özel", tw: "自訂", ko: "사용자 지정", uk: "власний", pl: "własny", cs: "vlastní") } else { "" };
             v.push(Row::new(n, Kind::Action, move |_| pick_color(i, now[i])).swatch(now[i]).hint(mine));
         }
-        v.push(Row::new(t!("Вернуть цвета темы", "Back to the theme's colors", ar: "العودة إلى ألوان السمة", ja: "テーマの色に戻す", pt: "Voltar às cores do tema", zh: "恢复主题颜色", es: "Volver a los colores del tema", de: "Zurück zu den Farben des Designs", fr: "Rétablir les couleurs du thème", tr: "Temanın renklerine dön", tw: "還原為佈景主題色彩", ko: "테마 색상으로 되돌리기", uk: "Повернути кольори теми", pl: "Wróć do kolorów motywu"), Kind::Danger, |_| {
+        v.push(Row::new(t!("Вернуть цвета темы", "Back to the theme's colors", ar: "العودة إلى ألوان السمة", ja: "テーマの色に戻す", pt: "Voltar às cores do tema", zh: "恢复主题颜色", es: "Volver a los colores del tema", de: "Zurück zu den Farben des Designs", fr: "Rétablir les couleurs du thème", tr: "Temanın renklerine dön", tw: "還原為佈景主題色彩", ko: "테마 색상으로 되돌리기", uk: "Повернути кольори теми", pl: "Wróć do kolorów motywu", cs: "Obnovit barvy motivu"), Kind::Danger, |_| {
             st::reset_custom();
             relook(false);
         }));
     } else {
         v.clear();
     }
-    v.push(head(t!("Прозрачность", "Transparency", ar: "الشفافية", ja: "透明度", pt: "Transparência", zh: "透明度", es: "Transparencia", de: "Transparenz", fr: "Transparence", tr: "Saydamlık", tw: "透明度", ko: "투명도", uk: "Прозорість", pl: "Przezroczystość")));
+    v.push(head(t!("Прозрачность", "Transparency", ar: "الشفافية", ja: "透明度", pt: "Transparência", zh: "透明度", es: "Transparencia", de: "Transparenz", fr: "Transparence", tr: "Saydamlık", tw: "透明度", ko: "투명도", uk: "Прозорість", pl: "Przezroczystość", cs: "Průhlednost")));
     let opts: Vec<_> = st::OPACITIES.into_iter().map(|v| (v, pct(v))).collect();
-    v.push(choice(t!("Непрозрачность панели", "Bar opacity", ar: "عتامة الشريط", ja: "バーの不透明度", pt: "Opacidade da barra", zh: "任务栏不透明度", es: "Opacidad de la barra", de: "Deckkraft der Leiste", fr: "Opacité de la barre", tr: "Çubuk opaklığı", tw: "工作列不透明度", ko: "작업 표시줄 불투명도", uk: "Непрозорість панелі", pl: "Krycie paska"), &opts, st::bar_opacity(), |v| {
+    v.push(choice(t!("Непрозрачность панели", "Bar opacity", ar: "عتامة الشريط", ja: "バーの不透明度", pt: "Opacidade da barra", zh: "任务栏不透明度", es: "Opacidad de la barra", de: "Deckkraft der Leiste", fr: "Opacité de la barre", tr: "Çubuk opaklığı", tw: "工作列不透明度", ko: "작업 표시줄 불투명도", uk: "Непрозорість панелі", pl: "Krycie paska", cs: "Krytí panelu"), &opts, st::bar_opacity(), |v| {
         st::set_bar_opacity(v);
         relook(false);
     }));
@@ -67,7 +61,7 @@ pub(super) unsafe fn theme_rows() -> Vec<Row> {
         relook(false);
         second::invalidate();
     }).hint(t!("Панель становится полностью непрозрачной, пока на её мониторе развёрнуто окно", "Turns the bar fully opaque while a window is maximized on its monitor", ar: "يجعل الشريط معتمًا بالكامل عند تكبير نافذة على شاشته", ja: "そのモニターでウィンドウが最大化されている間、バーを完全に不透明にします", pt: "Torna a barra totalmente opaca enquanto uma janela estiver maximizada no monitor", zh: "当该显示器上有窗口最大化时，任务栏变为完全不透明", cs: "Při maximalizovaném okně na daném monitoru je panel zcela neprůhledný", es: "Hace la barra totalmente opaca mientras haya una ventana maximizada en ese monitor", de: "Macht die Leiste vollständig deckend, solange auf diesem Monitor ein Fenster maximiert ist", fr: "Rend la barre totalement opaque tant qu’une fenêtre est agrandie sur cet écran", tr: "Bu ekranda bir pencere ekranı kapladığında çubuğu tamamen opak yapar", tw: "當該顯示器上有視窗最大化時，工作列變為完全不透明", ko: "해당 모니터에서 창이 최대화되어 있는 동안 작업 표시줄을 완전히 불투명하게 표시합니다", uk: "Робить панель повністю непрозорою, доки на її моніторі розгорнуте вікно", pl: "Czyni pasek w pełni nieprzezroczystym, gdy na tym monitorze jest zmaksymalizowane okno")));
-    v.push(toggle(t!("Прозрачный фон превью окон", "Transparent preview background", ja: "プレビューの背景を透過", pt: "Fundo transparente nas prévias", zh: "透明预览背景", es: "Fondo transparente de la vista previa", tw: "視窗預覽透明背景", uk: "Прозорий фон попереднього перегляду вікон", ar: "خلفية معاينة شفافة", fr: "Fond transparent des aperçus", de: "Transparenter Hintergrund der Vorschau", tr: "Saydam önizleme arka planı", pl: "Przezroczyste tło podglądu"), opt(Opt::PreviewGlass) != 0, || flip(Opt::PreviewGlass)));
+    v.push(toggle(t!("Прозрачный фон превью окон", "Transparent preview background", ja: "プレビューの背景を透過", pt: "Fundo transparente nas prévias", zh: "透明预览背景", es: "Fondo transparente de la vista previa", tw: "視窗預覽透明背景", uk: "Прозорий фон попереднього перегляду вікон", ar: "خلفية معاينة شفافة", fr: "Fond transparent des aperçus", de: "Transparenter Hintergrund der Vorschau", tr: "Saydam önizleme arka planı", pl: "Przezroczyste tło podglądu", cs: "Průhledné pozadí náhledů", ko: "투명한 미리 보기 배경"), opt(Opt::PreviewGlass) != 0, || flip(Opt::PreviewGlass)));
     v.push(toggle(t!("Плоская панель", "Flat bar", ja: "フラットなタスクバー", pt: "Barra plana", zh: "扁平任务栏", cs: "Plochý panel", es: "Barra plana", de: "Flache Leiste", fr: "Barre plate", tr: "Düz çubuk", tw: "平面工作列", ko: "평면 작업 표시줄", uk: "Пласка панель", ar: "شريط مسطح", pl: "Płaski pasek"), opt(Opt::FlatBar) != 0, || {
         flip(Opt::FlatBar);
         relook(false);
@@ -102,7 +96,7 @@ pub(super) unsafe fn theme_rows() -> Vec<Row> {
         crate::set_opt(Opt::DimDelay, opt_v);
     }));
     if let Some(exe) = crate::winrust_settings() {
-        v.push(head("WinRust"));
+        v.push(head(winrust_common::install::PRODUCT));
         v.push(Row::new(crate::tip_text(crate::GEAR), Kind::Action, move |_| _ = i18n::launch::program(&exe.to_string_lossy())));
     }
     v
@@ -112,13 +106,13 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
     use i18n::style::{self as st, ALL, PALS, Theme};
     let list = st::themes();
     let now = Theme::current("");
-    let mut v = vec![head(if list.is_empty() { t!("Пока пусто: настройте вид и сохраните", "None yet: set up a look and save it", ar: "لا شيء بعد: أعدّ مظهرًا واحفظه", ja: "まだありません: 外観を設定して保存してください", pt: "Nenhum ainda: monte uma aparência e salve", zh: "暂无：设置好外观后保存", es: "Ninguna todavía: crea una apariencia y guárdala", de: "Noch keine: Gestalten Sie ein Design und speichern Sie es", fr: "Aucune pour le moment : configurez une apparence et enregistrez-la", tr: "Henüz yok: bir görünüm ayarla ve kaydet", tw: "尚無外觀：設定好外觀後即可儲存", ko: "저장된 모양이 없습니다. 모양을 설정한 뒤 저장하세요.", uk: "Поки що порожньо: налаштуйте вигляд і збережіть", pl: "Jeszcze brak: skonfiguruj wygląd i zapisz go") } else { t!("Мои виды", "My looks", ar: "مظاهري", ja: "マイ外観", pt: "Minhas aparências", zh: "我的外观", es: "Mis aspectos", de: "Meine Designs", fr: "Mes apparences", tr: "Görünümlerim", tw: "我的外觀", ko: "내 모양", uk: "Мої вигляди", pl: "Moje wyglądy") })];
+    let mut v = vec![head(if list.is_empty() { t!("Пока пусто: настройте вид и сохраните", "None yet: set up a look and save it", ar: "لا شيء بعد: أعدّ مظهرًا واحفظه", ja: "まだありません: 外観を設定して保存してください", pt: "Nenhum ainda: monte uma aparência e salve", zh: "暂无：设置好外观后保存", es: "Ninguna todavía: crea una apariencia y guárdala", de: "Noch keine: Gestalten Sie ein Design und speichern Sie es", fr: "Aucune pour le moment : configurez une apparence et enregistrez-la", tr: "Henüz yok: bir görünüm ayarla ve kaydet", tw: "尚無外觀：設定好外觀後即可儲存", ko: "저장된 모양이 없습니다. 모양을 설정한 뒤 저장하세요.", uk: "Поки що порожньо: налаштуйте вигляд і збережіть", pl: "Jeszcze brak: skonfiguruj wygląd i zapisz go", cs: "Zatím žádné: nastavte vzhled a uložte ho") } else { t!("Мои виды", "My looks", ar: "مظاهري", ja: "マイ外観", pt: "Minhas aparências", zh: "我的外观", es: "Mis aspectos", de: "Meine Designs", fr: "Mes apparences", tr: "Görünümlerim", tw: "我的外觀", ko: "내 모양", uk: "Мої вигляди", pl: "Moje wyglądy", cs: "Moje vzhledy") })];
     let active = active_look(&list, &now);
     for (k, th) in list.iter().enumerate() {
         let accent = if th.colors[4] != u32::MAX { th.colors[4] } else { PALS[ALL.iter().position(|&s| s == th.style).unwrap_or(0)].accent };
         let same = active == Some(k);
         let hint = if same && th.style != now.style {
-            tf!("{} (сейчас {})", "{} (now {})", ar: "{} (الآن {})", ja: "{} (現在 {})", pt: "{} (agora {})", zh: "{}（当前 {}）", es: "{} (ahora {})", tw: "{}（目前為 {}）", uk: "{} (зараз {})", fr: "{} (maintenant {})", de: "{} (jetzt {})", tr: "{} (şimdi {})", pl: "{} (teraz {})", style_name(th.style), style_name(now.style))
+            tf!("{} (сейчас {})", "{} (now {})", ar: "{} (الآن {})", ja: "{} (現在 {})", pt: "{} (agora {})", zh: "{}（当前 {}）", es: "{} (ahora {})", tw: "{}（目前為 {}）", uk: "{} (зараз {})", fr: "{} (maintenant {})", de: "{} (jetzt {})", tr: "{} (şimdi {})", pl: "{} (teraz {})", cs: "{} (nyní {})", ko: "{}(현재 {})", style_name(th.style), style_name(now.style))
         } else {
             style_name(th.style).to_string()
         };
@@ -134,9 +128,9 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
     // The Windows pair also works before the first custom look has been saved.
     {
         let names = st::windows_looks();
-        v.push(head(t!("Как в Windows", "Follow Windows", ar: "اتباع Windows", ja: "Windows に合わせる", pt: "Seguir o Windows", zh: "跟随 Windows", es: "Seguir a Windows", tw: "跟隨 Windows", uk: "Як у Windows", fr: "Comme Windows", de: "Wie Windows", tr: "Windows'u izle", pl: "Jak w Windows")));
+        v.push(head(t!("Как в Windows", "Follow Windows", ar: "اتباع Windows", ja: "Windows に合わせる", pt: "Seguir o Windows", zh: "跟随 Windows", es: "Seguir a Windows", tw: "跟隨 Windows", uk: "Як у Windows", fr: "Comme Windows", de: "Wie Windows", tr: "Windows'u izle", pl: "Jak w Windows", cs: "Podle Windows", ko: "Windows 따르기")));
         for light in [true, false] {
-            let label = if light { t!("Светлый", "Light", ar: "فاتح", ja: "ライト", pt: "Claro", zh: "浅色", es: "Claro", tw: "淺色", uk: "Світлий", fr: "Clair", de: "Hell", tr: "Açık", pl: "Jasny") } else { t!("Тёмный", "Dark", ar: "داكن", ja: "ダーク", pt: "Escuro", zh: "深色", es: "Oscuro", tw: "深色", uk: "Темний", fr: "Sombre", de: "Dunkel", tr: "Koyu", pl: "Ciemny") };
+            let label = if light { t!("Светлый", "Light", ar: "فاتح", ja: "ライト", pt: "Claro", zh: "浅色", es: "Claro", tw: "淺色", uk: "Світлий", fr: "Clair", de: "Hell", tr: "Açık", pl: "Jasny", cs: "Světlý", ko: "라이트") } else { t!("Тёмный", "Dark", ar: "داكن", ja: "ダーク", pt: "Escuro", zh: "深色", es: "Oscuro", tw: "深色", uk: "Темний", fr: "Sombre", de: "Dunkel", tr: "Koyu", pl: "Ciemny", cs: "Tmavý", ko: "다크") };
             let cur = if light { &names.light } else { &names.dark };
             let hint = if let Some(style) = st::WindowsLooks::builtin_style(cur) {
                 style_name(style).to_string()
@@ -145,7 +139,7 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
             } else { cur.clone() };
             v.push(Row::new(label, Kind::Action, move |_| {
                 let mut choices: Vec<_> = st::themes().into_iter().map(|t| t.name).collect();
-                choices.extend(ALL.iter().copied().map(st::WindowsLooks::builtin_key));
+                choices.extend(st::OFFERED.iter().copied().map(st::WindowsLooks::builtin_key));
                 let mut names = st::windows_looks();
                 let slot = if light { &mut names.light } else { &mut names.dark };
                 let next = choices.iter().position(|key| key == slot).map_or(0, |i| (i + 1) % choices.len());
@@ -155,7 +149,7 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
             }).hint(hint));
         }
         if names != st::WindowsLooks::default() {
-            v.push(Row::new(t!("Использовать постоянный вид", "Use the fixed look", ar: "استخدام المظهر الثابت", ja: "固定の外観を使う", pt: "Usar aparência fixa", zh: "恢复固定外观", es: "Usar el aspecto fijo", tw: "改用單一外觀", uk: "Використовувати постійний вигляд", fr: "Utiliser l’apparence fixe", de: "Festes Design verwenden", tr: "Sabit görünümü kullan", pl: "Używaj stałego wyglądu"), Kind::Action, |_| {
+            v.push(Row::new(t!("Использовать постоянный вид", "Use the fixed look", ar: "استخدام المظهر الثابت", ja: "固定の外観を使う", pt: "Usar aparência fixa", zh: "恢复固定外观", es: "Usar el aspecto fijo", tw: "改用單一外觀", uk: "Використовувати постійний вигляд", fr: "Utiliser l’apparence fixe", de: "Festes Design verwenden", tr: "Sabit görünümü kullan", pl: "Używaj stałego wyglądu", cs: "Použít pevný vzhled", ko: "고정 모양 사용"), Kind::Action, |_| {
                 let _ = st::set_windows_looks(&Default::default());
                 relook(true);
             }));
@@ -164,17 +158,17 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
     if !list.is_empty() {
         v.push(head("")); // the button on a card of its own
     }
-    v.push(Row::new(t!("Запомнить то, что сейчас на экране", "Save what is on screen now", ar: "حفظ ما على الشاشة الآن", ja: "今の外観を保存", pt: "Salvar o que está na tela agora", zh: "保存当前外观", es: "Guardar lo que se ve ahora", de: "Aktuelle Ansicht speichern", fr: "Enregistrer l’apparence actuelle", tr: "Ekrandaki görünümü kaydet", tw: "儲存目前畫面外觀", ko: "현재 모양 저장", uk: "Зберегти те, що зараз на екрані", pl: "Zapisz to, co jest teraz na ekranie"), Kind::Action, |_| {
+    v.push(Row::new(t!("Запомнить то, что сейчас на экране", "Save what is on screen now", ar: "حفظ ما على الشاشة الآن", ja: "今の外観を保存", pt: "Salvar o que está na tela agora", zh: "保存当前外观", es: "Guardar lo que se ve ahora", de: "Aktuelle Ansicht speichern", fr: "Enregistrer l’apparence actuelle", tr: "Ekrandaki görünümü kaydet", tw: "儲存目前畫面外觀", ko: "현재 모양 저장", uk: "Зберегти те, що зараз на екрані", pl: "Zapisz to, co jest teraz na ekranie", cs: "Uložit, co je teď na obrazovce"), Kind::Action, |_| {
         let mut list = st::themes();
-        let name = |n: usize| tf!("Шаблон {}", "Template {}", ar: "القالب {}", ja: "テンプレート {}", pt: "Modelo {}", zh: "模板 {}", es: "Plantilla {}", de: "Vorlage {}", fr: "Modèle {}", tr: "Şablon {}", tw: "範本 {}", ko: "테마 {}", uk: "Шаблон {}", pl: "Szablon {}", n);
+        let name = |n: usize| tf!("Шаблон {}", "Template {}", ar: "القالب {}", ja: "テンプレート {}", pt: "Modelo {}", zh: "模板 {}", es: "Plantilla {}", de: "Vorlage {}", fr: "Modèle {}", tr: "Şablon {}", tw: "範本 {}", ko: "테마 {}", uk: "Шаблон {}", pl: "Szablon {}", cs: "Šablona {}", n);
         let n = (1..).find(|&n| !list.iter().any(|t| t.name == name(n))).unwrap_or(1);
         list.push(Theme::current(&name(n)));
         st::save_themes(&list);
     }));
-    v.push(Row::new(t!("Сохранить виды в файл…", "Export the looks to a file…", ar: "تصدير المظاهر إلى ملف…", ja: "外観をファイルに書き出す…", pt: "Exportar as aparências para um arquivo…", zh: "将外观导出到文件…", es: "Exportar los aspectos a un archivo…", de: "Designs in eine Datei exportieren…", fr: "Exporter les apparences vers un fichier…", tr: "Görünümleri bir dosyaya aktar…", tw: "將外觀匯出到檔案…", ko: "모양을 파일로 내보내기…", uk: "Зберегти вигляди у файл…", pl: "Eksportuj wyglądy do pliku…"), Kind::Action, |_| {
+    v.push(Row::new(t!("Сохранить виды в файл…", "Export the looks to a file…", ar: "تصدير المظاهر إلى ملف…", ja: "外観をファイルに書き出す…", pt: "Exportar as aparências para um arquivo…", zh: "将外观导出到文件…", es: "Exportar los aspectos a un archivo…", de: "Designs in eine Datei exportieren…", fr: "Exporter les apparences vers un fichier…", tr: "Görünümleri bir dosyaya aktar…", tw: "將外觀匯出到檔案…", ko: "모양을 파일로 내보내기…", uk: "Зберегти вигляди у файл…", pl: "Eksportuj wyglądy do pliku…", cs: "Exportovat vzhledy do souboru…"), Kind::Action, |_| {
         export_looks();
     }));
-    v.push(Row::new(t!("Добавить виды из файла…", "Import looks from a file…", ar: "استيراد المظاهر من ملف…", ja: "外観をファイルから読み込む…", pt: "Importar aparências de um arquivo…", zh: "从文件导入外观…", es: "Importar aspectos de un archivo…", de: "Designs aus einer Datei importieren…", fr: "Importer des apparences depuis un fichier…", tr: "Görünümleri bir dosyadan al…", tw: "從檔案匯入外觀…", ko: "파일에서 모양 가져오기…", uk: "Імпортувати вигляди з файлу…", pl: "Importuj wyglądy z pliku…"), Kind::Action, |_| {
+    v.push(Row::new(t!("Добавить виды из файла…", "Import looks from a file…", ar: "استيراد المظاهر من ملف…", ja: "外観をファイルから読み込む…", pt: "Importar aparências de um arquivo…", zh: "从文件导入外观…", es: "Importar aspectos de un archivo…", de: "Designs aus einer Datei importieren…", fr: "Importer des apparences depuis un fichier…", tr: "Görünümleri bir dosyadan al…", tw: "從檔案匯入外觀…", ko: "파일에서 모양 가져오기…", uk: "Імпортувати вигляди з файлу…", pl: "Importuj wyglądy z pliku…", cs: "Importovat vzhledy ze souboru…"), Kind::Action, |_| {
         import_looks();
     }));
     // every saved look has its own Share, Rename and Delete chips; Import and Rename open a text box in the row itself
@@ -182,9 +176,9 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
         if !f.error.is_empty() {
             f.error.clone()
         } else if f.mode == FieldMode::Import {
-            t!("Вставьте код (Ctrl+V), Enter: импорт, Esc: отмена", "Paste the code (Ctrl+V), Enter: import, Esc: cancel", ar: "الصق الرمز (Ctrl+V)، Enter: استيراد، Esc: إلغاء", ja: "コードを貼り付け (Ctrl+V)、Enter: インポート、Esc: キャンセル", pt: "Cole o código (Ctrl+V), Enter: importar, Esc: cancelar", zh: "粘贴代码（Ctrl+V），Enter 导入，Esc 取消", es: "Pega el código (Ctrl+V), Intro: importar, Esc: cancelar", tw: "貼上代碼（Ctrl+V），Enter：匯入，Esc：取消", uk: "Вставте код (Ctrl+V), Enter: імпорт, Esc: скасувати", fr: "Collez le code (Ctrl+V), Entrée : importer, Échap : annuler", de: "Code einfügen (Strg+V), Eingabe: importieren, Esc: abbrechen", tr: "Kodu yapıştırın (Ctrl+V), Enter: içe aktar, Esc: iptal", pl: "Wklej kod (Ctrl+V), Enter: importuj, Esc: anuluj").to_string()
+            t!("Вставьте код (Ctrl+V), Enter: импорт, Esc: отмена", "Paste the code (Ctrl+V), Enter: import, Esc: cancel", ar: "الصق الرمز (Ctrl+V)، Enter: استيراد، Esc: إلغاء", ja: "コードを貼り付け (Ctrl+V)、Enter: インポート、Esc: キャンセル", pt: "Cole o código (Ctrl+V), Enter: importar, Esc: cancelar", zh: "粘贴代码（Ctrl+V），Enter 导入，Esc 取消", es: "Pega el código (Ctrl+V), Intro: importar, Esc: cancelar", tw: "貼上代碼（Ctrl+V），Enter：匯入，Esc：取消", uk: "Вставте код (Ctrl+V), Enter: імпорт, Esc: скасувати", fr: "Collez le code (Ctrl+V), Entrée : importer, Échap : annuler", de: "Code einfügen (Strg+V), Eingabe: importieren, Esc: abbrechen", tr: "Kodu yapıştırın (Ctrl+V), Enter: içe aktar, Esc: iptal", pl: "Wklej kod (Ctrl+V), Enter: importuj, Esc: anuluj", cs: "Vložte kód (Ctrl+V), Enter: importovat, Esc: zrušit", ko: "코드 붙여넣기(Ctrl+V), Enter: 가져오기, Esc: 취소").to_string()
         } else {
-            t!("Enter: сохранить, Esc: отмена", "Enter: save, Esc: cancel", ar: "Enter: حفظ، Esc: إلغاء", ja: "Enter: 保存、Esc: キャンセル", pt: "Enter: salvar, Esc: cancelar", zh: "Enter 保存，Esc 取消", es: "Intro: guardar, Esc: cancelar", tw: "Enter：儲存，Esc：取消", uk: "Enter: зберегти, Esc: скасувати", fr: "Entrée : enregistrer, Échap : annuler", de: "Eingabe: speichern, Esc: abbrechen", tr: "Enter: kaydet, Esc: iptal", pl: "Enter: zapisz, Esc: anuluj").to_string()
+            t!("Enter: сохранить, Esc: отмена", "Enter: save, Esc: cancel", ar: "Enter: حفظ، Esc: إلغاء", ja: "Enter: 保存、Esc: キャンセル", pt: "Enter: salvar, Esc: cancelar", zh: "Enter 保存，Esc 取消", es: "Intro: guardar, Esc: cancelar", tw: "Enter：儲存，Esc：取消", uk: "Enter: зберегти, Esc: скасувати", fr: "Entrée : enregistrer, Échap : annuler", de: "Eingabe: speichern, Esc: abbrechen", tr: "Enter: kaydet, Esc: iptal", pl: "Enter: zapisz, Esc: anuluj", cs: "Enter: uložit, Esc: zrušit", ko: "Enter: 저장, Esc: 취소").to_string()
         }
     };
     let field = FIELD.with_borrow(|f| f.as_ref().map(|f| (f.mode, f.line.text.clone(), field_hint(f))));
@@ -193,11 +187,11 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
             v.push(Row::new(text.clone(), Kind::Field, |_| {}).hint(hint.clone()));
         }
         _ => {
-            v.push(Row::new(t!("Импортировать вид из кода", "Import a look from code", ar: "استيراد مظهر من رمز", ja: "コードから外観をインポート", pt: "Importar aparência de um código", zh: "从代码导入外观", es: "Importar un aspecto desde código", tw: "從代碼匯入外觀", uk: "Імпортувати вигляд із коду", fr: "Importer une apparence depuis un code", de: "Design aus Code importieren", tr: "Koddan görünüm içe aktar", pl: "Importuj wygląd z kodu"), Kind::Action, |_| open_field(FieldMode::Import, String::new())));
+            v.push(Row::new(t!("Импортировать вид из кода", "Import a look from code", ar: "استيراد مظهر من رمز", ja: "コードから外観をインポート", pt: "Importar aparência de um código", zh: "从代码导入外观", es: "Importar un aspecto desde código", tw: "從代碼匯入外觀", uk: "Імпортувати вигляд із коду", fr: "Importer une apparence depuis un code", de: "Design aus Code importieren", tr: "Koddan görünüm içe aktar", pl: "Importuj wygląd z kodu", cs: "Importovat vzhled z kódu", ko: "코드에서 모양 가져오기"), Kind::Action, |_| open_field(FieldMode::Import, String::new())));
         }
     }
     if !list.is_empty() {
-        v.push(head(t!("Мои виды: поделиться, переименовать, удалить", "My looks: share, rename, delete", ar: "مظاهري: مشاركة وإعادة تسمية وحذف", ja: "マイ外観: 共有・名前の変更・削除", pt: "Minhas aparências: compartilhar, renomear, excluir", zh: "我的外观：分享、重命名、删除", es: "Mis aspectos: compartir, renombrar, eliminar", tw: "我的外觀：分享、重新命名、刪除", uk: "Мої вигляди: поділитися, перейменувати, видалити", fr: "Mes apparences : partager, renommer, supprimer", de: "Meine Designs: teilen, umbenennen, löschen", tr: "Görünümlerim: paylaş, yeniden adlandır, sil", pl: "Moje wyglądy: udostępnij, zmień nazwę, usuń")));
+        v.push(head(t!("Мои виды: поделиться, переименовать, удалить", "My looks: share, rename, delete", ar: "مظاهري: مشاركة وإعادة تسمية وحذف", ja: "マイ外観: 共有・名前の変更・削除", pt: "Minhas aparências: compartilhar, renomear, excluir", zh: "我的外观：分享、重命名、删除", es: "Mis aspectos: compartir, renombrar, eliminar", tw: "我的外觀：分享、重新命名、刪除", uk: "Мої вигляди: поділитися, перейменувати, видалити", fr: "Mes apparences : partager, renommer, supprimer", de: "Meine Designs: teilen, umbenennen, löschen", tr: "Görünümlerim: paylaş, yeniden adlandır, sil", pl: "Moje wyglądy: udostępnij, zmień nazwę, usuń", cs: "Moje vzhledy: sdílet, přejmenovat, odstranit", ko: "내 모양: 공유, 이름 바꾸기, 삭제")));
         let now = Theme::current("");
         let active = active_look(&list, &now);
         for (k, th) in list.iter().enumerate() {
@@ -207,16 +201,16 @@ pub(super) unsafe fn saved_looks_rows() -> Vec<Row> {
             }
             let accent = if th.colors[4] != u32::MAX { th.colors[4] } else { PALS[ALL.iter().position(|&s| s == th.style).unwrap_or(0)].accent };
             let chips = vec![
-                t!("Поделиться", "Share", ar: "مشاركة", ja: "共有", pt: "Compartilhar", zh: "分享", es: "Compartir", tw: "分享", uk: "Поділитися", fr: "Partager", de: "Teilen", tr: "Paylaş", pl: "Udostępnij").to_string(),
-                t!("Переименовать", "Rename", ar: "إعادة تسمية", ja: "名前を変更", pt: "Renomear", zh: "重命名", es: "Cambiar nombre", tw: "重新命名", uk: "Перейменувати", fr: "Renommer", de: "Umbenennen", tr: "Yeniden adlandır", pl: "Zmień nazwę").to_string(),
-                t!("Удалить", "Delete", ar: "حذف", ja: "削除", pt: "Excluir", zh: "删除", es: "Eliminar", tw: "刪除", uk: "Видалити", fr: "Supprimer", de: "Löschen", tr: "Sil", pl: "Usuń").to_string(),
+                t!("Поделиться", "Share", ar: "مشاركة", ja: "共有", pt: "Compartilhar", zh: "分享", es: "Compartir", tw: "分享", uk: "Поділитися", fr: "Partager", de: "Teilen", tr: "Paylaş", pl: "Udostępnij", ko: "공유", cs: "Sdílet").to_string(),
+                t!("Переименовать", "Rename", ar: "إعادة تسمية", ja: "名前を変更", pt: "Renomear", zh: "重命名", es: "Cambiar nombre", tw: "重新命名", uk: "Перейменувати", fr: "Renommer", de: "Umbenennen", tr: "Yeniden adlandır", pl: "Zmień nazwę", cs: "Přejmenovat", ko: "이름 바꾸기").to_string(),
+                t!("Удалить", "Delete", ar: "حذف", ja: "削除", pt: "Excluir", zh: "删除", es: "Eliminar", tw: "刪除", uk: "Видалити", fr: "Supprimer", de: "Löschen", tr: "Sil", pl: "Usuń", cs: "Odstranit", ko: "삭제").to_string(),
             ];
             let (name, style) = (th.name.clone(), style_name(th.style));
             let on = active == Some(k);
             let hint = if COPIED.get() == Some(k) {
-                t!("Скопировано", "Copied", ar: "نُسخ", ja: "コピーしました", pt: "Copiado", zh: "已复制", es: "Copiado", tw: "已複製", uk: "Скопійовано", fr: "Copié", de: "Kopiert", tr: "Kopyalandı", pl: "Skopiowano").to_string()
+                t!("Скопировано", "Copied", ar: "نُسخ", ja: "コピーしました", pt: "Copiado", zh: "已复制", es: "Copiado", tw: "已複製", uk: "Скопійовано", fr: "Copié", de: "Kopiert", tr: "Kopyalandı", pl: "Skopiowano", ko: "복사됨", cs: "Zkopírováno").to_string()
             } else if on && th.style != now.style {
-                tf!("{} (сейчас {})", "{} (now {})", ar: "{} (الآن {})", ja: "{} (現在 {})", pt: "{} (agora {})", zh: "{}（当前 {}）", es: "{} (ahora {})", tw: "{}（目前為 {}）", uk: "{} (зараз {})", fr: "{} (maintenant {})", de: "{} (jetzt {})", tr: "{} (şimdi {})", pl: "{} (teraz {})", style, style_name(now.style))
+                tf!("{} (сейчас {})", "{} (now {})", ar: "{} (الآن {})", ja: "{} (現在 {})", pt: "{} (agora {})", zh: "{}（当前 {}）", es: "{} (ahora {})", tw: "{}（目前為 {}）", uk: "{} (зараз {})", fr: "{} (maintenant {})", de: "{} (jetzt {})", tr: "{} (şimdi {})", pl: "{} (teraz {})", cs: "{} (nyní {})", ko: "{}(현재 {})", style, style_name(now.style))
             } else {
                 style.to_string()
             };

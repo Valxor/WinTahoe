@@ -22,6 +22,18 @@ pub(super) fn filter(apps: &[App], q: &str) -> Vec<usize> {
 /// Both sources as one list: by name, a program that is in two of them (same name, or the same exe) once. The first group wins.
 pub(super) fn merge(groups: Vec<Vec<App>>) -> Vec<App> { crate::openwith::ordered(groups.into_iter().flatten().collect(), |a| (&a.name, &a.exe)) }
 
+/// `apps` with the one called `lead` on top.
+pub(super) fn leading(mut apps: Vec<App>, lead: Option<&str>) -> Vec<App> {
+    apps.sort_by_key(|a| Some(a.name.as_str()) != lead);
+    apps
+}
+
+/// The apps made for the type, in their order, then the rest of `all`.
+pub(super) fn fits_first(first: &[App], all: Vec<App>) -> Vec<App> {
+    let new = |a: &App| !first.iter().any(|f| f.name == a.name && f.exe == a.exe);
+    first.iter().cloned().chain(all.into_iter().filter(new)).collect()
+}
+
 /// Whether a Start menu shortcut called `name` that points to `target` is an app to offer: a program (.exe), not an uninstaller, an
 /// installer or the Windows installer's launcher. (Help and web shortcuts point to no .exe.)
 pub(super) fn is_app_target(name: &str, target: &str) -> bool {
@@ -57,7 +69,7 @@ pub(super) unsafe fn start_apps() -> Vec<App> {
         let (mut buf, mut fd) = ([0u16; 520], WIN32_FIND_DATAW::default());
         if link.GetPath(&mut buf, &mut fd, 0).is_err() { continue; }
         let (target, name) = (text_of(&buf), f.file_stem().map_or(String::new(), |n| n.to_string_lossy().into_owned()));
-        if !is_app_target(&name, &target) || !Path::new(&target).is_file() { continue; }
+        if !is_app_target(&name, &target) || !Path::new(&target).is_file() || winrust_common::apps::replaced::hidden(&target) { continue; }
         let (mut ibuf, mut index) = ([0u16; 520], 0i32);
         let own = if link.GetIconLocation(&mut ibuf, &mut index).is_ok() { Some(text_of(&ibuf)).filter(|p| Path::new(p).is_file()).map(|p| (p, index)) } else { None };
         apps.push(App { name, icon: own.or_else(|| Some((target.clone(), 0))), exe: target, program: true });
@@ -88,6 +100,14 @@ mod tests {
         let all = merge(vec![known, start]);
         assert_eq!(names(&all), vec!["7-Zip", "Notepad", "Paint", "Visual Studio Code"]);
         assert!(!all[1].program && !all[3].program && all[2].program);
+    }
+
+    #[test]
+    fn the_apps_made_for_the_type_come_first() {
+        let first = leading(vec![app("Code", "c", false), app("Notepad", "n", false)], Some("Notepad"));
+        let all = merge(vec![first.clone(), vec![app("7-Zip", "7", true), app("notepad", "n2", true)]]);
+        assert_eq!(names(&fits_first(&first, all)), ["Notepad", "Code", "7-Zip"]);
+        assert_eq!(names(&leading(first, None)), ["Notepad", "Code"]);
     }
 
     #[test]

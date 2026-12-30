@@ -337,7 +337,7 @@ pub(crate) unsafe fn draw_dimmed(himl: isize, icon: i32, dc: HDC, x: i32, y: i32
     let (mdc, bmp) = (CreateCompatibleDC(dc), CreateCompatibleBitmap(dc, w, h));
     let old = SelectObject(mdc, bmp);
     BitBlt(mdc, 0, 0, w, h, dc, x, y, SRCCOPY);
-    ImageList_Draw(himl as _, icon, mdc, 0, 0, ILD_TRANSPARENT);
+    folder_icon::draw(himl, icon, mdc, 0, 0, h);
     let bf = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: crate::clipcue::CUT_ALPHA, AlphaFormat: 0 };
     AlphaBlend(dc, x, y, w, h, mdc, 0, 0, w, h, bf);
     SelectObject(mdc, old);

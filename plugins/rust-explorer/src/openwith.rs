@@ -10,6 +10,7 @@ use windows::{
     },
     core::{HSTRING, PCWSTR, PWSTR},
 };
+use winrust_common::apps::replaced::hidden;
 use windows_sys::Win32::Graphics::Gdi::{BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, SelectObject};
 
 const MENU_OTHER: i32 = 0x7000; // "Choose another app…"; the handlers are 1, 2, 3…
@@ -98,6 +99,21 @@ pub(super) fn ordered<T>(items: Vec<T>, key: impl Fn(&T) -> (&str, &str)) -> Vec
     menu_order(&keys).into_iter().filter_map(|i| items[i].take()).collect()
 }
 
+/// Our own programs carry no name Windows could show; it would write "wintools.exe".
+fn own_name(exe: &str, ext: &str) -> Option<&'static str> {
+    use winrust_common::assoc::WT_TYPES;
+    let ext = ext.to_lowercase();
+    let tool = || WT_TYPES.iter().find(|t| t.4.contains(&ext.as_str())).map(|t| t.2);
+    match exe.rsplit('\\').next()?.to_lowercase().as_str() {
+        "photoview.exe" => Some(t!("Фото WinTahoe", "WinTahoe Photos", fr: "Photos WinTahoe", ja: "WinTahoe フォト", pt: "Fotos WinTahoe", zh: "WinTahoe 照片", cs: "Fotky WinTahoe", es: "Fotos WinTahoe", de: "WinTahoe Fotos", tr: "WinTahoe Fotoğraflar", tw: "WinTahoe 相片", ko: "WinTahoe 사진", uk: "Фотографії WinTahoe", ar: "صور WinTahoe", pl: "Zdjęcia WinTahoe")),
+        "wintools.exe" => match tool()? {
+            "notepad" => Some(t!("Блокнот WinTahoe", "WinTahoe Notepad", fr: "Bloc-notes WinTahoe", ja: "WinTahoe メモ帳", pt: "Bloco de Notas WinTahoe", zh: "WinTahoe 记事本", cs: "Poznámkový blok WinTahoe", es: "Bloc de notas WinTahoe", de: "WinTahoe Editor", tr: "WinTahoe Not Defteri", tw: "WinTahoe 記事本", ko: "WinTahoe 메모장", uk: "Блокнот WinTahoe", ar: "مفكرة WinTahoe", pl: "Notatnik WinTahoe")),
+            _ => Some(t!("Плеер WinTahoe", "WinTahoe Player", fr: "Lecteur WinTahoe", ja: "WinTahoe プレーヤー", pt: "Player WinTahoe", zh: "WinTahoe 播放器", cs: "Přehrávač WinTahoe", es: "Reproductor WinTahoe", de: "WinTahoe Player", tr: "WinTahoe Oynatıcı", tw: "WinTahoe 播放器", ko: "WinTahoe 플레이어", uk: "Програвач WinTahoe", ar: "مشغل WinTahoe", pl: "Odtwarzacz WinTahoe")),
+        },
+        _ => None,
+    }
+}
+
 /// The handlers Windows has for the file's type (RECOMMENDED: the ones Explorer's own list shows; NONE: every app that can open it).
 pub(super) unsafe fn enum_handlers(file: &Path, filter: ASSOC_FILTER) -> Vec<(App, IAssocHandler)> {
     let Some(ext) = file.extension() else { return vec![] };
@@ -112,6 +128,9 @@ pub(super) unsafe fn enum_handlers(file: &Path, filter: ASSOC_FILTER) -> Vec<(Ap
         let exe = h.GetName().map(|p| take(p)).unwrap_or_default();
         let (mut loc, mut index) = (PWSTR::null(), 0i32);
         let icon = match h.GetIconLocation(&mut loc, &mut index) { Ok(()) if !loc.is_null() => icon_file(&take(loc)).map(|f| (f.to_string(), index)), _ => None };
+        // a Store app names a picture of its package, which no icon loader reads: its program has one too
+        let icon = icon.or_else(|| Path::new(&exe).is_file().then(|| (exe.clone(), 0)));
+        let name = own_name(&exe, &ext.to_string_lossy()).map_or(name, String::from);
         all.push((App { name, exe, icon, program: false }, h));
     }
     all
@@ -119,7 +138,8 @@ pub(super) unsafe fn enum_handlers(file: &Path, filter: ASSOC_FILTER) -> Vec<(Ap
 
 /// The programs registered for the file's type, without duplicates, in the order of the menu.
 unsafe fn handlers(file: &Path) -> Vec<(String, Option<(String, i32)>, IAssocHandler)> {
-    ordered(enum_handlers(file, ASSOC_FILTER_RECOMMENDED), |(a, _)| (&a.name, &a.exe)).into_iter().map(|(a, h)| (a.name, a.icon, h)).collect()
+    let offered = enum_handlers(file, ASSOC_FILTER_RECOMMENDED).into_iter().filter(|(a, _)| !hidden(&a.exe)).collect();
+    ordered(offered, |(a, _)| (&a.name, &a.exe)).into_iter().map(|(a, h)| (a.name, a.icon, h)).collect()
 }
 
 /// The handler object of `app` (found again by name and exe: the lists of the chooser carry only text).
@@ -133,21 +153,10 @@ pub(super) unsafe fn run_handler(handler: &IAssocHandler, file: &Path) -> window
     handler.Invoke(&data)
 }
 
-/// "Choose another app on this PC…": a program picked in a file dialog gets the file as its argument. A program that asks for more
-/// rights shows the usual UAC prompt (ShellExecute), nothing here elevates by itself.
-pub(super) unsafe fn run_other(h: HWND, file: &Path) {
-    let Some(path) = pick_program(h) else { return };
-    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
-        run_exe(h, &path.to_string_lossy(), file);
-    } else {
-        cant_start(h, &path.to_string_lossy());
-    }
-}
-
 /// The file dialog for a program.
 pub(super) unsafe fn pick_program(h: HWND) -> Option<std::path::PathBuf> {
-    let label = t!("Программы (*.exe)", "Programs (*.exe)", ar: "البرامج (*.exe)", ja: "プログラム (*.exe)", pt: "Programas (*.exe)", zh: "程序 (*.exe)", es: "Programas (*.exe)", de: "Programme (*.exe)", fr: "Programmes (*.exe)", tr: "Programlar (*.exe)", tw: "程式 (*.exe)", uk: "Програми (*.exe)", pl: "Programy (*.exe)");
-    winrust_picker::choose(h, &format!("{label}|*.exe|"), || native_file(h, label, "*.exe", t!("Выберите приложение", "Choose an app", ar: "اختيار تطبيق", ja: "アプリを選択", pt: "Escolha um aplicativo", zh: "选择应用", es: "Elige una aplicación", de: "App auswählen", fr: "Choisir une application", tr: "Bir uygulama seçin", tw: "選擇應用程式", uk: "Оберіть програму", pl: "Wybierz aplikację")))
+    let label = t!("Программы (*.exe)", "Programs (*.exe)", ar: "البرامج (*.exe)", ja: "プログラム (*.exe)", pt: "Programas (*.exe)", zh: "程序 (*.exe)", es: "Programas (*.exe)", de: "Programme (*.exe)", fr: "Programmes (*.exe)", tr: "Programlar (*.exe)", tw: "程式 (*.exe)", uk: "Програми (*.exe)", pl: "Programy (*.exe)", cs: "Programy (*.exe)", ko: "프로그램(*.exe)");
+    winrust_picker::choose(h, &format!("{label}|*.exe|"), || native_file(h, label, "*.exe", t!("Выберите приложение", "Choose an app", ar: "اختيار تطبيق", ja: "アプリを選択", pt: "Escolha um aplicativo", zh: "选择应用", es: "Elige una aplicación", de: "App auswählen", fr: "Choisir une application", tr: "Bir uygulama seçin", tw: "選擇應用程式", uk: "Оберіть програму", pl: "Wybierz aplikację", cs: "Vyberte aplikaci", ko: "앱 선택")))
 }
 
 /// Windows' own Open dialog, for files of type `spec`.
@@ -169,12 +178,13 @@ pub(super) unsafe fn run_exe(h: HWND, exe: &str, file: &Path) {
 }
 
 pub(super) fn cant_start(h: HWND, what: &str) {
-    warn(h, &tf!("Не удалось запустить {}", "Couldn't start {}", ar: "تعذر بدء {}", ja: "{} を起動できませんでした", pt: "Não foi possível iniciar {}", zh: "无法启动 {}", es: "No se pudo iniciar {}", tw: "無法啟動 {}", uk: "Не вдалося запустити {}", fr: "Impossible de démarrer {}", de: "{} konnte nicht gestartet werden", tr: "{} başlatılamadı", pl: "Nie udało się uruchomić {}", what));
+    warn(h, &tf!("Не удалось запустить {}", "Couldn't start {}", ar: "تعذر بدء {}", ja: "{} を起動できませんでした", pt: "Não foi possível iniciar {}", zh: "无法启动 {}", es: "No se pudo iniciar {}", tw: "無法啟動 {}", uk: "Не вдалося запустити {}", fr: "Impossible de démarrer {}", de: "{} konnte nicht gestartet werden", tr: "{} başlatılamadı", pl: "Nie udało się uruchomić {}", cs: "{} nelze spustit", ko: "{}을(를) 시작할 수 없습니다", what));
 }
 
 /// "Open with…" for one file. Windows' picker first (when Explorer is the shell); without Explorer our own list at the pointer.
 /// Windows' own picker (`OpenWith.exe -Embedding`) returns > 32 without showing a window when Explorer is not the shell (#3559, #3710).
 pub(crate) fn open_with(h: HWND, file: &Path) {
+    if ui::own_head() { return unsafe { appchooser::choose(h, file) }; }
     if winrust_common::settings::explorer_ready() {
         let before = sh::top_windows();
         let r = unsafe { ShellExecuteW(h, w("openas").as_ptr(), w(&file.to_string_lossy()).as_ptr(), ptr::null(), ptr::null(), SW_SHOWNORMAL) } as usize;
@@ -192,7 +202,7 @@ pub(crate) fn open_with(h: HWND, file: &Path) {
             if bitmap.is_null() { menu::item(m, i + 1, "\u{E7AC}", name, false); } else { menu::item_icon(m, i + 1, name, bitmap); bitmaps.push(bitmap); }
         }
         if !found.is_empty() { menu::sep(m); }
-        menu::item(m, MENU_OTHER as usize, "\u{E712}", t!("Выбрать другое приложение на этом компьютере…", "Choose another app on this PC…", ar: "اختيار تطبيق آخر على هذا الكمبيوتر…", ja: "この PC で別のアプリを選択…", pt: "Escolher outro aplicativo neste PC…", zh: "在这台电脑上选择其他应用…", es: "Elegir otra aplicación en este equipo…", de: "Andere App auf diesem PC auswählen …", fr: "Choisir une autre application sur ce PC…", tr: "Bu bilgisayarda başka bir uygulama seç…", tw: "在此電腦上選擇其他應用程式…", uk: "Обрати іншу програму на цьому комп'ютері…", pl: "Wybierz inną aplikację na tym komputerze…"), false);
+        menu::item(m, MENU_OTHER as usize, "\u{E712}", t!("Выбрать другое приложение на этом компьютере…", "Choose another app on this PC…", ar: "اختيار تطبيق آخر على هذا الكمبيوتر…", ja: "この PC で別のアプリを選択…", pt: "Escolher outro aplicativo neste PC…", zh: "在这台电脑上选择其他应用…", es: "Elegir otra aplicación en este equipo…", de: "Andere App auf diesem PC auswählen …", fr: "Choisir une autre application sur ce PC…", tr: "Bu bilgisayarda başka bir uygulama seç…", tw: "在此電腦上選擇其他應用程式…", uk: "Обрати іншу програму на цьому комп'ютері…", pl: "Wybierz inną aplikację na tym komputerze…", cs: "Vybrat jinou aplikaci v tomto počítači…", ko: "이 PC에서 다른 앱 선택…"), false);
         let id = menu::track_at(h, m, None);
         for b in bitmaps { DeleteObject(b as _); }
         match id {
@@ -222,6 +232,13 @@ mod tests {
     fn two_handlers_without_an_exe_are_not_twins_unless_they_share_the_name() {
         let f = found(&[("A", ""), ("B", ""), (" a ", "")]);
         assert_eq!(menu_order(&f), vec![0, 1]);
+    }
+
+    #[test]
+    fn our_programs_have_a_name_by_what_they_open() {
+        assert!(own_name(r"C:\Program Files\photoview\PhotoView.exe", "png").is_some());
+        assert_ne!(own_name(r"C:\x\wintools.exe", "TXT"), own_name(r"C:\x\wintools.exe", "mp3"));
+        assert_eq!([own_name(r"C:\x\wintools.exe", "xyz"), own_name(r"C:\Windows\notepad.exe", "txt")], [None, None]);
     }
 
     #[test]

@@ -74,6 +74,9 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             winrust_common::icons::apply(hwnd, 1);
             return 0;
         }
+        if let Some(r) = crate::tahoe::message(hwnd, msg, wp, lp) {
+            return r;
+        }
         if let Some(r) = slides::message(hwnd, msg, wp).or_else(|| buttons::message(hwnd, msg, wp, lp)).or_else(|| anim::message(hwnd, msg, lp)) {
             return r;
         }
@@ -133,7 +136,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                             a.immediate_hq = true;
                             (a.img, a.has_alpha, a.note) = (Some(Arc::new(i)), alpha, String::new())
                         }
-                        Err(e) => (a.img, a.has_alpha, a.note) = (None, false, winrust_common::tf!("Не удалось открыть это изображение: {}", "Cannot open this picture: {}", ar: "تعذّر فتح هذه الصورة: {}", ja: "この画像を開けません: {}", pt: "Não foi possível abrir esta imagem: {}", zh: "无法打开这张图片：{}", es: "No se puede abrir esta imagen: {}", de: "Dieses Bild kann nicht geöffnet werden: {}", fr: "Impossible d’ouvrir cette image : {}", tr: "Bu resim açılamadı: {}", tw: "無法開啟此圖片：{}", uk: "Не вдалося відкрити це зображення: {}", pl: "Nie można otworzyć tego obrazu: {}", e)),
+                        Err(e) => (a.img, a.has_alpha, a.note) = (None, false, winrust_common::tf!("Не удалось открыть это изображение: {}", "Cannot open this picture: {}", ar: "تعذّر فتح هذه الصورة: {}", ja: "この画像を開けません: {}", pt: "Não foi possível abrir esta imagem: {}", zh: "无法打开这张图片：{}", es: "No se puede abrir esta imagen: {}", de: "Dieses Bild kann nicht geöffnet werden: {}", fr: "Impossible d’ouvrir cette image : {}", tr: "Bu resim açılamadı: {}", tw: "無法開啟此圖片：{}", uk: "Не вдалося відкрити це зображення: {}", pl: "Nie można otworzyć tego obrazu: {}", cs: "Tento obrázek nelze otevřít: {}", ko: "이 사진을 열 수 없습니다: {}", e)),
                     });
                     InvalidateRect(hwnd, null(), 0);
                     title(hwnd);
@@ -197,7 +200,8 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                     a.immediate_hq = false;
                     if let (Some(i), Some((z, vx, vy))) = (&a.img, view(a, cw, ch)) {
                         let (w, h) = (i.w as f64 * z, i.h as f64 * z);
-                        a.off = (crate::kept(vx - (cw - w) / 2.0 + (x - px) as f64, w, cw), crate::kept(vy - (ch - h) / 2.0 + (y - py) as f64, h, ch));
+                        let (top, ch) = crate::tahoe::area(a, ch);
+                        a.off = (crate::kept(vx - (cw - w) / 2.0 + (x - px) as f64, w, cw), crate::kept(vy - top - (ch - h) / 2.0 + (y - py) as f64, h, ch));
                     }
                     a.drag = Some((x, y));
                     true

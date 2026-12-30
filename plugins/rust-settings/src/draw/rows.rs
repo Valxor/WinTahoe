@@ -49,7 +49,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
             }
             let first = i == 0 || heads[i - 1];
             glass::with_canvas(mem, |g| {
-                if !first && !matches!(row, Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(1..) | Row::Arrange(1..) | Row::BarPreview(_, 1..) | Row::BarPosition(1..) | Row::BarMenuItem(_, true, _) | Row::Detail(_)) {
+                if !first && !matches!(row, Row::Walls(..) | Row::Swatches(_) | Row::Preview(1..) | Row::Arrange(1..) | Row::BarPreview(_, 1..) | Row::BarPosition(1..) | Row::BarMenuItem(_, true, _) | Row::Detail(_)) {
                     glass::fill_rounded_on(g, RECT { bottom: r.top + 1, ..inner }, t.fg, 0.09, 0);
                 }
                 if found == Some(i) {
@@ -81,8 +81,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     if is_new { menu_ui::paint_new_chip(mem, ink, a, &t, r, inner.left, inner.right - p(58), label, hint.is_some(), &p); }
                     switch(i, inner, r, value_switch(i, || Some(is_on(sys::dword(HKEY_CURRENT_USER, key, name), *on_when, *default))));
                 }
-                Row::Switch(label, value, op) => {
-                    let hint = if t.themed && matches!(op, Op::Aurora) { Some(look::colors::original_hint()) } else { hint };
+                Row::Switch(label, value, _) => {
                     let v = value_switch(i, value);
                     let lr = if hint.is_some() { RECT { right: inner.right - p(58), ..inner } } else { switch_text(inner) };
                     row_label(ink, label, hint, r, lr, if v.is_some() { t.fg } else { t.dim }, t.dim, &p);
@@ -113,27 +112,12 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                         ink.icon(13.0, "\u{E73E}", inner, color, DT_RIGHT);
                     }
                 }
-                Row::Progress(label, pct) => {
-                    let pct_s = format!("{pct}%");
-                    let pw = text_width(mem, body, &pct_s);
-                    let top_r = RECT { top: r.top + p(6), bottom: r.top + p(28), ..inner };
-                    ink.body(14.5, label, RECT { right: top_r.right - pw - p(12), ..top_r }, t.fg, DT_LEFT);
-                    ink.body(14.5, &pct_s, top_r, t.accent, DT_RIGHT);
-                    let bar = RECT { left: inner.left, top: r.bottom - p(14), right: inner.right, bottom: r.bottom - p(8) };
-                    let w = (bar.right - bar.left) * i32::from((*pct).min(100)) / 100;
-                    glass::with_canvas(mem, |g| {
-                        glass::fill_rounded_on(g, bar, t.fg, 0.14, rd(6));
-                        glass::fill_rounded_on(g, RECT { right: bar.left + w, ..bar }, t.accent, 1.0, rd(6));
-                    });
-                }
                 Row::Cycle(label, value, op) => {
                     let chev = !matches!(op, Op::Nop | Op::Hidden) && (listed(*op) || !matches!(op, Op::Topology));
                     let vr = RECT { right: inner.right - if chev { p(22) } else { 0 }, ..inner };
-                    let gallery = matches!(op, Op::Gallery);
-                    let open = if gallery { matches!(pg.rows.get(i + 1), Some(Row::Styles(0))) }
-                        else { a.pick.as_ref().is_some_and(|pk| pk.row == i) };
+                    let open = a.pick.as_ref().is_some_and(|pk| pk.row == i);
                     let value = value_text(i, || if let Op::AppOut(pid) = op { audio::app_out::text(*pid) } else { value() });
-                    let list = gallery || listed(*op);
+                    let list = listed(*op);
                     let fw = if list || hint.is_some() || t.themed { (text_width(mem, body, &value) + p(42)).min((inner.right - inner.left) * 3 / 5) } else { 0 };
                     let lr = if hint.is_some() || t.themed { RECT { right: (inner.right - fw - p(10)).max(inner.left), ..inner } } else { inner };
                     row_label(ink, label, hint, r, lr, if matches!(op, Op::Hidden) { t.accent } else { t.fg }, t.dim, &p);
@@ -190,7 +174,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     }
                     let tl = inner.left + p(34);
                     ink.body(14.5, &nw.ssid, RECT { left: tl, top: r.top + p(7), right: inner.right - p(52), bottom: r.top + p(29) }, t.fg, DT_LEFT);
-                    let sub = if busy { t!("Подключение…", "Connecting…", ar: "جارٍ الاتصال…", ja: "接続中…", pt: "Conectando…", zh: "正在连接…", es: "Conectando…", de: "Verbindung wird hergestellt …", fr: "Connexion…", tr: "Bağlanıyor…", tw: "正在連線…", uk: "Підключення…", pl: "Łączenie…").into() } else { note.clone() };
+                    let sub = if busy { t!("Подключение…", "Connecting…", ar: "جارٍ الاتصال…", ja: "接続中…", pt: "Conectando…", zh: "正在连接…", es: "Conectando…", de: "Verbindung wird hergestellt …", fr: "Connexion…", tr: "Bağlanıyor…", tw: "正在連線…", uk: "Підключення…", pl: "Łączenie…", cs: "Připojování…", ko: "연결 중…").into() } else { note.clone() };
                     ink.body(12.0, &sub, RECT { left: tl, top: r.top + p(27), right: inner.right - p(52), bottom: r.bottom - p(7) }, if busy { t.accent } else if nw.connected { connected } else { t.dim }, DT_LEFT);
                     if nw.connected {
                         ink.icon(13.0, "\u{E73E}", inner, connected, DT_RIGHT);
@@ -222,22 +206,14 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     (ink.clip, _) = (whole, RestoreDC(mem, sv));
                 }
                 Row::Walls(line, half) => walls_row(mem, a, &t, ink, r, line, *half, &mut playing),
-                Row::Styles(k) | Row::Swatches(k) => {
+                Row::Swatches(k) => {
                     // drawn whole in each of its two rows, clipped to it
                     let top = r.top - p(ROW_H * (*k % 2) as i32);
                     let sv = SaveDC(mem);
                     IntersectClipRect(mem, r.left, r.top, r.right, r.bottom);
                     let whole = ink.clip;
                     ink.clip = RECT { left: r.left, top: r.top.max(whole.top), right: r.right, bottom: r.bottom.min(whole.bottom) };
-                    if matches!(row, Row::Swatches(_)) {
-                        look::swatches(mem, ink, RECT { top, ..r }, &t, a.dpi);
-                    } else {
-                        let w = (r.right - r.left) / look::GALLERY_COLS as i32;
-                        for c in 0..look::GALLERY_COLS {
-                            let x = r.left + w * c as i32;
-                            look::card(mem, ink, RECT { left: x, top, right: x + w, bottom: top + p(ROW_H * 2) }, *k as usize / 2 * look::GALLERY_COLS + c, &t, a.dpi);
-                        }
-                    }
+                    look::swatches(mem, ink, RECT { top, ..r }, &t, a.dpi);
                     ink.clip = whole;
                     RestoreDC(mem, sv);
                 }

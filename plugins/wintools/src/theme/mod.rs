@@ -52,14 +52,17 @@ fn brush() -> HBRUSH {
     brush
 }
 
-/// The darker band behind notepad's tabs; the title bar takes it too.
 /// Whether a tab this wide has its closing cross: a narrow one would be little else, so there only the current one has it.
 pub fn tab_cross(width: i32, active: bool) -> bool {
     active || width >= px(70)
 }
 
+/// The darker band behind notepad's tabs; the title bar takes it too.
 pub fn strip() -> u32 {
     let p = pal();
+    if crate::frame::on() {
+        return p.bg;
+    }
     crate::anim::mix(p.bg, 0, if style::style().light() { 0.06 } else { 0.3 })
 }
 
@@ -103,6 +106,15 @@ pub fn add_menu_label(s: &str) -> usize {
         m.push((s.to_string(), false));
         m.len() - 1
     })
+}
+
+/// The label of item `i` of `menu`.
+pub fn menu_label(menu: HMENU, i: u32) -> String {
+    let mut it: MENUITEMINFOW = unsafe { std::mem::zeroed() };
+    it.cbSize = size_of::<MENUITEMINFOW>() as u32;
+    it.fMask = MIIM_DATA;
+    unsafe { GetMenuItemInfoW(menu, i, 1, &mut it) };
+    MENU.with_borrow(|m| m.get(it.dwItemData).map_or(String::new(), |e| e.0.clone()))
 }
 
 pub fn mark_checkable_menu(menu: HMENU) {
@@ -162,16 +174,19 @@ unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
         unsafe { SetWindowSubclass(h, Some(edge_proc), 2, 0) };
     }
     match class.as_str() {
+        "combobox" => tahoe::combo(h),
         "richedit50w" => colour(h),
         "syslistview32" => {
             send(h, LVM_SETBKCOLOR, 0, p.bg as isize);
             send(h, LVM_SETTEXTBKCOLOR, 0, p.bg as isize);
             send(h, LVM_SETTEXTCOLOR, 0, p.text as isize);
             unsafe { SetWindowSubclass(h, Some(header_proc), 2, 0) };
+            rows::roomy(h);
         }
         "systreeview32" => {
-            send(h, TVM_SETBKCOLOR, 0, p.bg as isize);
+            send(h, TVM_SETBKCOLOR, 0, rows::tree_back(h) as isize);
             send(h, TVM_SETTEXTCOLOR, 0, p.text as isize);
+            rows::roomy_tree(h);
         }
         _ => {}
     }
@@ -245,6 +260,9 @@ unsafe extern "system" fn post_restyle(h: HWND, _: LPARAM) -> i32 {
 }
 
 mod paint;
+mod rows;
+mod tahoe;
+pub use rows::{Skin, set_skin};
 use paint::{draw_button, draw_menu, edge_proc, header_proc, measure_menu};
 
 unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
@@ -258,6 +276,7 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
     }
     unsafe {
         match msg {
+            WM_ERASEBKGND if crate::frame::on() && crate::frame::decor(h).is_some() => return 1, // painted whole by the tool
             WM_ERASEBKGND => {
                 let mut r: RECT = std::mem::zeroed();
                 GetClientRect(h, &mut r);
@@ -266,6 +285,12 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
             }
             WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC | WM_CTLCOLORLISTBOX | WM_CTLCOLORBTN => {
                 SetTextColor(wp as HDC, pal().text);
+                if crate::frame::is_pill(lp as HWND) {
+                    let c = crate::frame::pill_colour();
+                    SetBkColor(wp as HDC, c);
+                    SetDCBrushColor(wp as HDC, c);
+                    return GetStockObject(DC_BRUSH) as LRESULT;
+                }
                 SetBkColor(wp as HDC, pal().bg);
                 return brush() as LRESULT;
             }
@@ -278,7 +303,7 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
                 return 1;
             }
             WM_NOTIFY if (*(lp as *const NMHDR)).code == NM_CUSTOMDRAW => {
-                if let Some(r) = draw_button(&*(lp as *const NMCUSTOMDRAW)) {
+                if let Some(r) = draw_button(&*(lp as *const NMCUSTOMDRAW)).or_else(|| rows::draw(lp)) {
                     return r;
                 }
             }

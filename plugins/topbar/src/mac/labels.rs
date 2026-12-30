@@ -55,10 +55,14 @@ pub(crate) unsafe fn real_name(exe: &str, w: HWND, pin_id: &str) -> String {
             .or_else(|| family.as_ref().filter(|_| id.is_empty()).and_then(|f| ids.iter().find(|(k, _)| k.starts_with(f.as_str())).map(|(_, v)| v)))
             .cloned()
     });
+    let file = low.rsplit('\\').next().unwrap_or("");
+    if crate::mac() && matches!(file, "explorer.exe" | "rust-explorer.exe") {
+        return FINDER.to_string();
+    }
     match found {
         Some(n) => n,
         None if low.is_empty() || is_host(exe) => String::new(),
-        None if low.ends_with("\\explorer.exe") => t!("Проводник", "File Explorer", ar: "مستكشف الملفات", ja: "エクスプローラー", pt: "Explorador de Arquivos", zh: "文件资源管理器", es: "Explorador de archivos", tw: "檔案總管", uk: "Провідник", fr: "Explorateur de fichiers", de: "Datei-Explorer", tr: "Dosya Gezgini", pl: "Eksplorator plików").into(),
+        None if low.ends_with("\\explorer.exe") => t!("Проводник", "File Explorer", ar: "مستكشف الملفات", ja: "エクスプローラー", pt: "Explorador de Arquivos", zh: "文件资源管理器", es: "Explorador de archivos", tw: "檔案總管", uk: "Провідник", fr: "Explorateur de fichiers", de: "Datei-Explorer", tr: "Dosya Gezgini", pl: "Eksplorator plików", cs: "Průzkumník souborů", ko: "파일 탐색기").into(),
         None => app_name(exe),
     }
 }
@@ -80,7 +84,7 @@ pub(super) unsafe fn button_app(i: usize) -> Option<(String, HWND, String, Strin
 /// The name label of dock button `i`: the app's name (not a window title, as on a Mac).
 pub(crate) unsafe fn label(i: i32) -> String {
     if i == 0 {
-        return t!("Пуск", "Start", ar: "ابدأ", ja: "スタート", pt: "Iniciar", zh: "开始", es: "Iniciar", tw: "開始", uk: "Пуск", fr: "Démarrer", de: "Start", tr: "Başlat", pl: "Start").into();
+        return t!("Пуск", "Start", ar: "ابدأ", ja: "スタート", pt: "Iniciar", zh: "开始", es: "Iniciar", tw: "開始", uk: "Пуск", fr: "Démarrer", de: "Start", tr: "Başlat", pl: "Start", ko: "시작", cs: "Start").into();
     }
     let Some((exe, w, pin_id, stem)) = button_app(i as usize) else { return String::new() };
     let is_doc = BTNS.with_borrow(|b| b.get(i as usize).and_then(|b| b.pin))
@@ -108,6 +112,6 @@ pub(crate) unsafe fn clock_line() -> String {
     }
     let t = display_now(); // the clock's own time zone, as the time beside it
     let mut b = [0u16; 40];
-    let n = GetDateFormatW(0x0400, 0, &t, wide("ddd d").as_ptr(), b.as_mut_ptr(), 40).max(1) as usize - 1;
+    let n = GetDateFormatW(winrust_common::date_locale(), 0, &t, wide("ddd d").as_ptr(), b.as_mut_ptr(), 40).max(1) as usize - 1;
     format!("{}  \u{2022}  {}", clock_texts().0, String::from_utf16_lossy(&b[..n]))
 }

@@ -6,7 +6,7 @@ use super::nav_pins::NAV;
 pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     let (active_list, main_list, glist) = ST.with(|c| c.try_borrow().map_or((ptr::null_mut(), ptr::null_mut(), ptr::null_mut()), |s| (s.list, s.main_list, s.glist)));
     let nav = NAVWND.get() as HWND;
-    let (top, status) = (chrome_height(cw), sc(STATUS_H));
+    let status = sc(STATUS_H);
     let (mut nc_w, mut rest, mut old_client_w) = (0, 0, 0);
     let main_details = !main_list.is_null() && SendMessageW(main_list, LVM_GETVIEW, 0, 0) == LV_VIEW_DETAILS as isize;
     if !main_list.is_null() {
@@ -23,7 +23,12 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
         let max_nw = (cw - rest - nc_w - sc(80) - sc(LIST_MARGIN)).max(sc(NAV_MIN_W));
         nw = nw.min(max_nw);
     }
+    let finder = finder::on();
+    let left = if finder { nw } else { 0 };
+    let top = own_height(cw - left);
     let h = (ch - top - status).max(0);
+    // the Finder's sidebar runs from the traffic lights to the window's bottom
+    let (nav_top, nav_h) = if finder { (finder::head(), (ch - finder::head()).max(0)) } else { (top, h) };
     let lx = nw + sc(LIST_MARGIN);
     let side = crate::details::window();
     let dw = crate::details::pane_w((cw - sc(LIST_MARGIN)).max(0), nw);
@@ -38,6 +43,11 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     NAV_LAST_NW.set(nw);
     NAV_LAST_DW.set(dw);
     LAST_SIZE.set((cw, ch));
+    if finder && prev_nw != nw {
+        let chrome = ST.with(|c| c.try_borrow().map_or(ptr::null_mut(), |s| s.tab));
+        MoveWindow(chrome, left, 0, cw - left, top, 1);
+        InvalidateRect(GetParent(nav), ptr::null(), 0);
+    }
     let _gm = overlays::layout_guard(main_list);
     let _gg = overlays::layout_guard(glist);
     // Live resize (drag / animation): the list moves sideways by the same amount its Name column changes, so Date, Type and
@@ -51,7 +61,7 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     let count = 1 + (!main_list.is_null() as i32) + (!glist.is_null() as i32) + (!side.is_null() as i32);
     let mut hdwp = BeginDeferWindowPos(count);
     if !hdwp.is_null() {
-        hdwp = DeferWindowPos(hdwp, nav, ptr::null_mut(), 0, top, nw, h, SWP_NOZORDER | SWP_NOACTIVATE);
+        hdwp = DeferWindowPos(hdwp, nav, ptr::null_mut(), 0, nav_top, nw, nav_h, SWP_NOZORDER | SWP_NOACTIVATE);
         if !hdwp.is_null() && !side.is_null() {
             hdwp = DeferWindowPos(hdwp, side, ptr::null_mut(), cw - dw, top, dw, h, SWP_NOZORDER | SWP_NOACTIVATE | if live { SWP_NOCOPYBITS } else { 0 });
         }
@@ -63,7 +73,7 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
         }
         if !hdwp.is_null() { EndDeferWindowPos(hdwp); }
     } else {
-        MoveWindow(nav, 0, top, nw, h, 1);
+        MoveWindow(nav, 0, nav_top, nw, nav_h, 1);
         if !side.is_null() { MoveWindow(side, cw - dw, top, dw, h, 1); }
         if !main_list.is_null() { MoveWindow(main_list, lx, top, new_list_w, h, 1); }
         if !glist.is_null() { MoveWindow(glist, lx, top, new_list_w, h, 1); }
@@ -102,6 +112,12 @@ pub(crate) unsafe fn relayout_pane(h: HWND) {
 /// Chrome on top, the pane on the left (hidden when the window is narrow), the list takes the rest.
 pub unsafe fn layout_children(cw: i32, ch: i32) {
     let chrome = ST.with(|c| c.try_borrow().map_or(ptr::null_mut(), |s| s.tab));
+    if finder::on() {
+        layout_nav_and_list(cw, ch); // it decides how wide the sidebar is
+        let left = finder::chrome_left();
+        MoveWindow(chrome, left, 0, cw - left, chrome_height(cw), 1);
+        return;
+    }
     MoveWindow(chrome, 0, 0, cw, chrome_height(cw), 1);
     layout_nav_and_list(cw, ch);
 }

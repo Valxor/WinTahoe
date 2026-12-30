@@ -178,7 +178,7 @@ pub(super) unsafe fn cal_clock_time(t: &SYSTEMTIME) -> String {
 /// Full localized date line shown under the Calendar live clock.
 pub(super) unsafe fn cal_clock_date(t: &SYSTEMTIME) -> String {
     let mut buf = [0u16; 80];
-    let n = GetDateFormatW(0x0400, 2 /* DATE_LONGDATE */, t, null(), buf.as_mut_ptr(), buf.len() as i32);
+    let n = GetDateFormatW(winrust_common::date_locale(), 2 /* DATE_LONGDATE */, t, null(), buf.as_mut_ptr(), buf.len() as i32);
     if n > 1 {
         String::from_utf16_lossy(&buf[..n as usize - 1])
     } else {

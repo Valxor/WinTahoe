@@ -2,10 +2,10 @@ use super::*;
 use super::capture::{ASIDE, Area, AsideSet, CACHE, bar_capture_area, take_look};
 use super::fade::{Cache, fade_frame_with};
 use super::tilt_fill::{TILT, Tilt, tilted};
-use super::gpu::{FAILS, PAUSED, READY, STATE, TX, stop_worker};
+use super::worker::{FAILS, PAUSED, READY, STATE, TX, stop_worker};
 
 
-static GPU_STATE_LOCK: Mutex<()> = Mutex::new(());
+static WORKER_LOCK: Mutex<()> = Mutex::new(());
 
 /// The dock's frame over new glass: shown once more as it was, then on its way, then the new frame.
 #[test]
@@ -162,10 +162,10 @@ fn a_window_is_hidden_from_copies_by_another_thread() {
 /// A panel is a new window each time it opens: the pictures of the closed ones must not pile up.
 #[test]
 fn closed_windows_leave_no_pictures() {
-    let _guard = GPU_STATE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = WORKER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut px = vec![0u32; 8 * 4];
     for id in [0x7771usize, 0x7772, 0x7773] {
-        // no such windows; a label needs no GPU
+        // no such windows; a label needs no worker
         unsafe { base(id as HWND, px.as_mut_ptr(), 8, 4, 0, Mat::Label, false) };
     }
     assert_eq!(CACHE.with_borrow(|c| c.keys().copied().collect::<Vec<_>>()), [0x7773]);
@@ -228,48 +228,48 @@ fn forget_removes_window_from_aside_and_tilt_without_touching_others() {
 }
 
 #[test]
-fn gpu_miss_policy_prevents_wm_paint_storms_and_pauses_wedged_worker() {
-    use super::gpu::{GpuMiss, miss_action};
+fn miss_policy_prevents_wm_paint_storms_and_pauses_wedged_worker() {
+    use super::worker::{Miss, miss_action};
     // Queue full or bad/empty pixels (e.g. lost device or wedged worker): never trigger tight WM_PAINT retry, pause quickly.
     let mut fails = 0;
     for step in 0..4 {
-        let (next, pause, retry) = miss_action(GpuMiss::QueueFull, fails, true, true);
+        let (next, pause, retry) = miss_action(Miss::QueueFull, fails, true, true);
         assert!(!retry, "queue-full must never immediately re-invalidate inside WM_PAINT");
         assert_eq!(pause, step == 3);
         fails = next;
     }
     assert_eq!(fails, 0);
 
-    let (next, pause, retry) = miss_action(GpuMiss::BadReply, 750, true, true);
+    let (next, pause, retry) = miss_action(Miss::BadReply, 750, true, true);
     assert_eq!((next, pause, retry), (0, true, false));
 
     // Pending job: wait for worker's own InvalidateRect; pause once hung.
-    assert_eq!(miss_action(GpuMiss::Pending { hung: false, waited_ms: 150 }, 0, true, true), (151, false, false));
-    assert_eq!(miss_action(GpuMiss::Pending { hung: true, waited_ms: 0 }, 0, true, true), (0, true, false));
+    assert_eq!(miss_action(Miss::Pending { hung: false, waited_ms: 150 }, 0, true, true), (151, false, false));
+    assert_eq!(miss_action(Miss::Pending { hung: true, waited_ms: 0 }, 0, true, true), (0, true, false));
 
     // Superseded job: retries once only when worker is healthy, visible, and not paused.
-    assert_eq!(miss_action(GpuMiss::Superseded, 0, true, true), (1, false, true));
-    assert_eq!(miss_action(GpuMiss::Superseded, 0, true, false), (1, false, false));
-    assert_eq!(miss_action(GpuMiss::Superseded, 0, false, true), (1, false, false));
-    assert_eq!(miss_action(GpuMiss::Superseded, 999, true, true), (0, true, false));
+    assert_eq!(miss_action(Miss::Superseded, 0, true, true), (1, false, true));
+    assert_eq!(miss_action(Miss::Superseded, 0, true, false), (1, false, false));
+    assert_eq!(miss_action(Miss::Superseded, 0, false, true), (1, false, false));
+    assert_eq!(miss_action(Miss::Superseded, 999, true, true), (0, true, false));
 
     // Disconnected/unavailable worker pauses immediately without retrying.
-    assert_eq!(miss_action(GpuMiss::Unavailable, 0, true, true), (0, true, false));
+    assert_eq!(miss_action(Miss::Unavailable, 0, true, true), (0, true, false));
 }
 
 #[test]
-fn needs_gpu_requires_both_glass_style_and_liquid_flag() {
-    assert!(needs_gpu(true, true));
-    assert!(!needs_gpu(true, false));
-    assert!(!needs_gpu(false, true));
-    assert!(!needs_gpu(false, false));
+fn needs_worker_requires_both_glass_style_and_liquid_flag() {
+    assert!(needs_worker(true, true));
+    assert!(!needs_worker(true, false));
+    assert!(!needs_worker(false, true));
+    assert!(!needs_worker(false, false));
 }
 
-/// Switching Oxid -> Normal -> Oxid drops the GPU channel, surface caches, and tilt frame, then re-enters cleanly.
+/// Switching Oxid -> Normal -> Oxid drops the worker channel, surface caches, and tilt frame, then re-enters cleanly.
 #[test]
-fn oxid_teardown_releases_gpu_cache_and_tilt_and_reenters_cleanly() {
-    let _guard = GPU_STATE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    // Seed active GPU worker state, surface cache, and tilt frame buffer.
+fn oxid_teardown_releases_worker_cache_and_tilt_and_reenters_cleanly() {
+    let _guard = WORKER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    // Seed active glass worker state, surface cache, and tilt frame buffer.
     let (tx1, rx1) = sync_channel(1);
     *TX.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx1);
     STATE.store(2, Relaxed);
@@ -281,22 +281,22 @@ fn oxid_teardown_releases_gpu_cache_and_tilt_and_reenters_cleanly() {
     unsafe { base(id, px.as_mut_ptr(), 8, 4, 0, Mat::Label, false) };
     TILT.with_borrow_mut(|m| m.insert(id as isize, Tilt { k: 0.5, frame: vec![0xFF44_5566; 32], w: 8, h: 4 }));
 
-    // Disabling liquid glass while staying in glass style drops only the GPU worker, keeping surface caches.
+    // Disabling liquid glass while staying in glass style drops only the glass worker, keeping surface caches.
     stop_worker();
-    assert!(matches!(rx1.try_recv(), Err(TryRecvError::Disconnected)), "stop_worker must drop the GPU channel sender");
+    assert!(matches!(rx1.try_recv(), Err(TryRecvError::Disconnected)), "stop_worker must drop the worker channel sender");
     assert_eq!(STATE.load(Relaxed), 0);
     assert!(!READY.load(Relaxed));
     assert_eq!(FAILS.load(Relaxed), 0);
     assert_eq!(PAUSED.load(Relaxed), 0);
     assert!(!CACHE.with_borrow(|c| c.is_empty()), "stop_worker keeps surface caches for non-liquid glass");
 
-    // Re-seed GPU worker and perform full Oxid -> Normal teardown via stop().
+    // Re-seed glass worker and perform full Oxid -> Normal teardown via stop().
     let (tx2, rx2) = sync_channel(1);
     *TX.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx2);
     STATE.store(2, Relaxed);
     READY.store(true, Relaxed);
     stop();
-    assert!(matches!(rx2.try_recv(), Err(TryRecvError::Disconnected)), "stop must drop the GPU channel sender");
+    assert!(matches!(rx2.try_recv(), Err(TryRecvError::Disconnected)), "stop must drop the worker channel sender");
     assert_eq!(STATE.load(Relaxed), 0);
     assert!(!READY.load(Relaxed));
     assert!(CACHE.with_borrow(|c| c.is_empty()), "stop must clear cached glass surfaces");
@@ -309,22 +309,24 @@ fn oxid_teardown_releases_gpu_cache_and_tilt_and_reenters_cleanly() {
     assert!(CACHE.with_borrow(|c| c.is_empty()));
 }
 
-/// Needs a graphics adapter: `cargo test -p topbar --bin topbar gpu_ -- --ignored`
 #[test]
-#[ignore]
-fn gpu_can_be_let_go_and_started_again() {
-    let wait = || {
-        let t0 = std::time::Instant::now();
-        while !ready() {
-            assert!(t0.elapsed() < Duration::from_secs(60), "no GPU");
-            std::thread::sleep(Duration::from_millis(50));
-        }
+fn the_worker_can_be_let_go_and_started_again() {
+    let _guard = WORKER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let ask = || {
+        let (w, h) = (90u32, 60u32);
+        let job = super::worker::Job { hwnd: 0, w, h, ppp: 1.0, bg: vec![120; (w * h * 4) as usize], shape: [10.0, 10.0, 70.0, 40.0, 12.0], mat: Mat::Panel, tint: 0.35, clarity: 0.4, light: true };
+        let (reply, got) = sync_channel(1);
+        TX.lock().unwrap_or_else(|e| e.into_inner()).as_ref().unwrap().send((job, reply)).unwrap();
+        got.recv_timeout(Duration::from_secs(20)).unwrap()
     };
-    warm();
-    wait();
-    stop();
-    assert!(!ready());
-    warm();
-    wait();
-    stop();
+    for _ in 0..2 {
+        warm();
+        assert!(ready(), "at once: no surface is ever plain");
+        let px = ask();
+        let at = |x: usize, y: usize| px[(y * 90 + x) * 4];
+        assert_eq!((at(2, 2), at(88, 30)), (120, 120), "nothing changes beside the glass");
+        assert!(at(45, 30) > 190, "light glass over grey");
+        stop();
+        assert!(!ready());
+    }
 }

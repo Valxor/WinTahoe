@@ -15,6 +15,11 @@ pub(crate) fn on() -> bool { ON.load(Relaxed) }
 /// Remembers the choice for the next windows; this one shows it at once.
 pub(crate) fn toggle() {
     crate::flip_marker(&marker());
+    follow();
+}
+
+/// Reads the choice again and shows it.
+pub(crate) fn follow() {
     load();
     let (main, grouped) = ST.with_borrow(|st| (st.main_list, st.glist));
     for l in [main, grouped] {
@@ -23,7 +28,7 @@ pub(crate) fn toggle() {
     }
 }
 
-pub(crate) fn label() -> &'static str { t!("Флажки элементов", "Item check boxes", ja: "項目チェック ボックス", pt: "Caixas de seleção de item", zh: "项目复选框", es: "Casillas de elemento", de: "Elementkontrollkästchen", fr: "Cases à cocher des éléments", tr: "Öğe onay kutuları", tw: "項目核取方塊", ko: "항목 확인란", uk: "Прапорці елементів", ar: "مربعات اختيار العناصر", pl: "Pola wyboru elementów") }
+pub(crate) fn label() -> &'static str { t!("Флажки элементов", "Item check boxes", ja: "項目チェック ボックス", pt: "Caixas de seleção de item", zh: "项目复选框", es: "Casillas de elemento", de: "Elementkontrollkästchen", fr: "Cases à cocher des éléments", tr: "Öğe onay kutuları", tw: "項目核取方塊", ko: "항목 확인란", uk: "Прапорці елементів", ar: "مربعات اختيار العناصر", pl: "Pola wyboru elementów", cs: "Zaškrtávací políčka položek") }
 
 const PX: i32 = 16;
 

@@ -6,11 +6,13 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Mutex;
 use winrust_common::startmenu::{self, StartLayout, StartPrefs};
 
-type Stamp = Option<(std::time::SystemTime, u64)>;
+type Stamp = (bool, Option<(std::time::SystemTime, u64)>); // the macOS style has other defaults, then the file's state
 static STATE: Mutex<Option<(Stamp, StartPrefs)>> = Mutex::new(None);
 static GENERATION: AtomicU64 = AtomicU64::new(1);
 
-fn stamp() -> Stamp {
+fn stamp() -> Stamp { (crate::mac(), file_stamp()) }
+
+fn file_stamp() -> Option<(std::time::SystemTime, u64)> {
     let p = startmenu::path()?;
     let m = std::fs::metadata(p).ok()?;
     Some((m.modified().ok()?, m.len()))

@@ -21,7 +21,7 @@ pub(super) struct Composing {
     pub(super) shown: std::ops::Range<usize>, // where the unfinished text stands
 }
 pub(super) fn history_h(s: &St) -> i32 {
-    if s.run || s.edit.history.is_empty() { 0 } else { HISTORY_H }
+    if s.run || s.spot || s.edit.history.is_empty() { 0 } else { HISTORY_H }
 }
 pub(super) fn chip(i: usize, n: usize, scale: f32) -> RECT {
     let p = |v: i32| (v as f32 * scale).round() as i32;

@@ -1,5 +1,5 @@
 //! O widget de uma barra: estado, animacoes, desenho e mouse. As medidas sao em DIP (1 = um pixel a 100%).
-use crate::{app::{App, post_close}, backdrop, bars, design::*, gfx::*, media::{self, Do, Repeat}, settings, t, theme::Rgb};
+use crate::{anim::{Anim, slide}, app::{App, post_close}, backdrop, bars, design::*, gfx::*, media::{self, Do, Repeat}, settings, t, theme::Rgb};
 use std::time::{Duration, Instant};
 use windows::Win32::{Foundation::*, Graphics::Direct2D::ID2D1Bitmap, UI::WindowsAndMessaging::*};
 use windows_numerics::Matrix3x2;
@@ -8,24 +8,6 @@ pub const WIDE: f64 = 220.0; // largura da janela; a pilula se ajusta ao titulo
 
 #[derive(Clone, Copy, PartialEq)]
 enum Level { Full, Compact, Disc } // tudo; capa e ondas; so a capa
-
-/// Valor que desliza ate o destino, acelerando e freando.
-#[derive(Clone, Copy)]
-pub struct Anim { from: f64, to: f64, start: Instant, ms: f64 }
-impl Anim {
-    pub fn at(v: f64) -> Anim { Anim { from: v, to: v, start: Instant::now(), ms: 0.0 } }
-    pub fn go(&mut self, to: f64, ms: u64, delay: u64) {
-        if self.to == to { return }
-        *self = Anim { from: self.now(), to, start: Instant::now() + Duration::from_millis(delay), ms: ms as f64 };
-    }
-    pub fn now(&self) -> f64 {
-        let p = Instant::now().saturating_duration_since(self.start).as_secs_f64() * 1000.0 / self.ms.max(0.001);
-        if p >= 1.0 { return self.to }
-        let e = if p < 0.5 { 4.0 * p * p * p } else { 1.0 - (2.0 - 2.0 * p).powi(3) / 2.0 };
-        self.from + (self.to - self.from) * e
-    }
-    pub fn moving(&self) -> bool { self.from != self.to && self.start.elapsed().as_secs_f64() * 1000.0 < self.ms }
-}
 
 /// Coisas marcadas para daqui a pouco; o numero descarta as que ficaram velhas.
 #[derive(Clone, Copy, PartialEq)]
@@ -42,7 +24,7 @@ pub struct Widget {
     scene: u32, leave: u32, toasts: u32,
     later: Vec<(Instant, Later)>,
     small: f64, wide: f64, text_w: f64, level: Level, room: f64,
-    offset: Option<i32>, group: Option<i32>, icons_end: i32, last_scan: Option<(i32, i32)>, steady: bool,
+    menu: Option<bars::Menu>, offset: Option<i32>, group: Option<i32>, icons_end: i32, last_scan: Option<(i32, i32)>, steady: bool,
     fit: String, track: u32, next_tick: Instant, slide: Instant,
     title: Option<Text>, artist: Option<Text>, toast: Option<Text>, cover: Option<ID2D1Bitmap>,
     root: Anim, pill: Anim, info: Anim, cover_a: Anim, controls_a: Anim, eq: Anim, fill: Anim, line_h: Anim, line_a: Anim, texts: Anim, right: Anim, toast_a: Anim,
@@ -57,7 +39,7 @@ impl Widget {
             index, hwnd, surface: None, scale: 1.0, top: false, x: 0, y: 0, w: 0, h: 0,
             shown: false, visible: false, expanded: false, hover: false, over: false, controls: false, dragging: false,
             scene: 0, leave: 0, toasts: 0, later: vec![], small: 30.0, wide: WIDE, text_w: 50.0, level: Level::Full, room: f64::MAX,
-            offset: settings::offset(index), group: None, icons_end: i32::MIN, last_scan: None, steady: false, fit: String::new(), track: u32::MAX, next_tick: now, slide: now,
+            menu: None, offset: settings::offset(index, false), group: None, icons_end: i32::MIN, last_scan: None, steady: false, fit: String::new(), track: u32::MAX, next_tick: now, slide: now,
             title: None, artist: None, toast: None, cover: None,
             root: a(0.0), pill: a(30.0), info: a(0.0), cover_a: a(0.0), controls_a: a(0.0), eq: a(1.0), fill: a(0.0), line_h: a(2.0), line_a: a(1.0), texts: a(1.0), right: a(1.0), toast_a: a(0.0),
             hot: Hit::None, down: None,
@@ -182,7 +164,13 @@ impl Widget {
     fn scan(&mut self, app: &App, now: bool) {
         if self.dragging || app.menu_open() { return }
         let Some(bar) = bars::get(self.index).filter(|b| b.usable) else { return };
+        self.on_bar(&bar);
         let s = bar.scale;
+        if let Some(m) = bar.menu {
+            // a barra de menus diz onde ha lugar: nada a medir na tela
+            self.room = (bar.tray - self.gap(s) - m.end) as f64 / s - 8.0;
+            return;
+        }
         let right = self.x + self.w;
         let left = right - (self.pill.now().max(self.small) * s) as i32 - 1;
         let (vis, off) = (self.visible, self.offset);
@@ -199,6 +187,18 @@ impl Widget {
         // 20 px de folga: o proximo icone que abrir aparece ali e o widget encolhe antes de cobri-lo
         self.room = (anchor(r.0) - r.1) as f64 / s - 20.0;
     }
+
+    /// O widget passou da barra para a de menus, ou voltou: cada uma tem o seu lugar guardado.
+    fn on_bar(&mut self, bar: &bars::Bar) {
+        if self.menu.is_some() != bar.menu.is_some() {
+            self.offset = settings::offset(self.index, bar.menu.is_some());
+            self.last_scan = None;
+        }
+        self.menu = bar.menu;
+    }
+
+    /// Distancia ate o grupo da direita, em pixels: a escolhida ou a de sempre.
+    fn gap(&self, s: f64) -> i32 { self.offset.unwrap_or((if self.menu.is_some() { 2.0 } else { 6.0 } * s) as i32) }
 
     fn allowed(&self) -> bool {
         match settings::place() {
@@ -220,6 +220,7 @@ impl Widget {
         }
         if let Some(bar) = bar {
             // a janela tem exatamente a altura da barra: nada consegue aparecer fora dela
+            self.on_bar(&bar);
             let s = bar.scale;
             if s != self.scale { self.cover = None; self.fit.clear() }
             (self.scale, self.top) = (s, bar.top);
@@ -240,7 +241,7 @@ impl Widget {
             }
             if !self.dragging {
                 let max = (bar.rect.right - self.w).max(bar.rect.left);
-                self.x = (self.group.unwrap_or(bar.tray) - self.offset.unwrap_or((6.0 * s) as i32) - self.w).clamp(bar.rect.left, max);
+                self.x = (self.group.unwrap_or(bar.tray) - self.gap(s) - self.w).clamp(bar.rect.left, max);
                 if oxid {
                     self.y = bar.rect.top - self.h - (4.0 * s) as i32;
                 } else {
@@ -261,7 +262,7 @@ impl Widget {
     pub fn fit_width(&mut self, app: &App) {
         // com o fundo 3D, ele aparece atraves da barra e parece um monte de icones: a medida do espaco nao vale.
         // la o player grande ja esta na tela, entao aqui fica o compacto, nunca so a capa
-        let wall = self.index == 0 && Motion::load() != Motion::Off;
+        let wall = self.index == 0 && self.menu.is_none() && Motion::load() != Motion::Off;
         let want_compact = (settings::compact() || wall) && !self.over;
         let key = format!("{}|{}|{}|{}|{}|{want_compact}|{wall}|{:.0}", app.m.track, self.small, app.glass, app.font, self.scale, self.room);
         if key == self.fit { return }
@@ -304,6 +305,9 @@ impl Widget {
     fn draw(&mut self, app: &App) {
         let Some(surface) = &self.surface else { return };
         let (h, s, glass, th) = (self.small, self.scale, app.glass, &app.theme);
+        // na barra de menus tudo tem a tinta dela, como os outros itens: quem manda e o papel de parede, nao o tema
+        let ink = self.menu.map(|m| if m.dark { Rgb(16, 16, 18) } else { Rgb(255, 255, 255) });
+        let (ink_text, ink_dim, accent) = (ink.unwrap_or(th.text), ink.unwrap_or(th.dim), ink.unwrap_or(app.accent));
         let px = |v: f64| (v * s).round() / s;
         let pic = if glass { h - 7.0 } else { h - 6.0 };
         if self.cover.is_none() && let Some(c) = &app.m.cover { self.cover = app.gfx.bitmap(&c.small((pic * s).round() as usize)) }
@@ -314,21 +318,21 @@ impl Widget {
         let _ = app.gfx.paint(surface, s, |g| g.clip(rc(x, y, wide, h), || {
             // quase transparente, so para o mouse contar em toda a pilula
             g.rect(rc(x, y, wide, h), 0.0, Rgb(0, 0, 0), 1.01 / 255.0);
-            if glass { g.glass(rc(x, y, wide, h), round) } else { g.rect(rc(x, y, wide, h), round, th.hover, self.fill.now()) }
+            if glass { g.glass(rc(x, y, wide, h), round) } else if let Some(i) = ink { g.rect(rc(x, y, wide, h), h / 2.0, i, self.fill.now() * 0.12) } else { g.rect(rc(x, y, wide, h), round, th.hover, self.fill.now()) }
 
             let bottom = if h >= 28.0 { 3.0 } else { 2.0 } + if glass { 1.0 } else { 0.0 };
             let tx = x + h + 5.0;
             let two = h >= 28.0;
             let ty = px(y + (h - bottom - if two { 25.0 } else { 13.0 }) / 2.0);
             let ta = info * self.texts.now();
-            for (text, top, line, color) in [(&self.title, ty, 13.0, th.text), (&self.artist, ty + 13.0, 12.0, th.dim)] {
+            for (text, top, line, color) in [(&self.title, ty, 13.0, ink_text), (&self.artist, ty + 13.0, 12.0, ink_dim)] {
                 if line == 12.0 && !two { continue }
                 let extra = text.as_ref().map_or(0.0, |t| t.width - self.text_w);
                 let sliding = self.hover && extra > 1.0;
                 let dx = if sliding { slide(self.slide.elapsed().as_secs_f64(), extra) } else { 0.0 };
                 g.clip(rc(tx, top, self.text_w, line), || g.write(text, tx - dx, top, color, ta, sliding));
             }
-            if let Some(t) = &self.toast { g.write(&self.toast, tx, px(y + (h - bottom - t.height()) / 2.0), th.text, info * self.toast_a.now(), false) }
+            if let Some(t) = &self.toast { g.write(&self.toast, tx, px(y + (h - bottom - t.height()) / 2.0), ink_text, info * self.toast_a.now(), false) }
 
             if self.level != Level::Disc {
                 let end = if glass { 8.0 } else { 2.0 };
@@ -340,19 +344,19 @@ impl Widget {
                         let f = i as f64;
                         let wave = (time * (4.0 + (i % 4) as f64) + f * 1.7).sin().abs();
                         let bar = if app.m.playing { 2.0 + (h - 14.0) * (1.0 - (f - 5.0).abs() / 7.0) * wave } else { 2.0 };
-                        g.rect(rc(rx + 31.0 - 24.2 + f * 4.4 + 1.2, mid - bar / 2.0, 2.0, bar), 0.0, app.accent, ra * self.eq.now() * if i % 3 == 1 { 1.0 } else { 0.7 });
+                        g.rect(rc(rx + 31.0 - 24.2 + f * 4.4 + 1.2, mid - bar / 2.0, 2.0, bar), 0.0, accent, ra * self.eq.now() * if i % 3 == 1 { 1.0 } else { 0.7 });
                     }
                 }
                 for (i, hit) in [Hit::Prev, Hit::Play, Hit::Next].into_iter().enumerate() {
-                    app.button(g, hit, self.hot == hit, rx + 1.0 + 20.0 * i as f64 + 10.0, mid, ra * self.controls_a.now());
+                    app.button(g, hit, self.hot == hit, (ink_text, accent), rx + 1.0 + 20.0 * i as f64 + 10.0, mid, ra * self.controls_a.now());
                 }
             }
 
             let (lh, lw) = (self.line_h.now(), self.wide - (h + 5.0) - if glass { h / 2.0 } else { 6.0 });
             let ly = y + h - if glass { 3.0 } else { 1.0 } - lh;
             let la = info * self.line_a.now();
-            g.rect(rc(tx, ly, lw, lh), 0.0, th.text, la * 0.16);
-            g.rect(rc(tx, ly, lw * app.m.part(), lh), 0.0, app.accent, la);
+            g.rect(rc(tx, ly, lw, lh), 0.0, ink_text, la * 0.16);
+            g.rect(rc(tx, ly, lw * app.m.part(), lh), 0.0, accent, la);
 
             if glass && let Some(r) = &app.ring {
                 let c = pt(x + h / 2.0, y + h / 2.0);
@@ -360,13 +364,13 @@ impl Widget {
                 g.moved(Matrix3x2::rotation_around(turn, c), || g.picture(r, rc(x + 1.0, y + 1.0, h - 2.0, h - 2.0), 0.0, 1.0));
             }
             let ca = self.cover_a.now();
-            app.logo(g, x + h / 2.0, y + h / 2.0, if glass { h * 0.5 } else { h * 0.62 }, 1.0 - ca);
+            app.logo(g, x + h / 2.0, y + h / 2.0, if glass { h * 0.5 } else { h * 0.62 }, ink_text, 1.0 - ca);
             if let Some(b) = &self.cover {
                 let c = px((h - pic) / 2.0);
                 g.picture(b, rc(x + c, y + c, pic, pic), if glass { h } else if th.square { 0.0 } else { 4.0 }, ca);
             }
         }));
-        surface.show(self.hwnd, self.x, self.y, self.root.now());
+        surface.show_part(self.hwnd, self.x, self.y, self.root.now(), self.menu.map_or(1.0, |m| m.part));
     }
 
     /// Lugar da pilula na tela, em pixels, para o cartao e o menu; true quando a barra fica no topo.
@@ -449,21 +453,14 @@ impl Widget {
         let Some((hit, ..)) = self.down.take() else { return };
         if self.dragging {
             self.dragging = false;
-            if let Some(b) = bars::get(self.index) { self.set_offset(Some(self.group.unwrap_or(b.tray) - self.x - self.w)) }
+            if let Some(b) = bars::get(self.index) { self.set_offset(Some(self.group.filter(|_| b.menu.is_none()).unwrap_or(b.tray) - self.x - self.w)) }
             return self.place(app);
         }
         if hit != self.hit(app, x, y) { return }
         match hit { Hit::Body | Hit::Disc => app.open_player(), _ => press(hit) }
     }
 
-    pub fn set_offset(&mut self, v: Option<i32>) { self.offset = v; settings::set_offset(self.index, v) }
-}
-
-/// Os textos cortados deslizam ate o fim e voltam, a 30 px por segundo.
-fn slide(t: f64, extra: f64) -> f64 {
-    let (go, wait) = ((extra / 30.0).max(0.6), 0.9);
-    let t = t % (2.0 * wait + 2.0 * go);
-    if t < wait { 0.0 } else if t < wait + go { extra * (t - wait) / go } else if t < 2.0 * wait + go { extra } else { extra * (1.0 - (t - 2.0 * wait - go) / go) }
+    pub fn set_offset(&mut self, v: Option<i32>) { self.offset = v; settings::set_offset(self.index, self.menu.is_some(), v) }
 }
 
 pub fn press(hit: Hit) {
@@ -513,7 +510,7 @@ impl Card {
             g.border(all, r, th.line, 1.0);
             let big = rc(11.0, 11.0, 96.0, 96.0);
             let br = if th.square { 0.0 } else { 6.0 };
-            match &self.cover { Some(b) => g.picture(b, big, br, 1.0), None => { g.rect(big, br, th.hover, 1.0); app.logo(g, 59.0, 59.0, 40.0, 0.6) } }
+            match &self.cover { Some(b) => g.picture(b, big, br, 1.0), None => { g.rect(big, br, th.hover, 1.0); app.logo(g, 59.0, 59.0, 40.0, th.text, 0.6) } }
             let mut y = 11.0;
             g.write(&self.texts[0], 119.0, y, th.text, 1.0, false);
             y += self.texts[0].as_ref().map_or(17.0, |t| t.rows().min(2.0) * 17.0) + 3.0;
@@ -525,7 +522,7 @@ impl Card {
                 g.write(&now, 119.0, ty, app.accent, 1.0, false);
                 g.write(&end, 269.0 - e.width, ty, th.dim, 1.0, false);
             }
-            for (i, hit) in BUTTONS.into_iter().enumerate() { app.button(g, hit, self.hot == hit, 11.0 + 51.6 * (i as f64 + 0.5), 128.0, 1.0) }
+            for (i, hit) in BUTTONS.into_iter().enumerate() { app.button(g, hit, self.hot == hit, (th.text, app.accent), 11.0 + 51.6 * (i as f64 + 0.5), 128.0, 1.0) }
         });
         surface.show(self.hwnd, self.pos.0, self.pos.1, self.a.now());
         unsafe { if !IsWindowVisible(self.hwnd).as_bool() { let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE); let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } }
@@ -704,11 +701,11 @@ impl Menu {
 
 /// Icones dos botoes: aceso = ligado; apagado = o player nao deixa agora.
 impl App {
-    pub fn button(&self, g: &Gfx, hit: Hit, hot: bool, x: f64, y: f64, a: f64) {
+    pub fn button(&self, g: &Gfx, hit: Hit, hot: bool, (text, accent): (Rgb, Rgb), x: f64, y: f64, a: f64) {
         if a <= 0.0 { return }
         let (m, i) = (&self.m, &self.icons);
         let (on, can) = match hit { Hit::Shuffle => (m.shuffle, m.can_shuffle), Hit::Repeat => (m.repeat != Repeat::Off, m.can_repeat), Hit::Prev => (false, m.can_prev), Hit::Next => (false, m.can_next), _ => (false, true) };
-        let color = if on || hot && can { self.accent } else { self.theme.text };
+        let color = if on || hot && can { accent } else { text };
         let a = a * if !can { 0.3 } else if on || hot { 1.0 } else { 0.75 };
         match hit {
             Hit::Prev => g.shape(&i.prev, x - 4.5, y - 4.5, 1.0, color, a, None),
@@ -723,11 +720,12 @@ impl App {
     }
 
     /// Simbolo do player no lugar da capa, enquanto ela nao chega.
-    pub fn logo(&self, g: &Gfx, x: f64, y: f64, size: f64, a: f64) {
+    pub fn logo(&self, g: &Gfx, x: f64, y: f64, size: f64, text: Rgb, a: f64) {
         if a <= 0.0 { return }
         let (k, x, y) = (size / 20.0, x - size / 2.0, y - size / 2.0);
-        if !self.m.spotify() { return g.shape(&self.icons.note, x, y, k, self.theme.text, a, None) }
-        g.rect(rc(x, y, size, size), size, self.theme.text, a);
-        for (p, w) in self.icons.logo.iter().zip([2.0, 1.7, 1.4]) { g.shape(p, x, y, k, self.theme.bg, a, Some(w)) }
+        if !self.m.spotify() { return g.shape(&self.icons.note, x, y, k, text, a, None) }
+        let lines = if text == self.theme.text { self.theme.bg } else if text.1 < 128 { Rgb(255, 255, 255) } else { Rgb(16, 16, 18) }; // tinta da barra de menus
+        g.rect(rc(x, y, size, size), size, text, a);
+        for (p, w) in self.icons.logo.iter().zip([2.0, 1.7, 1.4]) { g.shape(p, x, y, k, lines, a, Some(w)) }
     }
 }

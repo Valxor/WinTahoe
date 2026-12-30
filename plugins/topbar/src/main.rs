@@ -93,6 +93,7 @@ mod grouping; // which windows share one taskbar button
 mod discord; // Discord's unread count from its window title
 mod geometry;
 mod options;
+mod own_update; // a newer WinTahoe: one look a day, one notice a version
 mod popups;
 mod outside_click;
 mod switcher;
@@ -134,7 +135,8 @@ mod bar_click;
 mod bar_proc;
 mod bar_timer;
 mod bar_input;
-mod menu_dismiss; // dismissing foreign tray menus on empty bar clicks (#4209)
+mod menu_dismiss;
+mod menubar; // the Mac's menu bar along the top of the screen // dismissing foreign tray menus on empty bar clicks (#4209)
 mod bar_wheel;
 mod startup;
 mod start_program; // the program Start opens instead of ours

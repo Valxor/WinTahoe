@@ -92,10 +92,10 @@ const PROGFILES_IDS: [&str; 3] = [
     r"{7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e}\",
     r"{905e63b6-c1bf-494e-b29c-65b732d3d21a}\",
 ];
-const WINRUST_DIRS: [&str; 14] = [
+const WINRUST_DIRS: [&str; 15] = [
     "winrust", "topbar", "rust-explorer", "winrust-files", "rs-search",
     "rtaskmgr", "rust-settings", "rust-shortcuts", "photoview",
-    "winrust-disk", "wintools", "debloat", "purge", "plugin-launcher",
+    "winrust-disk", "wintools", "debloat", "purge", "plugin-launcher", "wintahoe-monitor",
 ];
 
 /// Normalizes Windows paths for containment checks: strips `\\?\`, lowercases,
@@ -298,7 +298,7 @@ fn forget(family: String) {
 
 fn failed(name: &str, why: &str) {
     let text = tf!("Не удалось удалить «{}».\n\n{}", "Could not uninstall \"{}\".\n\n{}", ar: "تعذّر إلغاء تثبيت \"{}\".\n\n{}", ja: "「{}」をアンインストールできませんでした。\n\n{}", pt: "Não foi possível desinstalar \"{}\".\n\n{}", zh: "无法卸载“{}”。\n\n{}", cs: "„{}“ se nepodařilo odinstalovat.\n\n{}", es: "No se pudo desinstalar «{}».\n\n{}", de: "„{}“ konnte nicht deinstalliert werden.\n\n{}", fr: "Impossible de désinstaller « {} ».\n\n{}", tr: "\"{}\" kaldırılamadı.\n\n{}", tw: "無法解除安裝「{}」。\n\n{}", ko: "\"{}\"을(를) 제거하지 못했습니다.\n\n{}", uk: "Не вдалося видалити «{}».\n\n{}", pl: "Nie udało się odinstalować „{}”.\n\n{}", name, why);
-    unsafe { MessageBoxW(null_mut(), wide(&text).as_ptr(), wide("WinRust").as_ptr(), MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) };
+    unsafe { MessageBoxW(null_mut(), wide(&text).as_ptr(), wide(winrust_common::install::PRODUCT).as_ptr(), MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) };
 }
 
 #[cfg(test)]

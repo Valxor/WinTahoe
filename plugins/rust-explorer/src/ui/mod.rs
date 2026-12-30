@@ -8,6 +8,9 @@ use windows_sys::Win32::{Graphics::Gdi::*, System::SystemInformation::GetTickCou
 
 mod dialog_dpi;
 mod frame;
+pub(crate) mod finder;
+pub(crate) use finder::own_head;
+pub(crate) mod folder_icon;
 mod thumb_rename;
 mod list_draw;
 mod overlays;

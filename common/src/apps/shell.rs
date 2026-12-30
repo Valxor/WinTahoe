@@ -154,14 +154,14 @@ pub fn drop_gone(found: &mut Vec<String>) {
 }
 
 /// The apps worth searching for: the Start Menu shortcuts and the Apps folder (Store apps), without the ones whose program
-/// was uninstalled.
+/// was uninstalled and those of Windows that ours take the place of.
 pub fn load() -> Vec<App> {
     let (gone, shortcuts): (Vec<_>, Vec<_>) = {
         let _com = Apartment::new();
-        start_menu_shortcuts().into_iter().partition(|p| shortcut_file(p).is_some_and(|f| super::is_gone(&f)))
+        start_menu_shortcuts().into_iter().partition(|p| shortcut_file(p).is_some_and(|f| super::is_gone(&f) || super::replaced::hidden(&f)))
     };
     *GONE.lock().unwrap() = gone.iter().map(|p| p.to_lowercase()).collect();
-    super::join(shortcuts, apps_folder().into_iter().filter(|(_, id)| !program_path(id).is_some_and(|f| super::is_gone(&f))))
+    super::join(shortcuts, apps_folder().into_iter().filter(|(_, id)| !super::replaced::hidden(id) && !program_path(id).is_some_and(|f| super::is_gone(&f))))
 }
 
 static CACHE: Mutex<Option<(Instant, Arc<Vec<App>>)>> = Mutex::new(None);

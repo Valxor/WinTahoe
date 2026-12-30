@@ -12,10 +12,12 @@ pub mod atmos;
 mod bar;
 mod cache;
 mod corners;
+mod curve;
 mod dwm;
 mod font_probe;
 mod fonts;
 mod glass;
+mod lights;
 mod menus;
 mod own;
 mod palette;
@@ -37,6 +39,7 @@ pub use bar::{
     try_set_icon_size, try_set_side, try_set_start_left,
 };
 pub use corners::{CORNERS, Corners, corners, try_set_corners};
+pub use curve::{Curve, coverage};
 pub use dwm::{dark_title_bar_attr, set_dark_title_bar};
 pub use font_probe::icon_face_for;
 pub use fonts::{
@@ -49,6 +52,7 @@ pub use glass::{
     nearest_size, parse_glass, save_glass, set_dock_apps, set_dock_seen, start_links, welcome_due,
     welcome_due_of, welcome_file, welcome_seen,
 };
+pub use lights::{LIGHTS_W, Lights, light_at, light_rects, paint_lights};
 pub use menus::{
     MENU_CORNER_D, MENU_GLYPH_PX, MENU_HOVER_R, MENU_ICON_PX, MENU_ICON_SLOT, MENU_INNER_PAD,
     MENU_OUTER_MARGIN, MENU_RIGHT_SLOT, MENU_ROW_H, MENU_SEP_H, MENU_SEP_INSET, MenuMetrics,
@@ -88,13 +92,25 @@ pub enum Style {
     Win7Dark, // the dark look #1422 was merged with: charcoal surfaces, the same taskbar, Start menu and tools, no Aero glass
     Win11Light,
     Win11Dark,
-    Mac,      // Oxid: a Liquid Glass dock hugging its icons, glass menus, Inter type
+    Mac,      // macOS Tahoe (upstream's Oxid): a menu bar on top, a Liquid Glass dock, glass menus, traffic lights
     Sakura,     // blush pink, light, with soft glows
     Lagoon,     // deep turquoise, dark, with soft glows
     Caelestia,  // a side bar on the left inside a rounded screen frame, coloured from the wallpaper
 }
 
 pub const ALL: [Style; 15] = [Style::Normal, Style::Terminal, Style::Dock, Style::Tiling, Style::Road, Style::Ruby, Style::Win98, Style::Win7, Style::Win7Dark, Style::Win11Light, Style::Win11Dark, Style::Mac, Style::Sakura, Style::Lagoon, Style::Caelestia];
+
+/// What a machine without a style.txt shows.
+pub const DEFAULT: Style = Style::Mac;
+
+/// The looks a user can have: WinTahoe is one look. The others are upstream's, kept in the code so that its fixes still merge;
+/// only a `WINRUST_STYLE` preview shows them. A style.txt or a saved look of another WinRust that names one shows `DEFAULT`.
+pub const OFFERED: [Style; 1] = [Style::Mac];
+
+/// `s` when it is offered here, else the look that is.
+pub fn offered(s: Style) -> Style {
+    if OFFERED.contains(&s) { s } else { DEFAULT }
+}
 
 impl Style {
     pub fn name(self) -> &'static str {
@@ -113,33 +129,33 @@ impl Style {
             Style::Win7Dark => "win7-dark",
             Style::Win11Light => "win11-light",
             Style::Win11Dark => "win11-dark",
-            Style::Mac => "oxid",
+            Style::Mac => "tahoe",
         }
     }
     /// The name the user sees.
     pub fn title(self) -> &'static str {
         match self {
-            Style::Normal => crate::t!("Обычный", "Normal", ar: "عادي", ja: "通常", pt: "Normal", zh: "正常", es: "Normal", tw: "標準", ko: "기본", uk: "Звичайний", de: "Normal", pl: "Zwykły"),
-            Style::Terminal => crate::t!("Терминал", "Terminal", ar: "الوحدة الطرفية", ja: "ターミナル", pt: "Terminal", zh: "终端", es: "Terminal", tw: "終端機", ko: "터미널", uk: "Термінал", de: "Terminal", pl: "Terminal"),
-            Style::Dock => crate::t!("Плавающий док", "Floating dock", ar: "رصيف عائم", ja: "フローティング ドック", pt: "Dock flutuante", zh: "悬浮停靠", es: "Dock flotante", de: "Schwebendes Dock", fr: "Dock flottant", tr: "Yüzen dock", tw: "浮動 Dock", ko: "플로팅 도크", uk: "Плавучий док", pl: "Pływający dok"),
-            Style::Tiling => crate::t!("Тайлинг", "Tiling", ar: "التجانب", ja: "タイル表示", pt: "Lado a lado", zh: "平铺", es: "Mosaico", de: "Kacheln", fr: "Mosaïque", tr: "Döşeme", tw: "並排", ko: "창 타일링", uk: "Тайлінг", pl: "Kafelkowy"),
-            Style::Road => crate::t!("Белая дорога", "White road", ar: "الطريق الأبيض", ja: "白い道", pt: "Estrada branca", zh: "白色道路", es: "Camino blanco", de: "Weiße Straße", fr: "Route blanche", tr: "Beyaz yol", tw: "白色道路", ko: "화이트 로드", uk: "Біла дорога", pl: "Biała droga"),
-            Style::Ruby => crate::t!("Рубин", "Ruby", ar: "ياقوتي", ja: "ルビー", pt: "Rubi", zh: "红宝石", es: "Rubí", de: "Rubin", fr: "Rubis", tr: "Yakut", tw: "紅寶石", ko: "루비", uk: "Рубін", pl: "Rubin"),
+            Style::Normal => crate::t!("Обычный", "Normal", ar: "عادي", ja: "通常", pt: "Normal", zh: "正常", es: "Normal", tw: "標準", ko: "기본", uk: "Звичайний", de: "Normal", pl: "Zwykły", cs: "Normální", fr: "Normale", tr: "Normal"),
+            Style::Terminal => crate::t!("Терминал", "Terminal", ar: "الوحدة الطرفية", ja: "ターミナル", pt: "Terminal", zh: "终端", es: "Terminal", tw: "終端機", ko: "터미널", uk: "Термінал", de: "Terminal", pl: "Terminal", fr: "Terminal", tr: "Terminal", cs: "Terminál"),
+            Style::Dock => crate::t!("Плавающий док", "Floating dock", ar: "رصيف عائم", ja: "フローティング ドック", pt: "Dock flutuante", zh: "悬浮停靠", es: "Dock flotante", de: "Schwebendes Dock", fr: "Dock flottant", tr: "Yüzen dock", tw: "浮動 Dock", ko: "플로팅 도크", uk: "Плавучий док", pl: "Pływający dok", cs: "Plovoucí dok"),
+            Style::Tiling => crate::t!("Тайлинг", "Tiling", ar: "التجانب", ja: "タイル表示", pt: "Lado a lado", zh: "平铺", es: "Mosaico", de: "Kacheln", fr: "Mosaïque", tr: "Döşeme", tw: "並排", ko: "창 타일링", uk: "Тайлінг", pl: "Kafelkowy", cs: "Dlaždice"),
+            Style::Road => crate::t!("Белая дорога", "White road", ar: "الطريق الأبيض", ja: "白い道", pt: "Estrada branca", zh: "白色道路", es: "Camino blanco", de: "Weiße Straße", fr: "Route blanche", tr: "Beyaz yol", tw: "白色道路", ko: "화이트 로드", uk: "Біла дорога", pl: "Biała droga", cs: "Bílá cesta"),
+            Style::Ruby => crate::t!("Рубин", "Ruby", ar: "ياقوتي", ja: "ルビー", pt: "Rubi", zh: "红宝石", es: "Rubí", de: "Rubin", fr: "Rubis", tr: "Yakut", tw: "紅寶石", ko: "루비", uk: "Рубін", pl: "Rubin", cs: "Rubín"),
             Style::Win98 => "Windows 98",
             Style::Win7 => "Windows 7",
-            Style::Win7Dark => crate::t!("Windows 7 (тёмная)", "Windows 7 Dark", ar: "Windows 7 داكن", ja: "Windows 7 ダーク", pt: "Windows 7 escuro", zh: "Windows 7 深色", es: "Windows 7 oscuro", tw: "Windows 7 深色", uk: "Windows 7 (темна)", de: "Windows 7 (dunkel)", pl: "Windows 7 (ciemny)"),
-            Style::Win11Light => crate::t!("Windows 11 (светлая)", "Windows 11 Light", ar: "Windows 11 فاتح", ja: "Windows 11 ライト", pt: "Windows 11 claro", zh: "Windows 11 浅色", es: "Windows 11 claro", tw: "Windows 11 淺色", uk: "Windows 11 (світла)", de: "Windows 11 (hell)", pl: "Windows 11 (jasny)"),
-            Style::Win11Dark => crate::t!("Windows 11 (тёмная)", "Windows 11 Dark", ar: "Windows 11 داكن", ja: "Windows 11 ダーク", pt: "Windows 11 escuro", zh: "Windows 11 深色", es: "Windows 11 oscuro", tw: "Windows 11 深色", uk: "Windows 11 (темна)", de: "Windows 11 (dunkel)", pl: "Windows 11 (ciemny)"),
-            Style::Mac => "Oxid",
+            Style::Win7Dark => crate::t!("Windows 7 (тёмная)", "Windows 7 Dark", ar: "Windows 7 داكن", ja: "Windows 7 ダーク", pt: "Windows 7 escuro", zh: "Windows 7 深色", es: "Windows 7 oscuro", tw: "Windows 7 深色", uk: "Windows 7 (темна)", de: "Windows 7 (dunkel)", pl: "Windows 7 (ciemny)", cs: "Windows 7 tmavý", fr: "Windows 7 sombre", tr: "Windows 7 Koyu", ko: "Windows 7 어둡게"),
+            Style::Win11Light => crate::t!("Windows 11 (светлая)", "Windows 11 Light", ar: "Windows 11 فاتح", ja: "Windows 11 ライト", pt: "Windows 11 claro", zh: "Windows 11 浅色", es: "Windows 11 claro", tw: "Windows 11 淺色", uk: "Windows 11 (світла)", de: "Windows 11 (hell)", pl: "Windows 11 (jasny)", cs: "Windows 11 světlý", fr: "Windows 11 clair", tr: "Windows 11 Açık", ko: "Windows 11 밝게"),
+            Style::Win11Dark => crate::t!("Windows 11 (тёмная)", "Windows 11 Dark", ar: "Windows 11 داكن", ja: "Windows 11 ダーク", pt: "Windows 11 escuro", zh: "Windows 11 深色", es: "Windows 11 oscuro", tw: "Windows 11 深色", uk: "Windows 11 (темна)", de: "Windows 11 (dunkel)", pl: "Windows 11 (ciemny)", cs: "Windows 11 tmavý", fr: "Windows 11 sombre", tr: "Windows 11 Koyu", ko: "Windows 11 어둡게"),
+            Style::Mac => "macOS Tahoe",
             Style::Caelestia => "Caelestia",
-            Style::Sakura => crate::t!("Сакура", "Sakura", ar: "ساكورا", ja: "さくら", pt: "Sakura", zh: "樱花", es: "Sakura", tw: "櫻花", uk: "Сакура", fr: "Sakura", de: "Sakura", tr: "Sakura", ko: "벚꽃", pl: "Sakura"),
-            Style::Lagoon => crate::t!("Лагуна", "Lagoon", ar: "لاغون", ja: "ラグーン", pt: "Lagoa", zh: "泻湖", es: "Laguna", tw: "潟湖", uk: "Лагуна", fr: "Lagon", de: "Lagune", tr: "Lagün", ko: "라군", pl: "Laguna"),
+            Style::Sakura => crate::t!("Сакура", "Sakura", ar: "ساكورا", ja: "さくら", pt: "Sakura", zh: "樱花", es: "Sakura", tw: "櫻花", uk: "Сакура", fr: "Sakura", de: "Sakura", tr: "Sakura", ko: "벚꽃", pl: "Sakura", cs: "Sakura"),
+            Style::Lagoon => crate::t!("Лагуна", "Lagoon", ar: "لاغون", ja: "ラグーン", pt: "Lagoa", zh: "泻湖", es: "Laguna", tw: "潟湖", uk: "Лагуна", fr: "Lagon", de: "Lagune", tr: "Lagün", ko: "라군", pl: "Laguna", cs: "Laguna"),
         }
     }
     /// Unknown or empty text (no file yet, a hand edit) is the normal style.
     pub fn parse(s: &str) -> Style {
-        if s.trim().eq_ignore_ascii_case("macos") {
-            return Style::Mac; // what Oxid was called before it had a name
+        if ["macos", "oxid"].iter().any(|old| s.trim().eq_ignore_ascii_case(old)) {
+            return Style::Mac; // its earlier names
         }
         ALL.into_iter().find(|v| v.name().eq_ignore_ascii_case(s.trim())).unwrap_or(Style::Normal)
     }
@@ -150,7 +166,7 @@ impl Style {
     }
     /// Still unfinished: the menu marks it with a red BETA.
     pub fn beta(self) -> bool {
-        matches!(self, Style::Win98 | Style::Mac)
+        self == Style::Win98
     }
     /// The Windows 7 look family: the Win7 style and its dark version share the taskbar, buttons, Start menu and tools.
     pub fn is_win7(self) -> bool {
@@ -204,8 +220,8 @@ pub fn reload() {
 fn reload_manual_style() {
     crate::reload_lang(); // the same broadcast also announces a language switch
     // WINRUST_STYLE overrides the file for this process only (to look at a style without switching every window)
-    let name = std::env::var("WINRUST_STYLE").ok().or_else(|| read_file("style.txt"));
-    store(Style::parse(&name.unwrap_or_default()));
+    let preview = std::env::var("WINRUST_STYLE").ok().map(|n| Style::parse(&n));
+    store(preview.unwrap_or_else(|| read_file("style.txt").map_or(DEFAULT, |n| offered(Style::parse(&n)))));
 }
 
 pub mod caelestia_ini;
@@ -232,6 +248,7 @@ pub fn bar_style() -> Style {
 
 /// Switches this process, writes the choice and tells the other WinRust windows to repaint in it.
 pub fn try_set_style(s: Style) -> io::Result<()> {
+    let s = offered(s);
     let picked_caelestia = s == Style::Caelestia && !caelestia();
     write_file("style.txt", s.name())?;
     if picked_caelestia {
@@ -319,6 +336,14 @@ mod tests {
 
 
     #[test]
+    fn only_the_offered_look_is_shown() {
+        assert_eq!(OFFERED, [DEFAULT]);
+        for s in ALL {
+            assert_eq!(offered(s), Style::Mac);
+        }
+    }
+
+    #[test]
     fn names_round_trip_and_junk_is_normal() {
         for s in ALL {
             assert_eq!(Style::parse(s.name()), s);
@@ -330,13 +355,15 @@ mod tests {
     }
 
     #[test]
-    fn oxid_is_a_beta_style_with_a_legacy_alias() {
+    fn tahoe_is_the_default_and_keeps_its_old_names() {
+        assert_eq!(DEFAULT, Style::Mac);
         assert_eq!(Style::parse(" Oxid "), Style::Mac);
         assert_eq!(Style::parse("MACOS"), Style::Mac);
-        assert_eq!(Style::Mac.name(), "oxid");
-        assert!(Style::Mac.beta());
+        assert_eq!(Style::parse("tahoe"), Style::Mac);
+        assert_eq!(Style::Mac.name(), "tahoe");
+        assert!(!Style::Mac.beta());
         let index = ALL.iter().position(|&s| s == Style::Mac).unwrap();
-        assert_eq!(PALS[index].accent, rgb(10, 132, 255));
+        assert_eq!(PALS[index].accent, rgb(0, 145, 255));
     }
 
     #[test]

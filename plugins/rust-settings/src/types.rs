@@ -7,8 +7,6 @@ pub(crate) enum Row {
     /// On when the DWORD equals `on_when`; a missing value counts as `default`.
     Toggle { label: String, key: &'static str, name: &'static str, on_when: u32, default: u32 },
     Info(String, String),
-    /// A single horizontal progress bar row (label on left, accent percentage on right, bar below).
-    Progress(String, u8),
     /// A click does `Op`; the value shown is read live.
     Cycle(String, fn() -> String, Op),
     /// Volume (speakers, microphone, one app) or brightness; an app slider also has its icon (file, index).
@@ -34,8 +32,8 @@ pub(crate) enum Row {
     Detail(menu::Detail),
     /// An optional Windows update, or all of them (command, title, picked): its switch picks it for "Install selected".
     Optional(Cmd, String, bool),
-    /// One row of the style gallery; like `Arrange`, every row draws its part of a two-row line of cards.
-    Styles(u8), Walls(Vec<live::Video>, u8), // Walls: a line of wallpaper thumbnails, in two rows like Styles
+    /// A line of wallpaper thumbnails; like `Arrange`, each of its two rows draws its part.
+    Walls(Vec<live::Video>, u8),
     /// The colour circles, over two rows.
     Swatches(u8),
     /// One of the four slots of the wallpaper's picture, drawn like `Arrange`.
@@ -121,17 +119,11 @@ pub(crate) enum Op {
     HotPass, // asks for the hotspot's password
     UiLang, // the language of every WinRust program
     MiniButton,
-    Look(u8), Aurora, Terminal, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
-    Appearance(crate::look::Appearance),
-    CaelestiaMode, // light, dark or auto, only under the Caelestia style
-    Gallery, // show or hide the standard WinRust styles below this row
+    Look(u8), Aurora, Terminal, OnlyOurs, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
     BarOpt(u8), // a %APPDATA% choice of topbar, see topbar_opts
     BarFlag(u8), StartList, StartGroups, // topbar flag; Start list and letter groups
-    WinRustAutoUpdate, // turns WinRust's scheduled auto-update on/off
-    WinRustNotifyOnly, // switch between silent auto-install and notify-before-install
-    WinRustDevChannel, // opt-in Developer update channel toggle
-    WinRustDevAuto, // Developer auto-update toggle (independent from Stable)
-    WinRustDevNotify, // Developer notify-before-install toggle
+    Winder(u8), WinderStart, // a switch of the Winder page; the folder its new windows open
+    UpdateDaily, // looks for a newer WinTahoe once a day (the bar does it)
     PictureScreen, PictureFit, LiveScreen, // which display "Choose a picture…", its fit mode, and the video rows act on
     LiveVolume,
     LiveSpeed,
@@ -151,17 +143,8 @@ pub(crate) enum Cmd {
     Vpn(ext::Vpn),
     CleanTemp,
     EmptyBin,
-    WinRustUpdate, // check for a newer WinRust without admin rights
-    WinRustApply(String), // apply a detected WinRust update in-place inside Settings (asks UAC)
-    WinRustRestart(&'static str), // restart one stale updated component in-place
-    WinRustRestartAll, // restart all stale updated components in-place
-    WinRustDevRetry, // retry local plugin refresh without downloading
-    WinRustDevDownload, // interactive unelevated GCM download + verification
-    WinRustDevOpenUrl(String), // open allowlisted GitHub commit or Git download URL
-    WinRustDevOpenFolder(String), // open verified dev download directory
-    WinRustDevInstallSigned(String, u64), // install verified signed rolling dev build
-    WinRustDevInstallUnsigned, // explicit per-build confirmed install of downloaded unsigned artifact
-    WinRustDevReturnStable, // switch back to Stable from Developer section
+    CheckUpdate, // looks for a newer WinTahoe
+    OpenUpdate,  // the update window: WinRust.exe --update
     /// The uninstall command and the program's icon (file, index).
     Uninstall(String, Option<(String, i32)>),
     BtPair(String),
@@ -189,7 +172,7 @@ pub(crate) enum Cmd {
     AddVideo,
     /// Removes one of the user's own videos after a second click on its trash button.
     RemoveVideo(String),
-    ResetColors,
+    ResetColors, BackToWindows, // BackToWindows: rows/back_to_windows.rs
     OpenPage(usize),
     BarAction(u8),
     UiFont,
@@ -296,7 +279,6 @@ pub(crate) enum Act {
     Slide(Dial, i32),
     Cmd(Cmd),
     Arr(i32, i32),
-    Gallery(i32, u8), // x and the gallery row
     Swatch(i32),
     Wifi(wifi::Net),
     Adapter(String),

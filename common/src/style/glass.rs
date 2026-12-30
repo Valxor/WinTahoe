@@ -94,11 +94,11 @@ pub fn start_links(mask: u32) -> Vec<usize> {
     (0..START_LINKS.len()).filter(|i| mask & (1 << i) != 0).collect()
 }
 
-pub const GLASS_DEFAULT: GlassCfg = GlassCfg { liquid: true, tint: 35, clarity: 35, appearance: 2, search: 1, taskview: true, bell: true, fill: false, float: false, shelf: true, icon: 0, dock: 0, favorites: true, rows: 2, dots: true, seconds: false, font: 0, round: 60, recent: 6, links: START_LINKS_DEFAULT, store: false, look: 2, mostused: true, kbd: 0 };
+pub const GLASS_DEFAULT: GlassCfg = GlassCfg { liquid: true, tint: 22, clarity: 62, appearance: 2, search: 0, taskview: false, bell: false, fill: false, float: false, shelf: false, icon: 48, dock: 64, favorites: true, rows: 2, dots: true, seconds: false, font: 0, round: 60, recent: 6, links: START_LINKS_DEFAULT, store: false, look: 2, mostused: true, kbd: 0 };
 
 /// The sizes the settings offer for the dock's app icons and for its height, logical px: XS to XL.
-pub const DOCK_ICONS: [u8; 5] = [24, 28, 32, 35, 38];
-pub const DOCK_HEIGHTS: [u8; 5] = [34, 38, 42, 44, 47];
+pub const DOCK_ICONS: [u8; 5] = [32, 40, 48, 56, 64];
+pub const DOCK_HEIGHTS: [u8; 5] = [46, 55, 64, 73, 82];
 
 /// The dock's app icon and its height, logical px, from the two settings. 0 is "as it was": the icon as the icon size
 /// setting gives it (`old_icon`), the height 9 more than the icon. The icon leaves 7 px of the height free: air above
@@ -113,6 +113,7 @@ pub fn dock_sizes(icon: u8, dock: u8, old_icon: f32) -> (f32, f32) {
 /// percentage) against its 13 px, and the symbols (network, volume, battery, tray icons) against their 16 px. Both
 /// follow the dock's height, not the app icons' size: the text is a third of it, a symbol's box 0.37 of it.
 pub fn dock_side(dock: f32) -> (f32, f32) {
+    let dock = dock.min(48.0); // a tall dock grows its app icons, not its text
     (dock / 3.0 / 13.0, dock * 0.37 / 16.0)
 }
 
@@ -168,8 +169,8 @@ pub(super) fn parse_glass_over(mut c: GlassCfg, text: &str) -> GlassCfg {
             "fill" => c.fill = n != 0,
             "float" => c.float = n != 0,
             "shelf" => c.shelf = n != 0,
-            "icon" => c.icon = if n == 0 { 0 } else { n.clamp(20, 44) as u8 },
-            "dock" => c.dock = if n == 0 { 0 } else { n.clamp(30, 56) as u8 },
+            "icon" => c.icon = if n == 0 { 0 } else { n.clamp(20, 80) as u8 },
+            "dock" => c.dock = if n == 0 { 0 } else { n.clamp(30, 100) as u8 },
             "favorites" => c.favorites = n != 0,
             "rows" => c.rows = n.clamp(1, 4) as u8,
             "dots" => c.dots = n != 0,

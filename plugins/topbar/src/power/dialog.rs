@@ -154,7 +154,7 @@ pub(crate) unsafe fn confirm(icon: &'static str, question: String, verb: &'stati
         Button { id: ACTION, label: verb, color: Some(if danger { (rgb(196, 48, 58), rgb(255, 255, 255)) } else { (pal().accent, on_accent()) }) },
     ];
     let icon = (icon, if danger { BAD } else { pal().accent });
-    ask_choice(BAR.load(Relaxed) as HWND, icon, "WinRust", &question, &buttons) == ACTION
+    ask_choice(BAR.load(Relaxed) as HWND, icon, winrust_common::install::PRODUCT, &question, &buttons) == ACTION
 }
 
 /// Asks with this dialog on the screen of the pointer and waits: the id of the button, or IDCANCEL (Esc, or no dialog).

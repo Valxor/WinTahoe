@@ -24,6 +24,9 @@ fn measured(w: i32, inset: i32, thickness: i32) -> Layout {
         let sys = (power.0 - sys_w(), power.0);
         let wid = (sys.0 - g - widgets::width() - argus::width(), sys.0 - g);
         let apps = (wid.0 - sc(24) * tray_count() as i32, wid.0);
+        // with a menu bar the dock ends with the bin alone
+        let bin = crate::menubar::moved().then(|| w - pad - mac::cell());
+        let [clock, power, sys, wid, apps] = bin.map_or([clock, power, sys, wid, apps], |b| [(w - pad, w - pad), (w - pad, w - pad), (b, b), (b, b), (b, b)]);
         let start_w = mac::start_w();
         let n = primary_n() as i32;
         let a0 = mac::apps_x0();
@@ -180,6 +183,9 @@ pub(crate) unsafe fn hit(hwnd: HWND, x: i32, y: i32) -> i32 {
         }
         if x < l.apps.0 {
             return NONE; // a divider's air
+        }
+        if crate::menubar::moved() {
+            return TRASH;
         }
     } else if sl {
         if x < l.start_x + l.bw {

@@ -1,12 +1,14 @@
-# WinRust mods
+# Mods
 
-Mods add your own features to WinRust: hotkeys, search commands, timers, reactions to what happens on the PC, widgets on the bar, text expansions.
+Mods add your own features to WinTahoe: hotkeys, search commands, timers, reactions to what happens on the PC, widgets on the bar, text expansions.
+
+The mod system comes from [WinRust](https://github.com/HuhDept/WinRust), and the store shows its list of mods.
 
 ## The mod store
 
 Open Start: **Mod store** is pinned at the top and opens the store window (typing `mods` in the search card, Alt+Space / Win+S, opens it too). Every mod in this folder is a card, checked ones first; the tabs show all, checked or installed mods, and typing searches names, descriptions and authors:
 
-- **✓ Checked by a moderator**: a WinRust moderator reviewed this exact file and signed it. WinRust verifies the signature and the file's hash before installing; a file changed after the review loses the mark and is refused.
+- **✓ Checked by a moderator**: a WinRust moderator reviewed this exact file and signed it. WinTahoe verifies the signature and the file's hash before installing; a file changed after the review loses the mark and is refused.
 - **Not checked**: in the catalog but not reviewed yet. You are warned before installing.
 
 **Install** shows what the mod is, who made it and which permissions it asks for, and asks first; **Remove** takes it away. An installed script mod has two small buttons: its **log** (what it printed, its errors) and its **settings**. Installed mods live in `%APPDATA%\WinRust\mods\`; the search card picks up changes the next time it opens.
@@ -21,7 +23,7 @@ Open Start: **Mod store** is pinned at the top and opens the store window (typin
 
 ### The language
 
-A script mod is a `.rhai` file: the WinRust mod language, [Rhai](https://rhai.rs) with block statements on top. Line ends need no `;`.
+A script mod is a `.rhai` file: the WinTahoe mod language, [Rhai](https://rhai.rs) with block statements on top. Line ends need no `;`.
 
 ```rust
 // name: Battery guard
@@ -134,15 +136,5 @@ Key names (both formats): modifiers `Win`, `Ctrl`, `Alt`, `Shift` (at least one 
 
 ## Publishing a mod
 
-1. Open a pull request that adds your file to this folder (`name.rhai` or `name.txt`: letters, digits, `-`, `_`) and one line to [`index.txt`](index.txt): `name.rhai | Name | What it does | your-github-name`. CI checks that the catalog and the files match and that every script loads.
-2. A moderator reviews the code. Accepted mods are merged and signed: they appear in everyone's store with **✓ Checked by a moderator**, no WinRust update needed.
-
-### For moderators
-
-After reviewing a mod (and its every later change):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\sign-mods.ps1 name.rhai
-```
-
-It writes the file's SHA-256 into `verified.txt` and signs the list into `verified.sig` with the project key (the same key as the update manifests). Commit both with the mod. Files in this folder keep LF line ends (`.gitattributes`), so the hash matches what GitHub serves.
+The list, the review and the signature are WinRust's: send the mod [there](https://github.com/HuhDept/WinRust/tree/main/mods), and it appears in the store of WinTahoe
+too. The files of this folder are a copy, checked with `update-key.pub`; `scripts\sign-mods.ps1` needs WinRust's private key.

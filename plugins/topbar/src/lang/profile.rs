@@ -105,6 +105,11 @@ pub(crate) fn current_name() -> String {
 
 /// Draws the input language label as plain ink-centered text (never Windows' full-bleed square IME HICON,
 /// which clashes with line-art status glyphs).
+/// The keyboard's short name, as the bar shows it.
+pub(crate) fn lang_text() -> String {
+    LANG_LABEL.with_borrow(|label| shelf::short_lang(label))
+}
+
 pub(crate) unsafe fn paint_language(dc: HDC, rc: RECT, color: u32) {
     LANG_LABEL.with_borrow(|label| {
         let label = if mac() { shelf::short_lang(label) } else { label.clone() };

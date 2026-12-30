@@ -167,6 +167,7 @@ pub(crate) unsafe extern "system" fn wndproc(h: HWND, m: u32, wp: WPARAM, lp: LP
                 VK_RETURN => {
                     if st(|s| s.rename.is_some()) { finish_rename(h) } else if let Some(ctrl) = st(|s| s.press_enter(ctrl, Instant::now())) { open(h, ctrl) }
                 }
+                _ if nav == Some(NavKey::Down) && st(|s| s.spot && !s.run && s.text.is_empty() && s.results.is_empty() && s.rename.is_none()) => apply_recent(h),
                 _ if nav == Some(NavKey::Down) => move_sel(1),
                 _ if nav == Some(NavKey::Up) => move_sel(-1),
                 VK_NEXT => move_sel(st(|s| drives::rows(s)) as isize),

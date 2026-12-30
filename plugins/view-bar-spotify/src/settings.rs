@@ -99,7 +99,7 @@ pub fn set_place(w: Where) {
     set("monitores", Some(match w { Where::All => "todos", Where::Primary => "principal", Where::Others => "outros" }))
 }
 
-fn offset_key(bar: usize) -> String { if bar == 0 { "posicao".into() } else { format!("posicao{}", bar + 1) } }
-/// Distancia ate a bandeja, se o usuario arrastou o widget naquela barra.
-pub fn offset(bar: usize) -> Option<i32> { text(&offset_key(bar))?.parse().ok() }
-pub fn set_offset(bar: usize, v: Option<i32>) { set(&offset_key(bar), v.map(|v| v.to_string()).as_deref()) }
+fn offset_key(bar: usize, menu: bool) -> String { if menu { "posicao_menu".into() } else if bar == 0 { "posicao".into() } else { format!("posicao{}", bar + 1) } }
+/// Distancia ate a bandeja, se o usuario arrastou o widget naquela barra. A barra de menus tem a sua (menu).
+pub fn offset(bar: usize, menu: bool) -> Option<i32> { text(&offset_key(bar, menu))?.parse().ok() }
+pub fn set_offset(bar: usize, menu: bool, v: Option<i32>) { set(&offset_key(bar, menu), v.map(|v| v.to_string()).as_deref()) }

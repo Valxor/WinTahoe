@@ -56,19 +56,23 @@ fn roaming() -> Option<PathBuf> { std::env::var_os("APPDATA").map(PathBuf::from)
 pub fn path() -> Option<PathBuf> { roaming().map(|a| a.join("WinRust").join("start-menu.txt")) }
 
 /// Layout saved by the old topbar-only setting, before the typed preferences file existed.
-fn legacy_layout() -> StartLayout {
-    let Some(p) = roaming().map(|a| a.join("topbar-start-grid.txt")) else { return StartLayout::List };
-    match std::fs::read_to_string(p).ok().and_then(|s| s.trim().parse::<u32>().ok()) {
-        Some(1) => StartLayout::Grid,
-        _ => StartLayout::List,
-    }
+fn legacy_layout() -> Option<StartLayout> {
+    let p = roaming()?.join("topbar-start-grid.txt");
+    let n = std::fs::read_to_string(p).ok()?.trim().parse::<u32>().ok()?;
+    Some(if n == 1 { StartLayout::Grid } else { StartLayout::List })
+}
+
+/// What Start looks like until it is chosen: in the macOS style it is Tahoe's Apps panel, one grid of icons without letters.
+fn untouched(mac: bool, legacy: Option<StartLayout>) -> StartPrefs {
+    let own = if mac { StartLayout::Grid } else { StartLayout::List };
+    StartPrefs { layout: legacy.unwrap_or(own), group_by_initial: !mac }
 }
 
 pub fn load() -> StartPrefs {
     if let Some(p) = path() {
         if let Ok(text) = std::fs::read_to_string(p) { return parse(&text); }
     }
-    StartPrefs { layout: legacy_layout(), ..StartPrefs::default() }
+    untouched(crate::style::style() == crate::style::Style::Mac, legacy_layout())
 }
 
 /// Writes the typed file atomically (same-directory temporary then replace). Returns false when the per-user directory
@@ -128,6 +132,13 @@ mod tests {
         }
         assert_eq!(parse("layout=grid\ngroup_by_initial=false\n"), StartPrefs { layout: StartLayout::Grid, group_by_initial: false });
         assert_eq!(parse("layout=list\ngroup_by_initial=true\nfuture=value\n"), StartPrefs { layout: StartLayout::List, group_by_initial: true });
+    }
+
+    #[test]
+    fn an_untouched_start_is_the_apps_grid_only_in_the_macos_style() {
+        assert_eq!(untouched(false, None), StartPrefs::default());
+        assert_eq!(untouched(true, None), StartPrefs { layout: StartLayout::Grid, group_by_initial: false });
+        assert_eq!(untouched(true, Some(StartLayout::List)).layout, StartLayout::List);
     }
 
     #[test]

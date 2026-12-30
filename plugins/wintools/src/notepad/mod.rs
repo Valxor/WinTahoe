@@ -40,7 +40,7 @@ pub fn run(path: Option<PathBuf>) {
     OWNS_SESSION.set(owns);
     state::FACE.set(face::load());
     wrap::load();
-    let h = window("wintools-notepad", "", 860, 600, proc, MAIN, 0);
+    let h = window_with("wintools-notepad", "", (860, 600), proc, MAIN, 0, crate::frame::Head::Own(state::STRIP_TAHOE));
     let restored = owns && session_enabled() && restore_session();
     if !restored {
         // Keep a failed restore's session.tsv untouched until the user edits, opens or saves.

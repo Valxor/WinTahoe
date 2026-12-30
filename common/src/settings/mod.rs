@@ -119,6 +119,7 @@ fn own_page(uri: &str) -> Option<Own> {
         "ms-settings:appsfeatures" => Some(Own::Page("apps")),
         "ms-settings:windowsupdate" => Some(Own::Page("update")),
         "ms-settings:about" => Some(Own::Page("about")),
+        "ms-settings:winder" => Some(Own::Page("winder")), // ours alone: the file manager's options
         "ms-settings:shortcuts" | "ms-settings:keyboardshortcuts" => Some(Own::Page("shortcuts")),
         _ => None,
     }

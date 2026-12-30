@@ -4,10 +4,12 @@ mod eval;
 mod history;
 mod keys;
 mod last;
+mod look;
 mod num;
 mod units;
 mod ui;
 
+pub use look::sign;
 use ui::{proc, set_mode};
 use winrust_common::{Lang, lang};
 

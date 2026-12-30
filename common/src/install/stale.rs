@@ -3,14 +3,6 @@ use super::{component_label, installed_components};
 use crate::tf;
 use std::{fs, path::{Path, PathBuf}};
 
-/// Runtime status of an installed WinRust component relative to the latest check and running processes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CompState {
-    UpToDate,
-    UpdateAvailable,
-    RestartNeeded,
-}
-
 /// Returns the executable paths belonging to a component id under `%ProgramFiles%`.
 pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
     let pf = PathBuf::from(crate::launch::program_files_dir());
@@ -20,6 +12,7 @@ pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
         "rust-explorer-app" => vec![pf.join(r"winrust-files\rs-files.exe")],
         "rust-search" => vec![pf.join(r"rs-search\rs-launcher.exe"), pf.join(r"rs-search\rs.exe")],
         "rtaskmgr-win32" => vec![pf.join(r"rtaskmgr\rtaskmgr-win32.exe")],
+        "monitor" => vec![pf.join(r"wintahoe-monitor\monitor.exe")],
         "rust-settings" => vec![pf.join(r"rust-settings\rust-settings.exe"), pf.join(r"rust-settings\rs-wallpaper.exe")],
         "rust-shortcuts" => vec![pf.join(r"rust-shortcuts\rust-shortcuts.exe")],
         "photoview" => vec![pf.join(r"photoview\photoview.exe")],
@@ -95,36 +88,6 @@ pub fn stale_components(comps: &[(&'static str, &'static str)]) -> std::collecti
         }
     }
     out
-}
-
-/// Returns `(id, label, state)` for every installed component, matching the updater's real status.
-pub fn component_statuses(latest: Option<&str>) -> Vec<(&'static str, &'static str, CompState)> {
-    let comps = installed_components();
-    let stale = stale_components(&comps);
-    let has_update = latest.is_some();
-    comps
-        .into_iter()
-        .map(|(id, label)| {
-            let st = if stale.contains(id) {
-                CompState::RestartNeeded
-            } else if has_update {
-                CompState::UpdateAvailable
-            } else {
-                CompState::UpToDate
-            };
-            (id, label, st)
-        })
-        .collect()
-}
-
-/// Reads the most recent `autoupdate:` line from `%ProgramData%\plugin-launcher\install.log`
-/// (legacy releases write there instead of `update-state.txt`).
-pub fn read_last_install_log_autoupdate() -> Option<String> {
-    let pd = crate::launch::program_data_dir();
-    let log = fs::read_to_string(PathBuf::from(pd).join(r"plugin-launcher\install.log")).ok()?;
-    let line = log.lines().rev().find(|l| l.contains("autoupdate:"))?;
-    let msg = line.split_once("autoupdate:").map(|(_, rest)| rest.trim()).unwrap_or(line.trim());
-    (!msg.is_empty()).then(|| msg.to_string())
 }
 
 /// Restarts every stale running process belonging to `id` (skipping the current PID so an elevated helper
@@ -251,32 +214,12 @@ pub fn restart_stale_component(
                 fr: "{} exécute toujours l’ancienne version",
                 tr: "{} hâlâ eski sürümü çalıştırıyor",
                 tw: "{} 仍在執行舊版本",
-                ko: "{}이(가) 아직 이전 버전으로 실행 중입니다", uk: "{} усе ще працює у старій версії", pl: "{} nadal działa w starej wersji",
+                ko: "{}이(가) 아직 이전 버전으로 실행 중입니다", uk: "{} усе ще працює у старій версії", pl: "{} nadal działa w starej wersji", cs: "{} stále běží ve staré verzi",
                 component_label(id)
             ));
         }
     }
     Ok(())
-}
-
-/// After an unattended update (#4401): ends a topbar.exe still running the replaced binary and starts it again through
-/// its logon task, which keeps the user's session and run level. The caller may be SYSTEM, so there is no direct spawn.
-/// `None`: the running bar is current (or there is none). `Some(false)`: ended, but the task did not start it.
-pub fn restart_stale_topbar(run_task: impl Fn(&str) -> bool) -> Option<bool> {
-    let path = component_exe_paths("topbar").swap_remove(0);
-    let (target, mtime) = (path.to_string_lossy().to_lowercase(), file_mtime_100ns(&path));
-    let stale: Vec<u32> = running_exe_snapshot().into_iter()
-        .filter(|(_, p, created)| is_running_stale(p, &target, *created, mtime))
-        .map(|(pid, ..)| pid)
-        .collect();
-    if stale.is_empty() {
-        return None;
-    }
-    for pid in stale {
-        crate::proc::kill(pid);
-    }
-    std::thread::sleep(std::time::Duration::from_millis(250));
-    Some(run_task("topbar"))
 }
 
 /// Restarts all stale installed components, restarting `rust-settings` last.

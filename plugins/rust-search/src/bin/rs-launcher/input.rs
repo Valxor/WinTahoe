@@ -72,7 +72,7 @@ pub(crate) unsafe fn text_changed(h: HWND) {
         st(|s| s.run_src = src);
     } else if st(|s| s.text.is_empty()) {
         KillTimer(h, T_DEBOUNCE);
-        apply_recent(h);
+        empty_query(h);
     } else {
         st(|s| s.set_stale(true));
         SetTimer(h, T_DEBOUNCE, 70, None); // wait for a pause in typing before asking
@@ -96,12 +96,19 @@ pub(crate) unsafe fn apply_style(main: HWND) {
     }
     // Windows 11: rounded corners (square in the terminal and tiling styles), dark frame, border colour. Windows 10 rejects the corner attribute.
     let square = style().square();
-    let (round, dark, border) = (if square { 1i32 } else { 2i32 }, !style().light() as i32, rgb(c_border()) as i32);
+    let spot = style() == winrust_common::style::Style::Mac;
+    // a window is either faded as a whole or has an alpha of its own: taking the bit off and on again lets it change
+    let ex = GetWindowLongPtrW(main, GWL_EXSTYLE);
+    SetWindowLongPtrW(main, GWL_EXSTYLE, ex & !(WS_EX_LAYERED as isize));
+    SetWindowLongPtrW(main, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
+    st(|s| s.spot = spot);
+    if !spot { SetLayeredWindowAttributes(main, 0, (st(|s| s.alpha) * 255.0).round() as u8, LWA_ALPHA); }
+    let (round, dark, border) = (if square || spot { 1i32 } else { 2i32 }, !style().light() as i32, if spot { -2 } else { rgb(c_border()) as i32 }); // -2: no border
     let hr = DwmSetWindowAttribute(main, 33, &round as *const _ as _, 4);
     DwmSetWindowAttribute(main, 20, &dark as *const _ as _, 4);
     DwmSetWindowAttribute(main, 34, &border as *const _ as _, 4);
-    st(|s| s.round_with_region = hr != 0 && !square);
-    if square {
+    st(|s| s.round_with_region = hr != 0 && !square && !spot);
+    if square || spot {
         SetWindowRgn(main, null_mut(), 1);
     }
 }

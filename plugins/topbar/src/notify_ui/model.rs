@@ -16,6 +16,7 @@ pub(crate) enum ToastSource {
     LowBattery { pct: i32 },
     Reminder,
     TrayBalloon,
+    Update, // a newer WinTahoe: a click opens the update window
 }
 
 impl ToastSource {
@@ -99,7 +100,7 @@ pub(crate) fn actions_for(card: &ToastCard) -> Vec<CardAction> {
             out.push(CardAction::EditShot);
             out.push(CardAction::OpenFolder);
         }
-        ToastSource::LowBattery { .. } | ToastSource::Reminder | ToastSource::TrayBalloon => {
+        ToastSource::LowBattery { .. } | ToastSource::Reminder | ToastSource::TrayBalloon | ToastSource::Update => {
             if card.can_expand() {
                 out.push(CardAction::ToggleExpand);
             }

@@ -59,10 +59,10 @@ pub(crate) fn resolve_target_sid(saved: Option<&str>, export_sids: &[String], se
 }
 
 pub(crate) fn retarget(data: &[u8], user: &str, verb: &str) -> Result<Vec<u8>, String> {
-    let bytes = data.strip_prefix(&[0xff, 0xfe]).ok_or(winrust_common::t!("expected a UTF-16 registry export", "expected a UTF-16 registry export", ar: "كان المتوقع ملف تصدير سجل بترميز UTF-16", tw: "登錄匯出檔必須使用 UTF-16 編碼", uk: "очікувався експорт реєстру у форматі UTF-16", es: "se esperaba una exportación del Registro en UTF-16", de: "UTF-16-Registrierungsexport erwartet", pl: "oczekiwano eksportu rejestru w UTF-16"))?;
+    let bytes = data.strip_prefix(&[0xff, 0xfe]).ok_or(winrust_common::t!("expected a UTF-16 registry export", "expected a UTF-16 registry export", ar: "كان المتوقع ملف تصدير سجل بترميز UTF-16", tw: "登錄匯出檔必須使用 UTF-16 編碼", uk: "очікувався експорт реєстру у форматі UTF-16", es: "se esperaba una exportación del Registro en UTF-16", de: "UTF-16-Registrierungsexport erwartet", pl: "oczekiwano eksportu rejestru w UTF-16", ja: "UTF-16 のレジストリ エクスポートが必要です", pt: "era esperada uma exportação do Registro em UTF-16", zh: "需要 UTF-16 注册表导出", cs: "očekáván export registru v UTF-16", fr: "un export du Registre en UTF-16 était attendu", tr: "UTF-16 kayıt defteri dışa aktarımı bekleniyordu", ko: "UTF-16 레지스트리 내보내기가 필요합니다"))?;
     let (pairs, extra) = bytes.as_chunks::<2>();
     if !extra.is_empty() {
-        return Err(winrust_common::t!("truncated registry export", "truncated registry export", ar: "ملف تصدير السجل مقتطع", tw: "登錄匯出檔不完整", uk: "обрізаний експорт реєстру", es: "exportación del Registro truncada", de: "abgeschnittener Registrierungsexport", pl: "ucięty eksport rejestru").into());
+        return Err(winrust_common::t!("truncated registry export", "truncated registry export", ar: "ملف تصدير السجل مقتطع", tw: "登錄匯出檔不完整", uk: "обрізаний експорт реєстру", es: "exportación del Registro truncada", de: "abgeschnittener Registrierungsexport", pl: "ucięty eksport rejestru", ja: "レジストリのエクスポートが途中で切れています", pt: "exportação do Registro truncada", zh: "注册表导出不完整", cs: "neúplný export registru", fr: "export du Registre tronqué", tr: "kayıt defteri dışa aktarımı eksik", ko: "레지스트리 내보내기가 잘렸습니다").into());
     }
     let words: Vec<_> = pairs.iter().copied().map(u16::from_le_bytes).collect();
     let text = String::from_utf16(&words).map_err(|e| e.to_string())?;
@@ -71,18 +71,18 @@ pub(crate) fn retarget(data: &[u8], user: &str, verb: &str) -> Result<Vec<u8>, S
     let root = format!(r"HKEY_USERS\{user}\{verb}");
     let mut lines = text.lines();
     if lines.next() != Some(HEADER) {
-        return Err(winrust_common::t!("invalid registry export header", "invalid registry export header", ar: "ترويسة ملف تصدير السجل غير صالحة", tw: "登錄匯出檔的標頭無效", uk: "неприпустимий заголовок експорту реєстру", es: "cabecera de exportación del Registro no válida", de: "ungültiger Kopf des Registrierungsexports", pl: "nieprawidłowy nagłówek eksportu rejestru").into());
+        return Err(winrust_common::t!("invalid registry export header", "invalid registry export header", ar: "ترويسة ملف تصدير السجل غير صالحة", tw: "登錄匯出檔的標頭無效", uk: "неприпустимий заголовок експорту реєстру", es: "cabecera de exportación del Registro no válida", de: "ungültiger Kopf des Registrierungsexports", pl: "nieprawidłowy nagłówek eksportu rejestru", ja: "レジストリのエクスポートのヘッダーが無効です", pt: "cabeçalho da exportação do Registro inválido", zh: "注册表导出文件头无效", cs: "neplatná hlavička exportu registru", fr: "en-tête d’export du Registre non valide", tr: "geçersiz kayıt defteri dışa aktarım başlığı", ko: "레지스트리 내보내기 머리글이 잘못되었습니다").into());
     }
     let mut output = format!("{HEADER}\r\n");
     let mut found_root = false;
     for line in lines {
         if let Some(section) = line.trim_start().strip_prefix('[') {
-            let section = section.trim_end().strip_suffix(']').ok_or(winrust_common::t!("invalid registry key section", "invalid registry key section", ar: "قسم مفتاح السجل غير صالح", tw: "登錄機碼區段無效", uk: "неприпустимий розділ ключа реєстру", es: "sección de clave del Registro no válida", de: "ungültiger Registrierungsschlüsselabschnitt", pl: "nieprawidłowa sekcja klucza rejestru"))?;
+            let section = section.trim_end().strip_suffix(']').ok_or(winrust_common::t!("invalid registry key section", "invalid registry key section", ar: "قسم مفتاح السجل غير صالح", tw: "登錄機碼區段無效", uk: "неприпустимий розділ ключа реєстру", es: "sección de clave del Registro no válida", de: "ungültiger Registrierungsschlüsselabschnitt", pl: "nieprawidłowa sekcja klucza rejestru", ja: "レジストリ キーのセクションが無効です", pt: "seção de chave do Registro inválida", zh: "注册表项节无效", cs: "neplatný oddíl klíče registru", fr: "section de clé du Registre non valide", tr: "geçersiz kayıt defteri anahtarı bölümü", ko: "레지스트리 키 섹션이 잘못되었습니다"))?;
             let suffix = [&root, &old_root].iter().find_map(|prefix| {
                 let head = section.get(..prefix.len())?;
                 let tail = &section[prefix.len()..];
                 (head.eq_ignore_ascii_case(prefix) && (tail.is_empty() || tail.starts_with('\\'))).then_some(tail)
-            }).ok_or(winrust_common::t!("registry export targets a different account or folder verb", "registry export targets a different account or folder verb", ar: "يستهدف ملف تصدير السجل حسابًا مختلفًا أو أمر مجلد مختلفًا", tw: "登錄匯出檔指定了不同的帳戶或資料夾操作", uk: "експорт реєстру призначений для іншого облікового запису або дії теки", es: "la exportación del Registro apunta a otra cuenta o verbo de carpeta", de: "Registrierungsexport zielt auf ein anderes Konto oder eine andere Ordneraktion", pl: "eksport rejestru dotyczy innego konta lub polecenia folderu"))?;
+            }).ok_or(winrust_common::t!("registry export targets a different account or folder verb", "registry export targets a different account or folder verb", ar: "يستهدف ملف تصدير السجل حسابًا مختلفًا أو أمر مجلد مختلفًا", tw: "登錄匯出檔指定了不同的帳戶或資料夾操作", uk: "експорт реєстру призначений для іншого облікового запису або дії теки", es: "la exportación del Registro apunta a otra cuenta o verbo de carpeta", de: "Registrierungsexport zielt auf ein anderes Konto oder eine andere Ordneraktion", pl: "eksport rejestru dotyczy innego konta lub polecenia folderu", ja: "レジストリのエクスポートが別のアカウントまたはフォルダー操作を対象としています", pt: "a exportação do Registro é de outra conta ou de outro verbo de pasta", zh: "注册表导出针对的是其他帐户或文件夹操作", cs: "export registru patří jinému účtu nebo jiné akci složky", fr: "l’export du Registre concerne un autre compte ou une autre action de dossier", tr: "kayıt defteri dışa aktarımı başka bir hesaba veya klasör eylemine ait", ko: "레지스트리 내보내기가 다른 계정이나 폴더 동작의 것입니다"))?;
             found_root |= suffix.is_empty();
             output.push_str(&format!("[{root}{suffix}]"));
         } else {
@@ -91,7 +91,7 @@ pub(crate) fn retarget(data: &[u8], user: &str, verb: &str) -> Result<Vec<u8>, S
         output.push_str("\r\n");
     }
     if !found_root {
-        return Err(winrust_common::t!("registry export is missing its root key", "registry export is missing its root key", ar: "ينقص ملف تصدير السجل مفتاحه الجذري", tw: "登錄匯出檔缺少根機碼", uk: "в експорті реєстру відсутній кореневий ключ", es: "a la exportación del Registro le falta su clave raíz", de: "im Registrierungsexport fehlt der Stammschlüssel", pl: "w eksporcie rejestru brakuje klucza głównego").into());
+        return Err(winrust_common::t!("registry export is missing its root key", "registry export is missing its root key", ar: "ينقص ملف تصدير السجل مفتاحه الجذري", tw: "登錄匯出檔缺少根機碼", uk: "в експорті реєстру відсутній кореневий ключ", es: "a la exportación del Registro le falta su clave raíz", de: "im Registrierungsexport fehlt der Stammschlüssel", pl: "w eksporcie rejestru brakuje klucza głównego", ja: "レジストリのエクスポートにルート キーがありません", pt: "falta a chave raiz na exportação do Registro", zh: "注册表导出缺少根项", cs: "v exportu registru chybí kořenový klíč", fr: "il manque la clé racine dans l’export du Registre", tr: "kayıt defteri dışa aktarımında kök anahtar eksik", ko: "레지스트리 내보내기에 루트 키가 없습니다").into());
     }
     Ok([0xff, 0xfe].into_iter().chain(output.encode_utf16().flat_map(u16::to_le_bytes)).collect())
 }

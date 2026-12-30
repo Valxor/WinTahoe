@@ -32,14 +32,19 @@ pub fn fill(dc: HDC, r: &RECT, colour: u32) {
 
 /// A rounded rectangle; `radius` is the corner's diameter, as RoundRect takes it.
 pub fn round(dc: HDC, r: &RECT, radius: i32, back: u32, border: Option<u32>) {
+    crate::gdip::panel(dc, *r, back, border, radius);
+}
+
+/// How tall one line of the text field `h` is.
+pub fn line_height(h: HWND) -> i32 {
     unsafe {
-        let (pen, brush) = (CreatePen(PS_SOLID, 1, border.unwrap_or(back)), CreateSolidBrush(back));
-        let (op, ob) = (SelectObject(dc, pen), SelectObject(dc, brush));
-        RoundRect(dc, r.left, r.top, r.right, r.bottom, radius, radius);
-        SelectObject(dc, op);
-        SelectObject(dc, ob);
-        DeleteObject(pen);
-        DeleteObject(brush);
+        let dc = GetDC(h);
+        let old = SelectObject(dc, send(h, WM_GETFONT, 0, 0) as HGDIOBJ);
+        let mut m: TEXTMETRICW = std::mem::zeroed();
+        GetTextMetricsW(dc, &mut m);
+        SelectObject(dc, old);
+        ReleaseDC(h, dc);
+        m.tmHeight + px(2)
     }
 }
 

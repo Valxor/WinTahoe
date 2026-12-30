@@ -50,8 +50,30 @@ pub(crate) fn forget(hwnd: HWND) {
     unsafe { stop_if_idle() };
 }
 
+/// A picture that stands in for the screen while a look is drawn into a file (`topbar --preview` with
+/// OXID_PREVIEW_BACKDROP=<file.bmp>, 32 bits, top row first or last): its pixels, width and height.
+fn stand_in() -> Option<&'static (Vec<u32>, i32, i32)> {
+    static PICTURE: OnceLock<Option<(Vec<u32>, i32, i32)>> = OnceLock::new();
+    PICTURE.get_or_init(|| {
+        super::PICTURE.get()?;
+        let b = std::fs::read(std::env::var_os("OXID_PREVIEW_BACKDROP")?).ok()?;
+        let n = |at: usize| b.get(at..at + 4).map(|v| i32::from_le_bytes([v[0], v[1], v[2], v[3]]));
+        let (from, w, h) = (n(10)? as usize, n(18)?, n(22)?);
+        let px: Vec<u32> = b.get(from..)?.chunks_exact(4).map(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]])).collect();
+        if w <= 0 || h == 0 || px.len() < (w * h.abs()) as usize { return None; }
+        let rows = (0..h.abs()).flat_map(|y| {
+            let y = if h > 0 { h - 1 - y } else { y };
+            px[(y * w) as usize..((y + 1) * w) as usize].to_vec()
+        });
+        Some((rows.collect(), w, h.abs()))
+    }).as_ref()
+}
+
 unsafe fn grab(r: Area) -> Vec<u32> {
     let (w, h) = ((r.right - r.left).max(1), (r.bottom - r.top).max(1));
+    if let Some((px, pw, ph)) = stand_in() {
+        return (0..w * h).map(|i| px[((r.top + i / w).clamp(0, ph - 1) * pw + (r.left + i % w).clamp(0, pw - 1)) as usize]).collect();
+    }
     let sdc = GetDC(null_mut());
     if sdc.is_null() {
         return vec![0; (w * h) as usize];
@@ -197,7 +219,7 @@ pub(super) fn look_again(e: &mut Cache, hwnd: HWND, at: Area) -> bool {
         let px = grab_for(id as HWND, true, at);
         trace("look", t0, at.right - at.left, at.bottom - at.top);
         if tx.send(px).is_ok() {
-            super::gpu::invalidate_if_visible(id as HWND);
+            super::worker::invalidate_if_visible(id as HWND);
         }
     });
     if started {
@@ -245,36 +267,3 @@ pub(super) fn flat(mat: Mat, light: bool) -> u32 {
         (Mat::Label, false) => 0x2C2C30,
     }
 }
-
-/// Cuts the rounded corners into an opaque picture: soft edges, alpha premultiplied. Returns the solid span of each row.
-pub(super) fn cut(px: &mut [u32], w: i32, h: i32, radius: i32) -> Vec<(i32, i32)> {
-    let r = radius.clamp(0, w.min(h) / 2);
-    let mut spans = vec![(0, w); h as usize];
-    if r == 0 {
-        return spans;
-    }
-    let rf = r as f32;
-    for y in 0..h {
-        let cy = if y < r { rf } else if y >= h - r { h as f32 - rf } else { continue };
-        let py = y as f32 + 0.5;
-        let mut first = r;
-        for x in 0..r {
-            // the same on both sides: the left corner's pixel x mirrors to w - 1 - x
-            let fx = x as f32 + 0.5;
-            let d = ((fx - rf).powi(2) + (py - cy).powi(2)).sqrt() - rf;
-            let a = (0.5 - d).clamp(0.0, 1.0);
-            if a >= 1.0 {
-                first = first.min(x);
-                continue;
-            }
-            for i in [(y * w + x) as usize, (y * w + w - 1 - x) as usize] {
-                let p = px[i];
-                let k = |c: u32| ((c & 255) as f32 * a) as u32;
-                px[i] = ((a * 255.0) as u32) << 24 | k(p >> 16) << 16 | k(p >> 8) << 8 | k(p);
-            }
-        }
-        spans[y as usize] = (first, w - first);
-    }
-    spans
-}
-

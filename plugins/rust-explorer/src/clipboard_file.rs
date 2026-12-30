@@ -103,7 +103,7 @@ fn save(dir: &Path, base: &str, ext: &str, bytes: &[u8]) -> io::Result<String> {
 
 pub(super) fn paste_data(h: HWND, dir: &Path) {
     if !dir.is_absolute() || !dir.is_dir() {
-        warn(h, t!("Для вставки выберите обычную папку", "Choose a file system folder to paste here", es: "Elige una carpeta del sistema de archivos para pegar aquí", ar: "اختر مجلد نظام ملفات للصقه هنا", tw: "請選擇檔案系統中的資料夾以貼上內容", fr: "Choisissez un dossier du système de fichiers pour coller ici", de: "Wählen Sie zum Einfügen einen Ordner des Dateisystems", tr: "Buraya yapıştırmak için dosya sistemindeki bir klasörü seçin", pl: "Wybierz folder w systemie plików, aby tu wkleić"));
+        warn(h, t!("Для вставки выберите обычную папку", "Choose a file system folder to paste here", es: "Elige una carpeta del sistema de archivos para pegar aquí", ar: "اختر مجلد نظام ملفات للصقه هنا", tw: "請選擇檔案系統中的資料夾以貼上內容", fr: "Choisissez un dossier du système de fichiers pour coller ici", de: "Wählen Sie zum Einfügen einen Ordner des Dateisystems", tr: "Buraya yapıştırmak için dosya sistemindeki bir klasörü seçin", pl: "Wybierz folder w systemie plików, aby tu wkleić", ja: "貼り付け先としてファイル システムのフォルダーを選んでください", pt: "Escolha uma pasta do sistema de arquivos para colar aqui", zh: "请选择文件系统中的文件夹进行粘贴", cs: "Pro vložení vyberte složku souborového systému", ko: "붙여넣으려면 파일 시스템 폴더를 선택하세요", uk: "Щоб вставити, виберіть теку файлової системи"));
         return;
     }
     let data = unsafe {
@@ -113,7 +113,7 @@ pub(super) fn paste_data(h: HWND, dir: &Path) {
         data
     };
     let Some((ext, bytes)) = data else { warn(h, &io::Error::from_raw_os_error(13).to_string()); return };
-    let base = t!("Буфер обмена", "Clipboard", es: "Portapapeles", ar: "الحافظة", tw: "剪貼簿", fr: "Presse-papiers", de: "Zwischenablage", tr: "Pano", pl: "Schowek");
+    let base = t!("Буфер обмена", "Clipboard", es: "Portapapeles", ar: "الحافظة", tw: "剪貼簿", fr: "Presse-papiers", de: "Zwischenablage", tr: "Pano", pl: "Schowek", ja: "クリップボード", pt: "Área de transferência", zh: "剪贴板", uk: "Буфер обміну", cs: "Schránka", ko: "클립보드");
     match save(dir, base, &ext, &bytes) {
         Ok(name) => {
             record_created(&dir.join(&name), false);

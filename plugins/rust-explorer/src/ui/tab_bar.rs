@@ -176,15 +176,21 @@ impl TabScrollState {
 thread_local! { static TAB_SCROLL: RefCell<TabScrollState> = const { RefCell::new(TabScrollState::new()) }; }
 
 pub(crate) fn layout_tabs(cw: i32, n: usize, active: usize) -> TabStrip {
-    TAB_SCROLL.with_borrow_mut(|s| s.resolve(cw, n, active, sc(96), TabMetrics::current()))
+    let dx = finder::tab_inset();
+    let mut strip = TAB_SCROLL.with_borrow_mut(|s| s.resolve(cw - dx, n, active, sc(96), TabMetrics::current()));
+    if dx > 0 {
+        let fixed = [&mut strip.prev, &mut strip.next, &mut strip.plus];
+        for r in strip.tabs.iter_mut().chain(&mut strip.close).chain(fixed).filter(|r| r.right > r.left) { (r.left, r.right) = (r.left + dx, r.right + dx); }
+    }
+    strip
 }
 
 pub(crate) fn scroll_tabs(delta: i32, cw: i32, n: usize, active: usize) -> bool {
-    TAB_SCROLL.with_borrow_mut(|s| s.scroll(delta, cw, n, active, sc(96), TabMetrics::current()))
+    TAB_SCROLL.with_borrow_mut(|s| s.scroll(delta, cw - finder::tab_inset(), n, active, sc(96), TabMetrics::current()))
 }
 
 pub(crate) fn wheel_tabs(delta: i32, horizontal: bool, cw: i32, n: usize, active: usize) -> bool {
-    TAB_SCROLL.with_borrow_mut(|s| s.wheel(delta, horizontal, cw, n, active, sc(96), TabMetrics::current()))
+    TAB_SCROLL.with_borrow_mut(|s| s.wheel(delta, horizontal, cw - finder::tab_inset(), n, active, sc(96), TabMetrics::current()))
 }
 
 /// Ensures the active tab is scrolled into view on the next paint.

@@ -118,6 +118,10 @@ pub(super) unsafe fn tile_menu(head: Option<(HICON, &'static str, String, String
         None => _ = GetCursorPos(&mut pt),
     }
     let anchor = if vert() { pt.y } else { pt.x };
+    if crate::menubar::on() && bar.is_none() {
+        // the panel hangs from the menu bar: so does its menu, not from the dock at the other end of the screen
+        return crate::menubar::anchored(anchor - sc(menu_width()) / 2, || menu(anchor, head, items, pick));
+    }
     menu(anchor, head, items, pick);
     if let Some(bar) = bar {
         move_menu(anchor, bar, crate::at_top());
@@ -279,7 +283,7 @@ pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
 
 /// `flyout_x`'s `start_left` for the panel `k`: Start's button is at the bar's left end, as it always is on the Oxid dock.
 pub(super) fn opens_at_left(k: Kind) -> bool {
-    i18n::style::start_left() || i18n::style::align_left() || (k == Kind::Start && crate::mac_dock())
+    i18n::style::start_left() || i18n::style::align_left() || (k == Kind::Start && crate::mac_dock() && !crate::menubar::on()) // under a menu bar it opens over the middle of the dock
 }
 
 pub(super) fn flyout_x(k: Kind, w: i32, sw: i32, bar_x: i32, bar_w: i32, start_left: bool, menu_x: i32, margin: i32) -> i32 {

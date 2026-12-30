@@ -1586,6 +1586,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c505b3e17ed6b70a7ed2e67fbb2c560ee327353556120d6e72f5232b6880d536"
 
 [[package]]
+name = "monitor"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "windows 0.62.2",
+ "windows-numerics 0.3.1",
+ "windows-sys 0.61.2",
+ "winrust-common",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2191,6 +2202,7 @@ dependencies = [
  "windows 0.62.2",
  "windows-sys 0.61.2",
  "winrust-common",
+ "winrust-window",
 ]
 
 [[package]]
@@ -2592,6 +2604,7 @@ dependencies = [
  "embed-resource",
  "windows-sys 0.61.2",
  "winrust-common",
+ "winrust-window",
 ]
 
 [[package]]
@@ -3203,7 +3216,6 @@ dependencies = [
  "embed-resource",
  "image-webp",
  "pinyin",
- "rust-glass",
  "serde_json",
  "svgtypes",
  "windows 0.62.2",
@@ -3333,6 +3345,7 @@ dependencies = [
  "windows 0.101.0",
  "windows-core 0.101.0",
  "windows-numerics 0.101.0",
+ "winrust-common",
 ]
 
 [[package]]
@@ -4147,7 +4160,6 @@ dependencies = [
 name = "winrust-common"
 version = "0.1.0"
 dependencies = [
- "ed25519-dalek",
  "material-colors",
  "miniz_oxide 0.9.1",
  "quick-xml",
@@ -4157,13 +4169,6 @@ dependencies = [
  "windows-core 0.62.2",
  "windows-sys 0.61.2",
  "zip",
-]
-
-[[package]]
-name = "winrust-dev-dl"
-version = "0.1.0"
-dependencies = [
- "winrust-common",
 ]
 
 [[package]]
@@ -4180,6 +4185,17 @@ version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
+ "serde_json",
+ "sha2 0.10.9",
+ "winrust-common",
+]
+
+[[package]]
+name = "winrust-window"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.61.2",
+ "winrust-common",
 ]
 
 [[package]]
@@ -4200,6 +4216,7 @@ dependencies = [
  "embed-resource",
  "windows-sys 0.61.2",
  "winrust-common",
+ "winrust-window",
 ]
 
 [[package]]

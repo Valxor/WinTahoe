@@ -1,7 +1,7 @@
 use super::codec::Enc;
 use super::format;
 pub(super) use super::place::{invalidate_place, place_of, read};
-use crate::{draw::{self, Font}, gui::*, richedit::*, theme};
+use crate::{draw::{self, Font}, frame, gui::*, richedit::*, theme};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -187,8 +187,15 @@ pub(super) fn drop_editor_font() {
 }
 
 // tabs on top, then the menu row, the text, the status line
-pub(super) const STRIP: i32 = 42;
-pub(super) const ROW: i32 = 34;
+const STRIP: i32 = 42;
+const ROW: i32 = 34;
+pub(super) const STRIP_TAHOE: i32 = 52;
+
+/// The height of the tabs and of the menus under them. In WinTahoe both share one line with the window's buttons.
+fn heads() -> (i32, i32) {
+    if frame::on() { (px(STRIP_TAHOE), 0) } else { (px(STRIP), px(ROW)) }
+}
+
 pub(super) const STATUS: i32 = 28;
 pub(super) const MENUS: usize = 91; // 91..=93
 
@@ -196,7 +203,10 @@ pub(super) fn layout() {
     let h = main_h();
     let (cx, cy) = client(h);
     let docs = DOCS.with_borrow(Clone::clone);
-    let (strip, row, status) = (px(STRIP), px(ROW), px(STATUS));
+    let ((strip, row), status) = (heads(), px(STATUS));
+    if frame::on() {
+        return layout_tahoe(h, &docs, (cx, cy - status));
+    }
     let plus = px(36);
     let width = ((cx - plus - px(16)) / docs.len().max(1) as i32).min(px(220));
     for (i, d) in docs.iter().enumerate() {
@@ -207,6 +217,32 @@ pub(super) fn layout() {
     for i in 0..3 {
         place(unsafe { GetDlgItem(h, (MENUS + i) as i32) }, px(6) + i as i32 * px(72), strip + px(3), px(68), row - px(6));
     }
+    unsafe { InvalidateRect(h, std::ptr::null(), 0) };
+}
+
+/// Buttons, tabs, "+" and the menus side by side; the text below them.
+fn layout_tahoe(h: HWND, docs: &[Doc], (cx, bottom): (i32, i32)) {
+    let (strip, tall) = (px(STRIP_TAHOE), px(32));
+    let top = (strip - tall) / 2;
+    let mut right = cx - px(14);
+    unsafe {
+        let dc = GetDC(h);
+        let f = Font::new(theme::ui_face(), 9, 400);
+        for i in (0..3).rev() {
+            let b = GetDlgItem(h, (MENUS + i) as i32);
+            let w = draw::width(dc, &text(b), &f) + px(44);
+            place(b, right - w, top, w, tall);
+            right -= w + px(8);
+        }
+        ReleaseDC(h, dc);
+    }
+    let left = px(frame::LEFT);
+    let width = ((right - left - tall - px(12)) / docs.len().max(1) as i32).clamp(px(40), px(210));
+    for (i, d) in docs.iter().enumerate() {
+        place(d.tab as HWND, left + i as i32 * width, top, width - px(6), tall);
+        place(d.edit as HWND, 0, strip, cx, bottom - strip);
+    }
+    place(unsafe { GetDlgItem(h, 90) }, left + docs.len() as i32 * width, top, tall, tall);
     unsafe { InvalidateRect(h, std::ptr::null(), 0) };
 }
 
@@ -252,9 +288,12 @@ pub(super) fn paint(h: HWND) {
     draw::paint(h, |dc, r| {
         let p = pal();
         draw::fill(dc, &r, p.bg);
-        draw::fill(dc, &RECT { bottom: px(STRIP), ..r }, theme::strip());
-        let y = px(STRIP) + px(ROW);
-        draw::fill(dc, &RECT { top: y, bottom: y + 1, ..r }, p.line);
+        let (strip, row) = heads();
+        draw::fill(dc, &RECT { bottom: strip, ..r }, theme::strip());
+        if row > 0 {
+            draw::fill(dc, &RECT { top: strip + row, bottom: strip + row + 1, ..r }, p.line);
+        }
+        frame::paint_lights(h, dc);
         let s = RECT { top: r.bottom - px(STATUS), ..r };
         draw::fill(dc, &RECT { bottom: s.top + 1, ..s }, p.line);
         let Some([pos, count, zoom, eol, enc]) = parts else { return };

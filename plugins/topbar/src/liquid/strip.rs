@@ -13,7 +13,7 @@ pub(crate) unsafe fn repaint_strip(hwnd: HWND, bits: *mut u32, w: i32, strip: RE
     CACHE.with_borrow_mut(|c| {
         let Some(e) = c.get_mut(&id) else { return false };
         let len = (w * h) as usize;
-        if (e.stale && e.key.gpu) || e.fade.is_some() || (e.key.w, e.key.h) != (w, h) || e.baked.len() != len || e.last.len() != len
+        if (e.stale && e.key.glass) || e.fade.is_some() || (e.key.w, e.key.h) != (w, h) || e.baked.len() != len || e.last.len() != len
             || e.spans.iter().any(|&(a, b)| strip.left < a || strip.right > b) {
             return false;
         }

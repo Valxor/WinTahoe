@@ -7,6 +7,8 @@ mod devices;
 mod draw;
 mod disks;
 mod events;
+mod frame;
+mod gdip;
 mod gui;
 mod look_order;
 mod notepad;

@@ -83,3 +83,18 @@ impl Glass {
         ctx.theme.dark = true;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use winrust_common::style::Curve;
+
+    /// The shell's windows are cut along this curve: it has to be the one rust-glass draws its glass with.
+    #[test]
+    fn the_shell_and_the_glass_have_the_same_corners() {
+        for (w, h, r) in [(400.0, 55.0, 17.0), (680.0, 64.0, 32.0), (300.0, 500.0, 24.0), (120.0, 64.0, 28.0)] {
+            let (size, n) = rust_glass::Corner::Radius(r).resolve(rust_glass::vec2(w, h));
+            let (reach, power) = Curve::new(w, h, r).parts();
+            assert!((size.x - reach).abs() < 0.01 && (n - power).abs() < 0.01, "{w}x{h} r{r}: {} {n} / {reach} {power}", size.x);
+        }
+    }
+}
