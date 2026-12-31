@@ -53,9 +53,9 @@ pub(super) fn run() {
             announce(); // a killed bar took its tray icons with it; apps re-register with explorer
             return;
         }
-        // the uninstaller, as the signed-in user: only the theme goes back
+        // the uninstaller, as the signed-in user: only the theme and the pointers go back
         if winrust_common::launch::args().any(|a| a == "--caelestia-restore") {
-            system_theme::restore();
+            system_theme::restore(); winrust_common::cursors::restore();
             return;
         }
         if let Some(file) = winrust_common::launch::args().skip_while(|a| a != "--edit").nth(1) {
@@ -212,6 +212,7 @@ pub(super) fn run() {
         ChangeWindowMessageFilterEx(hwnd, SH_MSG.get(), MSGFLT_ALLOW, null_mut());
         for m in [CALLBACK, i18n::style::msg(), i18n::style::bar_settings_msg()] { ChangeWindowMessageFilterEx(hwnd, m, MSGFLT_ALLOW, null_mut()); }
         register_bar_msgs(hwnd); // explorer restarted (it runs unelevated) and WinRust Settings Bar settings IPC
+        listen_for_folders(hwnd); // a colour or an emoji given to a folder in Winder
         drop_target::install(hwnd); // OLE drops: a file on an app's button opens with it; WM_DROPFILES stays as well
         ChangeWindowMessageFilterEx(hwnd, WM_COPYDATA, MSGFLT_ALLOW, null_mut());
         let fc = wide("topbar_trayfly");
@@ -245,6 +246,7 @@ pub(super) fn run() {
         tiler::load(); refresh(); // the tiler first: before the first look at the windows
         update_remote_fg(GetForegroundWindow());
         quick::refresh();
+        crate::shared::spawn(winrust_common::cursors::follow);
         system_theme::sync(); announce(); // sync SystemUsesLightTheme before apps re-add their tray icons
         SetTimer(hwnd, 1, 1000, None); // status poll; windows come from win_event
         SetTimer(hwnd, LANG_TIMER, lang::LANG_IDLE_MS, None); // lang_ready / sync_poll_rate speed up only for a Chinese/Japanese IME or active elevated drag

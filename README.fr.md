@@ -42,6 +42,7 @@
 | Menu Démarrer et recherche | Une **recherche** au milieu de l'écran, avec la touche Windows |
 | Paramètres | **Réglages** |
 | Gestionnaire des tâches | **Moniteur** |
+| Pointeur de la souris | Le **pointeur de macOS**, ou celui de Windows |
 | Bloc-notes, Calculatrice, Éditeur du Registre, Photos | Les mêmes, dans le style de WinTahoe |
 | *Nouveau* | **Disque**, pour voir ce qui prend de la place |
 | *Nouveau* | **Raccourcis**, pour changer les raccourcis clavier |
@@ -49,7 +50,7 @@
 ## Les apps
 
 <h3 align="center">Winder</h3>
-<p align="center">Vos fichiers, avec des onglets, « Ouvrir avec » (une seule fois ou toujours) et l'ajout au Dock.</p>
+<p align="center">Vos fichiers, avec des onglets, « Ouvrir avec » (une seule fois ou toujours) et l'ajout au Dock. Un dossier peut avoir sa couleur et son emoji.</p>
 <p align="center"><img src="screenshots/winder.png" alt="Winder, le gestionnaire de fichiers" width="820"></p>
 
 <h3 align="center">Moniteur</h3>
@@ -94,6 +95,22 @@ WinTahoe note les réglages de Windows avant de les changer et les remet en part
 <br>
 
 Clic droit sur un endroit vide de la barre, puis « Masquer automatiquement la barre des menus ». Elle revient quand la souris touche le bord de l'écran. La même option existe pour le Dock.
+
+</details>
+
+<details>
+<summary><b>Comment changer la taille du Dock ?</b></summary>
+<br>
+
+Faire glisser le trait avant la Corbeille vers le haut ou vers le bas. Pour les icônes seules, utiliser les curseurs dans Réglages → Barre des tâches.
+
+</details>
+
+<details>
+<summary><b>Comment retrouver le pointeur de Windows ?</b></summary>
+<br>
+
+Désactiver le pointeur macOS dans Réglages → Personnalisation.
 
 </details>
 

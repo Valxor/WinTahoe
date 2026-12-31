@@ -89,8 +89,8 @@ pub(crate) unsafe fn on_power_broadcast(hwnd: HWND, wp: WPARAM) -> bool {
 
 /// Reads current battery percentage, AC status, charging flag, and battery saver state from Windows.
 pub(crate) unsafe fn refresh_battery(poll_overlay: bool) {
-    let mut p: SYSTEM_POWER_STATUS = zeroed();
-    let ok = GetSystemPowerStatus(&mut p) != 0 && p.BatteryFlag & 128 == 0 && p.BatteryLifePercent <= 100;
+    let found = winrust_common::power::battery();
+    let (ok, p) = (found.is_some(), found.unwrap_or_default());
     BAT.set(if ok { (p.BatteryLifePercent as i32, p.ACLineStatus == 1) } else { (-1, false) });
     CHARGING.store(ok && p.BatteryFlag & 8 != 0, Relaxed);
     let os_saver = ok && p.SystemStatusFlag == 1;

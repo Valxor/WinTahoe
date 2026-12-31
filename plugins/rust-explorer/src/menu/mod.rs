@@ -7,6 +7,8 @@ use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Controls::*, Wind
 
 pub(crate) mod assets;
 mod chrome; // custom frame padding and rounded-region trim
+mod glass; // the ground of the menus in the macOS style
+pub(crate) use glass::lit;
 
 mod draw;
 pub use draw::{invalidate, message};
@@ -141,7 +143,9 @@ pub unsafe fn track_at(h: HWND, m: HMENU, at: Option<POINT>) -> i32 {
     let (mut dx, mut dy) = (0, 0);
     let scale = (!mon.is_null() && GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &mut dx, &mut dy) == 0 && dx != 0)
         .then_some(dx as f32 / 96.0);
-    let id = with_popup_scale(scale, || TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, h, std::ptr::null()));
+    glass::begin(pt);
+    let id = with_popup_scale(scale, || TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | glass::still(), pt.x, pt.y, 0, h, std::ptr::null()));
+    glass::end();
     PostMessageW(h, WM_NULL, 0, 0); // flush popup state before a chained Shell menu ("Show more options") opens
     DestroyMenu(m);
     DeleteObject(bg as _);
@@ -170,6 +174,9 @@ impl Popup {
         if SetMenuInfo(self.menu, &info) != 0 {
             self.brush = Some(bg);
             SHELL_ROOT.set(self.menu);
+            let mut pt = POINT::default();
+            GetCursorPos(&mut pt);
+            glass::begin(pt);
             chrome::prepare(self.menu);
         } else {
             DeleteObject(bg);
@@ -186,6 +193,7 @@ impl Drop for Popup {
             if let Some(bg) = self.brush {
                 DeleteObject(bg);
                 ITEMS.with_borrow_mut(Vec::clear);
+                glass::end();
             }
         }
         if SHELL_ROOT.get() == self.menu { SHELL_ROOT.set(ptr::null_mut()); }
@@ -203,9 +211,10 @@ pub unsafe fn init_shell_popup(m: HMENU) {
         };
         if GetMenuItemInfoW(m, pos, 1, &mut mi) == 0 { continue; }
         // Only restyle standard rows. Owner-draw, extension data, and callback bitmaps stay with their owner.
+        if ours(ODT_MENU, mi.dwItemData).is_none() && (mi.fType & (MFT_OWNERDRAW | MFT_BITMAP) != 0 || mi.dwItemData != 0) { glass::foreign(); }
         if mi.fType & (MFT_OWNERDRAW | MFT_BITMAP) != 0 || mi.dwItemData != 0 { continue; }
         let bitmaps = [mi.hbmpItem, mi.hbmpChecked, mi.hbmpUnchecked];
-        if bitmaps.into_iter().any(|b| !b.is_null() && bitmap_info(b).is_none()) { continue; }
+        if bitmaps.into_iter().any(|b| !b.is_null() && bitmap_info(b).is_none()) { glass::foreign(); continue; }
         let sep = mi.fType & MFT_SEPARATOR != 0;
         if !sep && mi.cch == 0 { continue; }
         let mut label = vec![0; mi.cch as usize + 1];

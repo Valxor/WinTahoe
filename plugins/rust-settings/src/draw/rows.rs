@@ -260,7 +260,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                         Value::Level(v) => v,
                         _ => None,
                     };
-                    let colors = if matches!(dial, Dial::Bright) { glass::blue(&t) } else { glass::sound(&t) };
+                    let colors = if matches!(dial, Dial::Bright | Dial::Dock | Dial::DockIcons) { glass::blue(&t) } else { glass::sound(&t) };
                     glass::with_canvas(mem, |g| glass::slider(g, l, rt, (r.top + r.bottom) / 2, v, colors, &t, a.dpi));
                     ink.body(14.5, &percent_text(v), RECT { left: l - p(64), right: l - p(16), ..inner }, t.dim, DT_RIGHT);
                 }

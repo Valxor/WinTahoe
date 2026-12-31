@@ -261,6 +261,7 @@ unsafe fn renamed(h: HWND, old: &str, from: &Path, new: &str, dir: &Path, is_dir
     listing::pictures::forget_paths(&[from.to_path_buf(), crate::exact::row_path(dir, &stored)]);
     SEEN_CHANGE.set(changed_at(dir)); // the folder's own change is this rename: do not reload and re-sort for it
     ABSORB_POLLS.set(2); // the folder's write time can land after the rename returns: take it late without a reload
+    if is_dir { labels::renamed(h, from, &dir.join(&stored)); }
     if is_dir && size != SIZE_UNKNOWN { remember_size(&dir.join(&stored), time, size); }
     if let Err(payload) = wm::RENAMED.post(h as isize, (i, stored)) { show_renamed(payload); }
 }

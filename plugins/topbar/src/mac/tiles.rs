@@ -1,6 +1,6 @@
-//! The dock's icons as macOS Tahoe has them: every one a rounded square of the same size. An icon that already is a
-//! square fills it and gets the shape cut in; any other (a round logo, a bare glyph) stands on a plain tile, as a Mac
-//! does with apps that bring no icon of the right shape. Also the two icons that are the dock's own: Winder and Trash.
+//! The dock's icons as a Mac has them, all of the same size and with nothing put behind them. An icon that is a square
+//! gets Tahoe's rounded shape cut in; any other (a round logo, a bare glyph) stands on the glass with its own outline.
+//! Also the two icons that are the dock's own: Winder and Trash.
 use super::*;
 use super::icons::load_bitmap;
 use windows_sys::Win32::Graphics::GdiPlus::{GdipDrawPath, GdipGetImageGraphicsContext, GdipGetImageHeight, GdipGetImageWidth};
@@ -24,7 +24,7 @@ enum Key {
 type Tile = (usize, Vec<u8>);
 
 thread_local! {
-    static TILES: RefCell<HashMap<(Key, i32, bool), Tile>> = RefCell::new(HashMap::new());
+    static TILES: RefCell<HashMap<(Key, i32, bool, bool), Tile>> = RefCell::new(HashMap::new());
 }
 
 /// Drops the made tiles (the icons were loaded again: their handles may be reused).
@@ -57,14 +57,12 @@ struct Shape {
     area: [i32; 4],
     /// It fills that part like a (rounded) square does.
     square: bool,
-    /// Its colours are light and pale: it needs a dark tile to be seen.
-    pale: bool,
 }
 
 /// `px`: straight BGRA, `w` x `h`.
 fn shape_of(px: &[u8], w: i32, h: i32) -> Option<Shape> {
     let (mut l, mut t, mut r, mut b) = (w, h, -1, -1);
-    let (mut solid, mut lum, mut colour) = (0i64, 0i64, 0i64);
+    let mut solid = 0i64;
     for (i, p) in px.chunks_exact(4).enumerate() {
         if p[3] > 40 {
             let (x, y) = (i as i32 % w, i as i32 / w);
@@ -72,19 +70,36 @@ fn shape_of(px: &[u8], w: i32, h: i32) -> Option<Shape> {
             if p[3] > 200 {
                 solid += 1;
             }
-            let (lo, hi) = (p[0].min(p[1]).min(p[2]), p[0].max(p[1]).max(p[2]));
-            lum += (i64::from(p[2]) * 299 + i64::from(p[1]) * 587 + i64::from(p[0]) * 114) / 1000;
-            colour += i64::from(hi - lo);
         }
     }
     if r < l {
         return None;
     }
     let (aw, ah) = (r - l + 1, b - t + 1);
-    let n = px.chunks_exact(4).filter(|p| p[3] > 40).count().max(1) as i64;
     let long = aw.max(ah) as f32;
     let square = (aw - ah).abs() as f32 <= long * 0.07 && solid as f32 >= aw as f32 * ah as f32 * 0.88;
-    Some(Shape { area: [l, t, aw, ah], square, pale: lum / n > 205 && colour / n < 26 })
+    Some(Shape { area: [l, t, aw, ah], square })
+}
+
+/// A glyph all in black on dark glass, or all in white on light glass, cannot be seen: it takes the colour of the dock's
+/// text. An icon with any other colour in it stays as it is. `px`: straight BGRA.
+fn keep_visible(px: &mut [u8], dark: bool) {
+    let lost = |p: &[u8]| {
+        let (lo, hi) = (p[0].min(p[1]).min(p[2]), p[0].max(p[1]).max(p[2]));
+        hi - lo < 26 && if dark { hi < 62 } else { lo > 205 }
+    };
+    let (mut seen, mut faint) = (0usize, 0usize);
+    for p in px.chunks_exact(4).filter(|p| p[3] > 96) {
+        seen += 1;
+        faint += usize::from(lost(p));
+    }
+    if seen == 0 || faint * 100 < seen * 97 {
+        return;
+    }
+    let ink = if dark { [0xF5, 0xF5, 0xF5] } else { [0x24, 0x22, 0x22] };
+    for p in px.chunks_exact_mut(4).filter(|p| p[3] > 0) {
+        p[..3].copy_from_slice(&ink);
+    }
 }
 
 /// A rim of light along the upper left and lower right edge, as if the tile were glass. `px`: straight BGRA.
@@ -123,29 +138,7 @@ unsafe fn picture(n: i32, f: impl FnOnce(*mut GpGraphics)) -> Option<Tile> {
     Some((b as usize, px))
 }
 
-/// An upright gradient over the whole picture, 0xRRGGBB at the top and at the bottom.
-fn gradient(px: &mut [u8], n: i32, top: u32, bottom: u32) {
-    for (i, p) in px.chunks_exact_mut(4).enumerate() {
-        let k = (i as i32 / n) as f32 / (n - 1).max(1) as f32;
-        for (c, s) in [0, 8, 16].into_iter().enumerate() {
-            let (a, b) = ((top >> s & 255) as f32, (bottom >> s & 255) as f32);
-            p[c] = (a + (b - a) * k).round() as u8;
-        }
-        p[3] = 255;
-    }
-}
-
-/// `over` (straight BGRA) laid on the opaque `under`.
-fn lay(under: &mut [u8], over: &[u8]) {
-    for (u, o) in under.chunks_exact_mut(4).zip(over.chunks_exact(4)) {
-        let a = u32::from(o[3]);
-        for c in 0..3 {
-            u[c] = ((u32::from(o[c]) * a + u32::from(u[c]) * (255 - a) + 127) / 255) as u8;
-        }
-    }
-}
-
-unsafe fn app_tile(ic: HICON, n: i32, dark: bool) -> Option<Tile> {
+unsafe fn app_tile(ic: HICON, n: i32, dark: bool, adapt: bool) -> Option<Tile> {
     let (b, px) = load_bitmap(ic)?;
     let (mut w, mut h) = (0u32, 0u32);
     GdipGetImageWidth(b as *mut GpImage, &mut w);
@@ -153,25 +146,19 @@ unsafe fn app_tile(ic: HICON, n: i32, dark: bool) -> Option<Tile> {
     let shape = shape_of(&px, w as i32, h as i32);
     let made = shape.and_then(|s| {
         let [l, t, aw, ah] = s.area.map(|v| v as f32);
-        let fit = if s.square { n as f32 } else { n as f32 * 0.72 };
-        let k = fit / aw.max(ah);
-        let (dw, dh) = (aw * k, ah * k);
-        // a square one runs a little over the edges: its own rounded corners are then outside the shape cut in below
-        let grow = if s.square { n as f32 * 0.035 } else { 0.0 };
-        let (x, y) = ((n as f32 - dw) / 2.0 - grow, (n as f32 - dh) / 2.0 - grow);
-        let art = picture(n, |g| {
-            GdipDrawImageRectRect(g, b as *mut GpImage, x, y, dw + 2.0 * grow, dh + 2.0 * grow, l, t, aw, ah, UnitPixel, null_mut(), 0, null_mut());
+        // a square one runs a little over the edges: its own rounded corners are then outside the shape cut in below.
+        // Any other keeps a hair of air, for the soft edge or shadow it may have around it
+        let k = n as f32 * if s.square { 1.07 } else { 0.96 } / aw.max(ah);
+        let (x, y) = ((n as f32 - aw * k) / 2.0 - l * k, (n as f32 - ah * k) / 2.0 - t * k);
+        let (w, h) = (w as f32, h as f32);
+        let (tile, mut px) = picture(n, |g| {
+            GdipDrawImageRectRect(g, b as *mut GpImage, x, y, w * k, h * k, 0.0, 0.0, w, h, UnitPixel, null_mut(), 0, null_mut());
         })?;
-        GdipDisposeImage(art.0 as *mut GpImage);
-        let (top, bottom) = if s.pale || dark && !s.square { (0x46_46_4A, 0x1F_1F_22) } else { (0xFF_FF_FF, 0xE6_E7_EB) };
-        let (tile, mut px) = picture(n, |_| {})?;
         if s.square {
-            px.copy_from_slice(&art.1);
-        } else {
-            gradient(&mut px, n, top, bottom);
-            lay(&mut px, &art.1);
+            finish(&mut px, n);
+        } else if adapt {
+            keep_visible(&mut px, dark);
         }
-        finish(&mut px, n);
         Some((tile, px))
     });
     GdipDisposeImage(b as *mut GpImage);
@@ -246,14 +233,14 @@ unsafe fn trash(n: i32, full: bool) -> Option<Tile> {
     })
 }
 
-unsafe fn show(dc: HDC, key: Key, x: f32, y: f32, s: f32, pressed: f32, make: impl FnOnce(i32, bool) -> Option<Tile>) -> bool {
-    let (n, dark) = ((s.round() as i32).max(8), !style().light());
-    let id = (key, n, dark);
+unsafe fn show(dc: HDC, key: Key, x: f32, y: f32, s: f32, pressed: f32, make: impl FnOnce(i32, bool, bool) -> Option<Tile>) -> bool {
+    let (n, dark, adapt) = ((s.round() as i32).max(8), !style().light(), opt(Opt::NoIconContrast) == 0);
+    let id = (key, n, dark, adapt);
     let known = TILES.with_borrow(|m| m.get(&id).map(|t| t.0));
     let b = match known {
         Some(b) => b,
         None => {
-            let Some(t) = make(n, dark) else { return false };
+            let Some(t) = make(n, dark, adapt) else { return false };
             let b = t.0;
             TILES.with_borrow_mut(|m| {
                 if m.len() > 300 {
@@ -267,16 +254,16 @@ unsafe fn show(dc: HDC, key: Key, x: f32, y: f32, s: f32, pressed: f32, make: im
     icons::draw_bitmap(dc, b as *mut GpBitmap, x, y, s, pressed)
 }
 
-/// Draws the app icon `ic` as a tile `s` px wide at (x, y); `pressed` 0..1 dims it.
+/// Draws the app icon `ic` `s` px wide at (x, y); `pressed` 0..1 dims it.
 pub(crate) unsafe fn draw_tile(dc: HDC, ic: HICON, x: f32, y: f32, s: f32, pressed: f32) {
-    if ic.is_null() || !show(dc, Key::App(ic as isize), x, y, s, pressed, |n, dark| app_tile(ic, n, dark)) {
+    if ic.is_null() || !show(dc, Key::App(ic as isize), x, y, s, pressed, |n, dark, adapt| app_tile(ic, n, dark, adapt)) {
         draw_icon(dc, ic, x, y, s, pressed);
     }
 }
 
 /// Draws one of the dock's own icons.
 pub(crate) unsafe fn draw_own(dc: HDC, own: Own, x: f32, y: f32, s: f32, pressed: f32) {
-    show(dc, Key::Own(own), x, y, s, pressed, |n, _| match own {
+    show(dc, Key::Own(own), x, y, s, pressed, |n, _, _| match own {
         Own::Finder => finder(n),
         Own::Trash { full } => trash(n, full),
     });
@@ -330,13 +317,26 @@ mod tests {
     #[test]
     fn a_square_with_air_around_it_is_measured_without_the_air() {
         let s = shape_of(&icon(64, |x, y| x.abs() < 0.5 && y.abs() < 0.5, [200, 60, 20]), 64, 64).unwrap();
-        assert_eq!((s.area, s.square, s.pale), ([16, 16, 32, 32], true, false));
+        assert_eq!((s.area, s.square), ([16, 16, 32, 32], true));
     }
 
     #[test]
-    fn a_white_glyph_asks_for_a_dark_tile() {
-        let glyph = |c| shape_of(&icon(64, |x, y| x.hypot(y) < 0.8, c), 64, 64).unwrap().pale;
-        assert!(glyph([250, 250, 250]) && !glyph([0, 200, 255]) && !glyph([20, 20, 20]));
+    fn only_a_glyph_lost_on_the_glass_changes_its_colour() {
+        let middle = |c, dark| {
+            let mut px = icon(64, |x, y| x.hypot(y) < 0.8, c);
+            keep_visible(&mut px, dark);
+            assert_eq!(px[3], 0, "the corner stays transparent");
+            px[(32 * 64 + 32) * 4]
+        };
+        assert_eq!((middle([250; 3], false), middle([10; 3], true)), (0x24, 0xF5));
+        assert_eq!((middle([250; 3], true), middle([10; 3], false)), (250, 10));
+        assert_eq!((middle([0, 200, 255], true), middle([0, 200, 255], false)), (0, 0));
+        // a black disc with a white mark on it is seen by its mark
+        let mut disc = icon(64, |x, y| x.hypot(y) < 0.8, [10; 3]);
+        disc[30 * 64 * 4..34 * 64 * 4].chunks_exact_mut(4).filter(|p| p[3] > 0).for_each(|p| p[..3].fill(255));
+        let before = disc.clone();
+        keep_visible(&mut disc, true);
+        assert_eq!(disc, before);
     }
 
     #[test]

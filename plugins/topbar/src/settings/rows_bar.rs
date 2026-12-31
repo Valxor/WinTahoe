@@ -116,11 +116,13 @@ pub(super) unsafe fn position_rows() -> Vec<Row> {
             second::invalidate();
             relook(false);
         }),
-        toggle(t!("Анимация батареи при зарядке", "Animate the battery while charging", ar: "تحريك البطارية أثناء الشحن", ja: "充電中にバッテリーをアニメーション表示", pt: "Animar a bateria durante o carregamento", zh: "充电时显示电池动画", cs: "Animovat baterii při nabíjení", es: "Animar la batería durante la carga", de: "Akku beim Laden animieren", fr: "Animer la batterie pendant la charge", tr: "Şarj olurken pili canlandır", tw: "充電時顯示電池動畫", ko: "충전 중 배터리 애니메이션 표시", uk: "Анімація батареї під час заряджання", pl: "Animuj baterię podczas ładowania"), crate::opt(Opt::NoChargeAnim) == 0, || {
+    ]);
+    if crate::BAT.get().0 >= 0 {
+        rows.push(toggle(t!("Анимация батареи при зарядке", "Animate the battery while charging", ar: "تحريك البطارية أثناء الشحن", ja: "充電中にバッテリーをアニメーション表示", pt: "Animar a bateria durante o carregamento", zh: "充电时显示电池动画", cs: "Animovat baterii při nabíjení", es: "Animar la batería durante la carga", de: "Akku beim Laden animieren", fr: "Animer la batterie pendant la charge", tr: "Şarj olurken pili canlandır", tw: "充電時顯示電池動畫", ko: "충전 중 배터리 애니메이션 표시", uk: "Анімація батареї під час заряджання", pl: "Animuj baterię podczas ładowania"), crate::opt(Opt::NoChargeAnim) == 0, || {
             flip(Opt::NoChargeAnim);
             relook(false);
-        }),
-    ]);
+        }));
+    }
     if (st::autohide() && !matches!(st::style(), Style::Dock | Style::Mac)) || (!matches!(st::style(), Style::Dock | Style::Mac) && st::side() == Side::Bottom) || (crate::dock() && !crate::mac_dock() && !st::autohide()) {
         rows.push(head(t!("Плавающий док", "Floating dock", ar: "رصيف عائم", zh: "悬浮停靠栏", tw: "浮動 Dock", es: "Dock flotante", ja: "フローティングドック", pt: "Doca flutuante", uk: "Плавучий док", fr: "Dock flottant", de: "Schwebendes Dock", tr: "Yüzen dock", pl: "Pływający dok", ko: "플로팅 도크", cs: "Plovoucí dok")));
     }

@@ -71,6 +71,7 @@ pub(super) fn corner_diameter(dpi: u32, square: bool) -> i32 {
 pub(super) unsafe fn trim(hwnd: HWND, w: i32, h: i32) {
     let inset = frame_inset();
     let d = corner_diameter(super::popup_dpi(), winrust_common::style::style().square());
+    let d = if d > 0 && glass::active() { glass::cut_diameter() } else { d };
     let rgn = if d <= 0 {
         CreateRectRgn(inset, inset, w - inset, h - inset)
     } else {

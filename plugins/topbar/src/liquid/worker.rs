@@ -1,6 +1,6 @@
-//! The thread that works out the glass (`soft`), so that the bar never waits for it.
+//! The thread that works out the glass (`winrust_common::glass`), so that the bar never waits for it.
 use super::*;
-use super::soft::{Glass, render};
+use winrust_common::glass::{Glass, corner, render};
 pub(super) struct Job {
     /// The surface it is for: painted again when the answer is there.
     pub(super) hwnd: isize,
@@ -68,7 +68,7 @@ pub(crate) fn warm() {
             }
             let glass = Glass::new(job.mat == Mat::Bar, job.light, job.tint, job.clarity, job.shape, job.ppp);
             let mut px = render(&job.bg, job.w as usize, job.h as usize, &glass);
-            super::corner::lift(&mut px, &job.bg, job.w as usize, job.shape);
+            corner::lift(&mut px, &job.bg, job.w as usize, job.shape);
             let _ = reply.send(px);
             unsafe { invalidate_if_visible(job.hwnd as HWND) };
         }

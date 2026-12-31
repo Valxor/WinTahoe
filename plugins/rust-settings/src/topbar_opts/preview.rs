@@ -4,11 +4,7 @@ use super::{ClockFormat, clock_format, island_rest, read_opt};
 use crate::*;
 use winrust_common::style as st;
 
-pub(super) fn has_battery() -> bool {
-    use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
-    let mut sps: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
-    unsafe { GetSystemPowerStatus(&mut sps) != 0 && sps.BatteryFlag != 128 && sps.BatteryFlag != 255 }
-}
+pub(super) fn has_battery() -> bool { winrust_common::power::battery().is_some() }
 
 fn day_of_week(y: i32, m: i32, d: i32) -> usize {
     const T: [i32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];

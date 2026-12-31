@@ -1,6 +1,6 @@
 //! Shared UI row, command, action, prompt, and geometry types for rust-settings.
 
-use crate::{audio, bright, ext, live, menu, net, overview, power, sidebar, wifi, wu};
+use crate::{audio, bright, ext, live, look, menu, net, overview, power, sidebar, wifi, wu};
 use windows_sys::Win32::Foundation::RECT;
 
 pub(crate) enum Row {
@@ -48,6 +48,7 @@ pub(crate) enum Row {
 pub(crate) enum Dial {
     Sound(audio::Src),
     Bright,
+    Dock, DockIcons, // the height of the macOS dock, its icons with it, and the icons alone (look.rs)
 }
 
 impl Dial {
@@ -55,12 +56,14 @@ impl Dial {
         match self {
             Dial::Sound(src) => audio::volume(src),
             Dial::Bright => bright::level(),
+            Dial::Dock | Dial::DockIcons => Some(look::dock_level(self == Dial::DockIcons)),
         }
     }
     pub(crate) fn set(self, v: f32) {
         match self {
             Dial::Sound(src) => audio::set_volume(src, v),
             Dial::Bright => bright::set(v),
+            Dial::Dock | Dial::DockIcons => look::set_dock(self == Dial::DockIcons, v),
         }
         if self == Dial::Sound(audio::Src::Out) {
             overview::set_volume(v);
@@ -119,7 +122,7 @@ pub(crate) enum Op {
     HotPass, // asks for the hotspot's password
     UiLang, // the language of every WinRust program
     MiniButton,
-    Look(u8), Aurora, Terminal, OnlyOurs, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
+    Look(u8), Aurora, Terminal, OnlyOurs, Pointers, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
     BarOpt(u8), // a %APPDATA% choice of topbar, see topbar_opts
     BarFlag(u8), StartList, StartGroups, // topbar flag; Start list and letter groups
     Winder(u8), WinderStart, // a switch of the Winder page; the folder its new windows open

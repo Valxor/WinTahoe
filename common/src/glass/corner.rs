@@ -1,8 +1,8 @@
 //! The rounded corners of a glass surface, cut along the very curve its rim was drawn on (`Curve`).
-use winrust_common::style::{Curve, coverage};
+use crate::style::{Curve, coverage};
 
 /// Cuts the rounded corners into an opaque picture: soft edges, alpha premultiplied. Returns the solid span of each row.
-pub(super) fn cut(px: &mut [u32], w: i32, h: i32, radius: i32) -> Vec<(i32, i32)> {
+pub fn cut(px: &mut [u32], w: i32, h: i32, radius: i32) -> Vec<(i32, i32)> {
     let r = radius.clamp(0, w.min(h) / 2);
     let mut spans = vec![(0, w); h as usize];
     if r == 0 {
@@ -37,7 +37,7 @@ pub(super) fn cut(px: &mut [u32], w: i32, h: i32, radius: i32) -> Vec<(i32, i32)
 /// Takes the backdrop back out of the corner pixels that the glass covers only in part. The render has it mixed in, and
 /// `cut` lets the real one through: with both, the rim would fade twice there and look like a stair. `px` and `bg` are
 /// RGBA rows of `row` px, `shape` the glass in them: x, y, width, height, corner radius.
-pub(super) fn lift(px: &mut [u8], bg: &[u8], row: usize, shape: [f32; 5]) {
+pub fn lift(px: &mut [u8], bg: &[u8], row: usize, shape: [f32; 5]) {
     let [x0, y0, w, h, radius] = shape;
     if radius <= 0.0 || w <= 0.0 || h <= 0.0 || px.len() != bg.len() {
         return;

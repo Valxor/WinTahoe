@@ -255,7 +255,7 @@ pub(super) unsafe fn draw(lp: LPARAM) -> LRESULT {
             let himl = put(list, LVM_GETIMAGELIST, LVSIL_SMALL as usize, 0);
             let (mut iw, mut ih) = (0, 0);
             ImageList_GetIconSize(himl as _, &mut iw, &mut ih);
-            if icon >= 0 { ImageList_Draw(himl as _, icon, dc, x[0] + crate::ui::sc(16), (r.top + r.bottom - ih) / 2, ILD_TRANSPARENT); }
+            if icon >= 0 { crate::ui::folder_icon::draw(himl, icon, dc, x[0] + crate::ui::sc(16), (r.top + r.bottom - ih) / 2, ih); }
             SetBkMode(dc, TRANSPARENT as i32);
             let of = SelectObject(dc, f_body as _);
             crate::ui::text(dc, &name, rc(x[0] + crate::ui::sc(16) + iw + crate::ui::sc(12), r.top, x[1] - crate::ui::sc(8), r.bottom), pal.text, DT_LEFT);

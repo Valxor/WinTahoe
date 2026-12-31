@@ -53,18 +53,19 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
             let p = press_t(5000 + i as i32);
             if th.max(ta) > 0.01 || p > 0.0 { fill(dc, r, mix(mix(mix(pal().bg, pal().hover, th), pal().active, ta), pal().accent, 0.3 * p), sc(10)); }
             if ta > 0.01 && !finder { fill(dc, rc(r.left, y + sc(10), r.left + sc(3), y + hgt - sc(10)), mix(pal().active, pal().accent, ta), sc(3)); }
-            let label = labels::color(&it.path);
             let inset = if it.glyph == FAVORITE_GLYPH { sc(12) } else { 0 }; // below "Favorites"
             let line = rc(r.left + inset, y, r.right, y + sc(spacing.nav_row)); // the title line (a drive has its usage bar below it)
             // a drive shows its own coloured icon, as in Explorer; other rows theirs when that is switched on, else a glyph
             let own = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon))
                 .or_else(|| device_icon(&it.path).filter(|&i| i >= 0));
-            let icon = own.unwrap_or_else(|| if inset > 0 { -1 } else { nav_icons::icon(&it.path) });
+            let worn = labels::look(&it.path).filter(|_| own.is_none()).map(|l| folder_icon::index_of(&l)); // in the macOS style the folder wears it
+            let label = labels::color(&it.path).filter(|_| worn.is_none());
+            let icon = own.or(worn).unwrap_or_else(|| if inset > 0 { -1 } else { nav_icons::icon(&it.path) });
             let himl = if icon >= 0 { small_icons() } else { 0 };
             if himl != 0 {
                 let (mut iw, mut ih) = (0, 0);
                 ImageList_GetIconSize(himl as _, &mut iw, &mut ih);
-                ImageList_Draw(himl as _, icon, dc, line.left + sc(25) - iw / 2, (line.top + line.bottom - ih) / 2, ILD_TRANSPARENT);
+                folder_icon::draw(himl, icon, dc, line.left + sc(25) - iw / 2, (line.top + line.bottom - ih) / 2, ih);
             } else {
                 SelectObject(dc, f_glyph);
                 let ink = label.filter(|_| inset > 0).unwrap_or_else(|| if finder { pal().accent } else { mix(pal().dim, pal().accent, ta) });

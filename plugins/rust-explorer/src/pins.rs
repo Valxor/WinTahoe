@@ -231,7 +231,7 @@ fn update(folders: &[KnownFolder], change: impl FnOnce(&mut Vec<PathBuf>) -> boo
 
 pub fn changed_msg() -> u32 {
     static MSG: OnceLock<u32> = OnceLock::new();
-    *MSG.get_or_init(|| unsafe { RegisterWindowMessageW(crate::w("WinRustQuickAccessChanged").as_ptr()) })
+    *MSG.get_or_init(|| unsafe { RegisterWindowMessageW(crate::w(winrust_common::folder_look::CHANGED).as_ptr()) })
 }
 
 #[cfg(test)]

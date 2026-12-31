@@ -70,6 +70,7 @@ fn hover_delay_is_unchanged_by_default_and_ordered() {
 pub(super) unsafe fn on_input(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) {
     match msg {
         WM_MOUSEMOVE => {
+            if mac::resize::drag(hwnd) { return; }
             if dim::amount(hwnd) > 0 {
                 dim::wake(BAR.load(Relaxed) as HWND);
             }
@@ -160,6 +161,12 @@ pub(super) unsafe fn on_input(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) {
             let y = (lp >> 16) as i16 as i32;
             let h = hit(hwnd, x, y);
             if msg == WM_LBUTTONDOWN {
+                if h == NONE && mac::resize::press(hwnd, x) {
+                    if fly::any_open() { fly::close(); }
+                    hide_tip(hwnd);
+                    thumbs::hide_preview();
+                    return;
+                }
                 if let Some(button) = button_key(h) {
                     if fly::any_open() { fly::close(); }
                     let grab = if vert() { 0 } else { (x - bar_layout(hwnd).btn_pos(h)).clamp(0, bar_layout(hwnd).bw) };
@@ -205,6 +212,7 @@ pub(super) unsafe fn on_input(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) {
             InvalidateRect(hwnd, null(), 0);
         }
         WM_LBUTTONUP => {
+            if mac::resize::release() { return; }
             if let Some(key) = TRAY_DRAG.take() {
                 ReleaseCapture();
                 let h = hit(hwnd, (lp & 0xffff) as i16 as i32, (lp >> 16) as i16 as i32);
@@ -229,7 +237,7 @@ pub(super) unsafe fn on_input(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) {
                 InvalidateRect(hwnd, null(), 0);
             }
         }
-        WM_CAPTURECHANGED => { TRAY_DRAG.take(); if BUTTON_DRAG.take().is_some_and(|d| d.moved) { save_button_order(); } }
+        WM_CAPTURECHANGED => { mac::resize::release(); TRAY_DRAG.take(); if BUTTON_DRAG.take().is_some_and(|d| d.moved) { save_button_order(); } }
         _ => {}
     }
 }

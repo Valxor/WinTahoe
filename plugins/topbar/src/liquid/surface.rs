@@ -2,7 +2,7 @@
 
 use super::*;
 use super::capture::{Area, CACHE, HOME, bar_capture_area, flat, grab_for, keep, look_again, take_look, trace};
-use super::corner::cut;
+use winrust_common::glass::corner::cut;
 use super::fade::{Key, fade_frame};
 use super::worker::{FAILS, Miss, Job, PAUSED, READY, STATE, TX, invalidate_if_visible, miss_action};
 use super::tilt_fill::{TILT, show_tilted};

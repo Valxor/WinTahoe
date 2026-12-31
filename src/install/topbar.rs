@@ -247,7 +247,7 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
         if let Some(roaming) = user_roaming_appdata() {
             let backups = ["topbar-system-theme.txt", "topbar-apps-theme.txt"].map(|n| roaming.join(n));
             for _ in 0..150 {
-                if !backups.iter().any(|b| b.exists()) {
+                if !backups.iter().any(|b| b.exists()) && !winrust_common::cursors::pending(&roaming) {
                     break;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(100));
@@ -255,6 +255,7 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
         }
     }
     restore_theme_left_behind();
+    winrust_common::launch::as_user(winrust_common::cursors::restore); // the same for the pointers of the macOS look
     let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
     let _ = run("taskkill", &["/f", "/im", "rusty-lyrics.exe"]);
     let _ = run("taskkill", &["/f", "/im", "view-bar-spotify.exe"]);

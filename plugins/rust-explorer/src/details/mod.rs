@@ -270,5 +270,6 @@ pub(super) fn refresh() {
 mod layout;
 mod paint;
 mod snapshot;
+pub(crate) use snapshot::{location_label, location_of, modified_label, paint_icon, selected_title, size_label}; // the Properties window says them too
 mod window;
 pub(super) use window::proc;

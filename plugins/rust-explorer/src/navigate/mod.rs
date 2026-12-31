@@ -144,6 +144,7 @@ pub(super) fn icon_of(p: &PathBuf, dir: bool) -> i32 {
         return si.iSysImageIndex;
     }
     if let Some(i) = crate::namespace_icon(p) { return i; } // desktop namespace rows (desk_sys.rs)
+    if dir && let Some(look) = labels::look(p) { return ui::folder_icon::index_of(&look); } // a colour or an emoji of the user's
     let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     // a folder customized by desktop.ini is marked read-only or system: only those need the disk (#629)
     let custom = dir && {

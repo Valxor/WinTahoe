@@ -117,8 +117,9 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
 
     drop(_a);
     if tahoe {
-        let x = l.apps.0 as f32 + (super::cell() as f32 - rest) / 2.0;
-        draw_own(dc, Own::Trash { full: bin_full() }, x.round(), icon_top(h, rest), rest, press_t(TRASH));
+        let s = app_rest.round(); // as large as the apps, also where they had to be made smaller to fit
+        let x = l.apps.0 as f32 + (super::cell() as f32 - s) / 2.0;
+        draw_own(dc, Own::Trash { full: bin_full() }, x.round(), icon_top(h, s), s, press_t(TRASH));
         return winrust_common::dwrite::finish_text_frame();
     }
     let _r = liquid::Span::new("    right");

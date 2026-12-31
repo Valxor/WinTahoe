@@ -24,11 +24,12 @@ pub(crate) fn c_accent() -> Rgb {
 pub(crate) fn c_text() -> Rgb {
     cr(pal().text)
 }
+/// The greys of the palette are made for its ground; on glass, which is brighter, they come nearer to the text.
 pub(crate) fn c_dim() -> Rgb {
-    cr(pal().dim)
+    cr(if winrust_common::glass::screen::on() { mixc(pal().dim, pal().text, 0.5) } else { pal().dim })
 }
 pub(crate) fn c_faint() -> Rgb {
-    cr(mixc(pal().dim, pal().bg, 0.4))
+    cr(if winrust_common::glass::screen::on() { mixc(pal().dim, pal().text, 0.25) } else { mixc(pal().dim, pal().bg, 0.4) })
 }
 pub(crate) fn c_menu_bg() -> Rgb {
     cr(mixc(pal().bg, pal().line, 0.5))

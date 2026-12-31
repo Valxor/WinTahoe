@@ -1,16 +1,19 @@
 //! Liquid Glass worked out by the processor: rust-glass's own glass (gpu/glass.wgsl, material.rs, `Painter::glass`) for
-//! the one shape a surface has, without a shadow, which the window would cut off anyway.
+//! the one shape a surface has, without a shadow, which the window would cut off anyway. The bar, Winder's menus and the
+//! search card are made of it.
 //!
 //! The graphics card did this before. It was no faster for a picture as small as a menu, took seconds to be ready, and
 //! its driver alone kept 130 MB of memory for as long as the bar ran.
 mod blur;
+pub mod corner;
+pub mod screen;
 
 use blur::{Chain, Rgb, mix as blend};
-use winrust_common::style::{Curve, coverage};
+use crate::style::{Curve, coverage};
 
 /// The glass of a surface; lengths in pixels of the frame.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Glass {
+pub struct Glass {
     /// x, y, width, height, corner radius.
     shape: [f32; 5],
     ppp: f32,
@@ -76,7 +79,7 @@ fn vibrance(c: Rgb, s: f32) -> Rgb {
 impl Glass {
     /// rust-glass's materials as its author tuned them: the bar is its regular glass, moving towards the clear one as
     /// `clarity` rises; a panel is the thick one. `tint`: from clear over the preset (0.35) to milky.
-    pub(super) fn new(bar: bool, light: bool, tint: f32, clarity: f32, shape: [f32; 5], ppp: f32) -> Self {
+    pub fn new(bar: bool, light: bool, tint: f32, clarity: f32, shape: [f32; 5], ppp: f32) -> Self {
         let k = clarity.clamp(0.0, 1.0);
         let t = k * 0.85;
         let dark = if light { 0.0 } else { 1.0 };
@@ -291,7 +294,7 @@ fn rows<T: Send>(out: &mut [T], row: usize, hands: usize, f: impl Fn(usize, &mut
 }
 
 /// `bg`: RGBA rows, `w` x `h`. Returns the same picture with the glass over it.
-pub(super) fn render(bg: &[u8], w: usize, h: usize, g: &Glass) -> Vec<u8> {
+pub fn render(bg: &[u8], w: usize, h: usize, g: &Glass) -> Vec<u8> {
     let mut out = bg.to_vec();
     let [x0, y0, sw, sh, radius] = g.shape.map(f32::round);
     if w == 0 || h == 0 || bg.len() != w * h * 4 || sw < 1.0 || sh < 1.0 {

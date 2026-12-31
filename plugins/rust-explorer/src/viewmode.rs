@@ -63,7 +63,7 @@ pub(super) fn small_label() -> &'static str { t!("Мелкие значки", "S
 pub(super) fn list_label() -> &'static str { t!("Список", "List", ar: "قائمة", ja: "一覧", pt: "Lista", zh: "列表", es: "Lista", de: "Liste", fr: "Liste", tr: "Liste", tw: "清單", ko: "목록", uk: "Список", pl: "Lista", cs: "Seznam") }
 
 /// Adds the views to menu `m`, the one shown now ticked.
-pub(super) unsafe fn append(m: HMENU) {
+pub(super) unsafe fn append_named(m: HMENU) {
     let size = view_size();
     let now = if ST.with_borrow(|st| st.thumbs) { if list() { LIST } else { FIRST + named(size) } } else { DETAILS };
     let rows = [
@@ -75,7 +75,12 @@ pub(super) unsafe fn append(m: HMENU) {
         (5, "\u{EA37}", t!("Таблица", "Details", ar: "التفاصيل", ja: "詳細", pt: "Detalhes", zh: "详细信息", es: "Detalles", de: "Details", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", ko: "자세히", uk: "Таблиця", pl: "Szczegóły", cs: "Podrobnosti")),
     ];
     for (i, glyph, label) in rows { unsafe { menu::item(m, FIRST + i, glyph, &format!("{label}\tCtrl+Shift+{}", i + 1), FIRST + i == now) }; }
+}
+
+/// The views and every switch of how rows look: the toolbar's button.
+pub(super) unsafe fn append(m: HMENU) {
     unsafe {
+        append_named(m);
         if can_apply_all() {
             menu::sep(m);
             menu::item(m, APPLY_ALL, "\u{E8B3}", apply_all_label(), false);

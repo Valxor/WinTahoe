@@ -22,6 +22,12 @@ pub(super) fn is_pic(p: &std::path::Path) -> bool {
 }
 
 pub(super) fn properties(path: &PathBuf) {
+    if info::open(std::slice::from_ref(path)) { return; }
+    windows_properties(path);
+}
+
+/// The property sheet of Windows itself.
+pub(super) fn windows_properties(path: &PathBuf) {
     if sh::is_portable(path) {
         let _ = sh::portable_properties(ptr::null_mut(), path);
         return;
@@ -38,11 +44,14 @@ pub(super) fn properties_many(h: HWND, paths: &[PathBuf]) {
     match paths {
         [] => {}
         [one] => properties(one),
-        many => {
-            if let Ok(data) = sh::data_object_for(h, many) {
-                let _ = unsafe { windows::Win32::UI::Shell::SHMultiFileProperties(&data, 0) };
-            }
-        }
+        many if info::open(many) => {}
+        many => windows_properties_of(h, many),
+    }
+}
+
+pub(super) fn windows_properties_of(h: HWND, many: &[PathBuf]) {
+    if let Ok(data) = sh::data_object_for(h, many) {
+        let _ = unsafe { windows::Win32::UI::Shell::SHMultiFileProperties(&data, 0) };
     }
 }
 

@@ -1,6 +1,6 @@
 //! Owner-draw menu measuring, painting, and native popup window framing.
 #![allow(unsafe_op_in_unsafe_fn)]
-use super::{bitmap_info, chrome, metrics, ours, parts, sc};
+use super::{bitmap_info, chrome, glass, metrics, ours, parts, sc};
 use crate::ui::{fill, pal, ui_face};
 use std::{cell::{Cell, RefCell}, collections::HashMap, ptr};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Controls::*, WindowsAndMessaging::*}};
@@ -114,15 +114,19 @@ unsafe extern "system" fn visit(hwnd: HWND, lp: LPARAM) -> i32 {
     1
 }
 
+/// The popup menu windows of this thread: the open menu and its submenus.
+pub(super) unsafe fn popups() -> impl Iterator<Item = HWND> {
+    let mut f = Found { hwnds: [ptr::null_mut(); 8], n: 0 };
+    EnumThreadWindows(windows_sys::Win32::System::Threading::GetCurrentThreadId(), Some(visit), &mut f as *mut Found as LPARAM);
+    f.hwnds.into_iter().take(f.n)
+}
+
 /// Trims the light native popup frame and applies corners through `menu::chrome` (following `style().square()`).
 /// `DRAWITEMSTRUCT::hwndItem` holds the menu's `HMENU`, not a window, which is why the popups are looked up by class:
 /// every menu, submenus included, is a `#32768` window of this thread.
 unsafe fn shape() {
-    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     let square = winrust_common::style::style().square();
-    let mut f = Found { hwnds: [ptr::null_mut(); 8], n: 0 };
-    EnumThreadWindows(GetCurrentThreadId(), Some(visit), &mut f as *mut Found as LPARAM);
-    for hwnd in f.hwnds[..f.n].iter().copied() {
+    for hwnd in popups() {
         let mut r = RECT::default();
         GetWindowRect(hwnd, &mut r);
         let (w, h) = (r.right - r.left, r.bottom - r.top);
@@ -181,46 +185,50 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
     let saved = SaveDC(dc);
     SetBkMode(dc, TRANSPARENT as i32);
     SetBkColor(dc, pal().bg);
-    fill(dc, r, pal().bg, 0);
+    let hot = di.itemState & ODS_SELECTED != 0 && !e.off && !e.sep;
+    let hot_box = RECT { left: r.left + m.outer_margin, top: r.top + sc(1), right: r.right - m.outer_margin, bottom: r.bottom - sc(1) };
+    let middle = (r.top + r.bottom) / 2;
+    let line = RECT { left: r.left + m.sep_inset, top: middle, right: r.right - m.sep_inset, bottom: middle + 1 };
+    let glassy = glass::under(dc, di.hwndItem as HMENU, r, if e.sep { glass::Mark::Line(line) } else if hot { glass::Mark::Lit { box_: hot_box, radius: m.hover_radius } } else { glass::Mark::None });
+    if !glassy { fill(dc, r, pal().bg, 0); }
     if chrome::is_pad(e) { RestoreDC(dc, saved); return true; }
     if e.sep {
-        let y = (r.top + r.bottom) / 2;
-        fill(dc, RECT { left: r.left + m.sep_inset, top: y, right: r.right - m.sep_inset, bottom: y + 1 }, pal().line, 0);
+        if !glassy { fill(dc, line, pal().line, 0); }
         RestoreDC(dc, saved);
         SetBkMode(dc, TRANSPARENT as i32);
         SetBkColor(dc, pal().bg);
         return true;
     }
-    if di.itemState & ODS_SELECTED != 0 && !e.off {
-        fill(dc, RECT { left: r.left + m.outer_margin, top: r.top + sc(1), right: r.right - m.outer_margin, bottom: r.bottom - sc(1) }, pal().hover, m.hover_radius);
-    }
+    if hot && !glassy { fill(dc, hot_box, pal().hover, m.hover_radius); }
     let disabled = di.itemState & (ODS_GRAYED | ODS_DISABLED) != 0;
     let (label, shortcut) = parts(e);
     let f_txt = font(14, if e.default { 600 } else { 400 }, ui_face()) as HFONT;
     let f_glyph = font_px(m.glyph_px, 400, winrust_common::style::icon_face()) as HFONT;
     let old = SelectObject(dc, f_glyph);
     let ink = if e.off { winrust_common::style::mix(pal().bg, pal().dim, 0.55) } else { pal().text };
+    let quiet = if glassy { winrust_common::style::mix(pal().text, pal().dim, 0.35) } else { pal().dim }; // grey on glass is hard to read
     let icon_cx = r.left + m.content_margin + m.icon_px / 2;
     let icon = RECT { left: icon_cx - m.icon_slot / 2, right: icon_cx + m.icon_slot / 2, ..r };
     let bitmap = e.icon.as_ref().map_or(e.bitmap, super::assets::Icon::bitmap);
-    if !bitmap.is_null() { bitmap_icon(dc, bitmap, icon, m.icon_px); }
-    else { draw_text_str(dc, e.glyph, icon, if e.off { ink } else { pal().dim }, DT_CENTER); }
-    let right_cx = r.right - m.content_margin - m.icon_px / 2;
-    let right = RECT { left: right_cx - m.right_slot / 2, right: right_cx + m.right_slot / 2, ..r };
     let checked = e.checked || di.itemState & ODS_CHECKED != 0;
     let checkmark = e.checkmarks[checked as usize];
+    let tick_first = checked && checkmark.is_null() && (e.sub || !shortcut.is_empty()); // the tick takes the glyph's place
+    if !bitmap.is_null() { bitmap_icon(dc, bitmap, icon, m.icon_px); }
+    else if !tick_first { draw_text_str(dc, e.glyph, icon, if e.off { ink } else { quiet }, DT_CENTER); }
+    let right_cx = r.right - m.content_margin - m.icon_px / 2;
+    let right = RECT { left: right_cx - m.right_slot / 2, right: right_cx + m.right_slot / 2, ..r };
     if !checkmark.is_null() {
         let target = if !bitmap.is_null() && !e.sub && shortcut.is_empty() { right } else { icon };
         bitmap_icon(dc, checkmark, target, m.icon_px);
     } else if checked {
-        draw_text_str(dc, "\u{E73E}", if e.sub || !shortcut.is_empty() { icon } else { right }, pal().accent, DT_CENTER);
+        draw_text_str(dc, "\u{E73E}", if tick_first { icon } else { right }, pal().accent, DT_CENTER);
     }
-    if e.sub { draw_text_str(dc, "\u{E76C}", right, pal().dim, DT_CENTER); }
+    if e.sub { draw_text_str(dc, "\u{E76C}", right, quiet, DT_CENTER); }
 
     SelectObject(dc, f_txt);
     let mut bounds = RECT { left: r.left + m.text_offset, right: r.right - m.content_margin - m.icon_px, ..r };
     if !shortcut.is_empty() {
-        draw_text_w(dc, shortcut, bounds, pal().dim, DT_RIGHT | DT_NOPREFIX);
+        draw_text_w(dc, shortcut, bounds, quiet, DT_RIGHT | DT_NOPREFIX);
         bounds.right -= label_width(dc, shortcut) + sc(12);
     }
     let text_color = if e.off { ink } else if disabled { pal().dim } else { pal().text };

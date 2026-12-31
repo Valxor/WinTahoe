@@ -31,7 +31,7 @@ fn pins_saved(h: HWND, saved: std::io::Result<()>, unfold: bool) {
 
 /// The short menu for a row of the left pane: WinRust's own, so it shows at once; the Shell's long menu is one click away.
 /// Returns the picked id (0: none).
-fn quick_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, &str)>, custom_terms: &[terminals::Entry], at: POINT) -> u32 {
+fn quick_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, &str)>, at: POINT) -> u32 {
     let real = path.is_absolute(); // no This PC / Recycle Bin: those have no folder of their own
     let portable = sh::is_portable(&path.to_path_buf());
     unsafe {
@@ -41,13 +41,11 @@ fn quick_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, &st
         if (real || portable || is_home(path)) && !desk() { add(MENU_OPEN_TAB, "\u{E8A9}", open_tab_label()); }
         if pinned { add(MENU_PIN, "\u{E718}", pins::Action::Unpin.label()); }
         if let Some((id, label)) = onedrive { add(id, "\u{E753}", label); }
-        let _spots = real.then(|| labels::append(m, path));
+        if real { add(MENU_LABEL, "\u{E790}", labels::menu_label()); }
         menu::sep(m);
         if real {
             add(MENU_COPY_PATH, "\u{E71B}", copy_path_label());
-            if can_make_shortcuts(&[path.to_path_buf()], path) { add(MENU_SHORTCUT_DESKTOP, "\u{E71B}", send_to_desktop_label()); }
             if wt().is_some() { add(MENU_TERM, "\u{E756}", term_label()); } else { add(MENU_CMD, "\u{E756}", cmd_label()); }
-            for e in custom_terms { add(e.id, "\u{E756}", &e.terminal.label); }
             add(MENU_PROPERTIES, "\u{E946}", properties_label());
         } else if portable {
             add(MENU_PROPERTIES, "\u{E946}", properties_label());
@@ -94,7 +92,7 @@ pub(crate) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, row: usize, at:
     let picked = if unsafe { GetKeyState(0x10) } < 0 || (path.is_absolute() && full_menu_marker().exists()) {
         shell_nav_menu(h, &path, pinned_row, onedrive, &custom_terms, at)
     } else {
-        match quick_nav_menu(h, &path, pinned_row, onedrive, &custom_terms, at) {
+        match quick_nav_menu(h, &path, pinned_row, onedrive, at) {
             0 => return,
             MENU_MORE => shell_nav_menu(h, &path, pinned_row, onedrive, &custom_terms, at),
             id => Ok(sh::MenuChoice::Custom(id)),
@@ -103,8 +101,7 @@ pub(crate) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, row: usize, at:
     match picked {
         Ok(sh::MenuChoice::Custom(MENU_OPEN)) => open_nav(h, &path),
         Ok(sh::MenuChoice::Custom(MENU_OPEN_TAB)) => tab_open(path.clone()),
-        Ok(sh::MenuChoice::Custom(MENU_LABEL)) => labels::ask(h, &path, Some(at)),
-        Ok(sh::MenuChoice::Custom(id)) if labels::is_color(id) => labels::pick(h, &path, id),
+        Ok(sh::MenuChoice::Custom(MENU_LABEL)) => folder_look::open(h, &path, Some(at)),
         Ok(sh::MenuChoice::Custom(MENU_PIN)) => edit_pin(h, &path, pins::Action::Unpin),
         Ok(sh::MenuChoice::Custom(c @ (MENU_HIDE_ONEDRIVE | MENU_SHOW_ONEDRIVE))) => {
             if let Err(e) = ui::set_onedrive_hidden(c == MENU_HIDE_ONEDRIVE) {

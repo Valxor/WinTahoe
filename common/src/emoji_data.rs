@@ -1,7 +1,7 @@
 // Generated from Unicode emoji-test.txt (fully-qualified, base emojis).
 use super::Entry;
 
-pub(super) const EMOJIS: &[Entry] = &[
+pub const EMOJIS: &[Entry] = &[
     Entry { ch: "😀", name: "grinning face", kw: "face smiling", cat: 1 },
     Entry { ch: "😃", name: "grinning face with big eyes", kw: "face smiling", cat: 1 },
     Entry { ch: "😄", name: "grinning face with smiling eyes", kw: "face smiling", cat: 1 },

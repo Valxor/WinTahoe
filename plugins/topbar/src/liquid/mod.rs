@@ -1,5 +1,5 @@
 //! Liquid Glass for the macOS style: the glass of rust-glass (vendor/rust-glass, MIT or Apache-2.0), worked out here by
-//! the processor (`soft`).
+//! the processor (`winrust_common::glass`).
 //!
 //! Glass bends, blurs and lights what lies below it. A shell's glass sits over the desktop, so each surface (the dock,
 //! Start, menus, panels) is made like this:
@@ -38,9 +38,7 @@ pub(crate) enum Mat {
 
 
 mod capture;
-mod corner;
 mod fade;
-mod soft;
 mod strip;
 mod surface;
 mod tilt_fill;

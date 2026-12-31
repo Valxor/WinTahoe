@@ -42,6 +42,10 @@ pub(crate) unsafe fn lnk_icon(lnk: &[u16], target: &str) -> HICON {
     if !ic.is_null() {
         return ic;
     }
+    let ic = folders::icon(target, icon_px());
+    if !ic.is_null() {
+        return ic;
+    }
     let ic = item_icon(&resolve_cmd(&wstr_of(lnk)), icon_px());
     if !ic.is_null() {
         return ic;
@@ -153,6 +157,11 @@ pub(crate) unsafe fn item_icon(path: &str, px: i32) -> HICON {
     use windows::Win32::UI::Shell::{IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName};
     if px <= 0 {
         return null_mut();
+    }
+    for ic in [stock::icon, folders::icon].map(|of| of(path, px)) {
+        if !ic.is_null() {
+            return ic;
+        }
     }
     let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(wide(path).as_ptr()), None) else { return null_mut() };
     let Ok(f) = item.cast::<IShellItemImageFactory>() else { return null_mut() };

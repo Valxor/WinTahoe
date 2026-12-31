@@ -209,6 +209,7 @@ pub fn nav_refresh_pins() {
     if NAVWND.get() == 0 { return; }
     nav_follow();
     if labels::reload() {
+        crate::rowicons::folders_changed();
         nav_refresh();
         let tabs = ST.with_borrow(|st| st.tab);
         if !tabs.is_null() { unsafe { InvalidateRect(tabs, ptr::null(), 0); } }

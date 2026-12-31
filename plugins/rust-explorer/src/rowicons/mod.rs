@@ -240,6 +240,18 @@ pub(super) fn refresh_types() {
     forget_asked();
 }
 
+/// The user gave folders another look (`labels.rs`): their icons are asked for again.
+pub(crate) fn folders_changed() {
+    refresh_types();
+    BEFORE.with_borrow_mut(HashMap::clear);
+    let list = ST.with_borrow_mut(|st| {
+        let State { rows, hidden, .. } = st;
+        rows.iter_mut().chain(hidden.iter_mut().flatten()).filter(|r| r.dir && !r.hdr).for_each(|r| r.icon = -1);
+        st.list
+    });
+    if !list.is_null() { unsafe { InvalidateRect(list, ptr::null(), 0); } }
+}
+
 pub(super) fn before_load(same: bool) {
     TYPE_WAITERS.with_borrow_mut(WaiterMap::clear);
     let old = BEFORE.take();

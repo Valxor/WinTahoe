@@ -7,14 +7,11 @@ use windows_sys::Win32::Graphics::Gdi::{
     DeleteObject, FillRect, HBITMAP, SelectObject,
 };
 
-#[path = "emoji_data.rs"]
-mod emoji_data;
-use emoji_data::EMOJIS;
+use winrust_common::emoji::{EMOJIS, Entry};
 #[path = "emoji_tw.rs"]
 mod emoji_tw;
 use emoji_tw::{EMOJIS_TW, SYMBOLS_TW};
 
-mod font;
 mod input;
 mod keys;
 mod recent;
@@ -33,14 +30,6 @@ const W_DP: i32 = 340;
 const H_DP: i32 = 428;
 const COLS: usize = 7;
 const MRU_CAP: usize = 14;
-
-#[derive(Clone, Copy)]
-pub(super) struct Entry {
-    pub ch: &'static str,
-    pub name: &'static str,
-    pub kw: &'static str,
-    pub cat: u8,
-}
 
 const CATS: [(&str, &str); 10] = [
     ("🕘", "Most recently used"),

@@ -169,6 +169,10 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 note(e.to_string());
             }
         }
+        Op::Pointers => {
+            use winrust_common::cursors;
+            if let Err(e) = cursors::set(!cursors::on()) { note(e.to_string()); }
+        }
         Op::Terminal => {
             use winrust_common::terminal;
             let done = if terminal::enabled() {

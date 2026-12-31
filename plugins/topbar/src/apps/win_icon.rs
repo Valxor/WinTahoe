@@ -37,7 +37,8 @@ pub(crate) unsafe fn win_icon(w: HWND, aumid: &str) -> HICON {
         }
     }
     if exe.is_empty() || is_host(&exe) {
-        return own(w);
+        let ic = if exe.is_empty() { null_mut() } else { cached_exe_icon(&format!("stock:{exe}"), || super::stock::icon(&exe, icon_px())) }; // mmc.exe
+        return if ic.is_null() { own(w) } else { ic };
     }
     // A window that names an app of its own (an installed web app runs in its browser's exe, #684) is drawn by that
     // app's Start menu entry, as Explorer's taskbar does: the window's own icon is often just the browser's.

@@ -181,5 +181,8 @@ opt-level = 3 # its own ZIP engine: packing 6 % and unpacking 11 % faster, the e
 [profile.release.package.topbar]
 opt-level = 3 # the macOS style writes its glass and its fills into pixels itself: speed over size
 
+[profile.release.package.winrust-common]
+opt-level = 3 # the glass of the bar, Winder's menus and the search card is worked out here
+
 [profile.release.package.rust-glass]
 opt-level = 3 # Liquid Glass: per-frame work for the macOS style

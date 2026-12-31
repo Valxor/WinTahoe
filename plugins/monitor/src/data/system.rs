@@ -7,7 +7,7 @@ use windows_sys::Win32::{
     NetworkManagement::{IpHelper::*, Ndis::IfOperStatusUp},
     Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives},
     System::{
-        Power::{CallNtPowerInformation, GetSystemPowerStatus, SYSTEM_BATTERY_STATE, SYSTEM_POWER_STATUS, SystemBatteryState},
+        Power::{CallNtPowerInformation, SYSTEM_BATTERY_STATE, SystemBatteryState},
         ProcessStatus::{GetPerformanceInfo, PERFORMANCE_INFORMATION},
         SystemInformation::*,
     },
@@ -79,10 +79,7 @@ pub(super) fn drives() -> Vec<Volume> {
 
 pub(super) fn battery() -> Option<Battery> {
     unsafe {
-        let mut p: SYSTEM_POWER_STATUS = std::mem::zeroed();
-        if GetSystemPowerStatus(&mut p) == 0 || p.BatteryFlag & 128 != 0 || p.BatteryLifePercent > 100 {
-            return None;
-        }
+        let p = winrust_common::power::battery()?;
         let mut b: SYSTEM_BATTERY_STATE = std::mem::zeroed();
         let known = CallNtPowerInformation(SystemBatteryState, std::ptr::null(), 0, (&raw mut b).cast(), size_of::<SYSTEM_BATTERY_STATE>() as u32) == 0 && b.MaxCapacity > 0;
         let rate = b.Rate as i32; // mW, negative while it is drained; the lowest number: not known

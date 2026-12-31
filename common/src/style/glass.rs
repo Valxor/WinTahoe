@@ -109,6 +109,28 @@ pub fn dock_sizes(icon: u8, dock: u8, old_icon: f32) -> (f32, f32) {
     (i.min(d - 7.0), d)
 }
 
+/// The smallest and the largest dock, and app icon, that can be set by hand, logical px.
+pub const DOCK_RANGE: (u8, u8) = (36, 100);
+pub const DOCK_ICON_RANGE: (u8, u8) = (20, 80);
+
+/// The dock `dock` px high, its app icons with it: they keep their share of it. As when a Mac's Dock is made larger.
+pub fn resize_dock(c: &mut GlassCfg, dock: u8, old_icon: f32) {
+    let (icon, was) = dock_sizes(c.icon, c.dock, old_icon);
+    c.dock = dock.clamp(DOCK_RANGE.0, DOCK_RANGE.1);
+    let new = f32::from(c.dock);
+    c.icon = (new * icon / was).round().min(new - 7.0).clamp(DOCK_ICON_RANGE.0.into(), DOCK_ICON_RANGE.1.into()) as u8;
+}
+
+/// The app icons `icon` px large; the dock grows when they would not fit in it.
+pub fn resize_dock_icons(c: &mut GlassCfg, icon: u8, old_icon: f32) {
+    let was = dock_sizes(c.icon, c.dock, old_icon).1;
+    c.icon = icon.clamp(DOCK_ICON_RANGE.0, DOCK_ICON_RANGE.1);
+    c.dock = was.max(f32::from(c.icon) + 9.0).round() as u8;
+}
+
+/// The app icon the icon size setting alone gives, for a dock whose sizes were never set.
+pub fn old_dock_icon() -> f32 { 22.0 + 16.0 * f32::from(super::icon_size()) / 100.0 }
+
 /// How big the dock's side pieces are for a dock `dock` logical px high: the text (the clock, the language, the
 /// percentage) against its 13 px, and the symbols (network, volume, battery, tray icons) against their 16 px. Both
 /// follow the dock's height, not the app icons' size: the text is a third of it, a symbol's box 0.37 of it.

@@ -102,6 +102,9 @@ pub(crate) unsafe fn apply_style(main: HWND) {
     SetWindowLongPtrW(main, GWL_EXSTYLE, ex & !(WS_EX_LAYERED as isize));
     SetWindowLongPtrW(main, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
     st(|s| s.spot = spot);
+    // Windows' own shadow is a square one: its corners looked out from behind the round ones of the glass
+    let class = GetClassLongPtrW(main, GCL_STYLE);
+    SetClassLongPtrW(main, GCL_STYLE, if spot { class & !(CS_DROPSHADOW as usize) } else { class | CS_DROPSHADOW as usize } as isize);
     if !spot { SetLayeredWindowAttributes(main, 0, (st(|s| s.alpha) * 255.0).round() as u8, LWA_ALPHA); }
     let (round, dark, border) = (if square || spot { 1i32 } else { 2i32 }, !style().light() as i32, if spot { -2 } else { rgb(c_border()) as i32 }); // -2: no border
     let hr = DwmSetWindowAttribute(main, 33, &round as *const _ as _, 4);

@@ -16,7 +16,7 @@ pub use updates::{friendly_update_error, is_fullscreen_or_busy, parse_ver};
 /// This look's own name and version, for About, the installer and "Installed apps". The package version stays that of the
 /// WinRust underneath.
 pub const PRODUCT: &str = "WinTahoe";
-pub const PRODUCT_VERSION: &str = "1.1";
+pub const PRODUCT_VERSION: &str = "1.1.2";
 /// The WinRust it is made from.
 pub const BASE_VERSION: &str = "0.9.0";
 

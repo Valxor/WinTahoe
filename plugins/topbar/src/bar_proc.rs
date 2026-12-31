@@ -89,6 +89,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
     }
     if msg != 0 && msg == OPEN_BAR_SETTINGS_MSG.get() { settings::bar_settings(); return 0; }
     if msg != 0 && msg == RELOAD_OPTS_MSG.get() { reload_bar_opts(hwnd, wp); return 0; }
+    if folders_changed(msg) { return 0; }
     match msg {
         WM_INPUT => {
             touchpad::input(lp);
@@ -191,6 +192,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             InvalidateRect(hwnd, null(), 0);
             if matches!(fly::open_kind(), Some(fly::Kind::Volume | fly::Kind::Quick | fly::Kind::Mixer)) { fly::invalidate(); }
         }
+        WM_SETCURSOR if mac::resize::cursor(hwnd) => return 1,
         WM_DROPFILES => on_drop(hwnd, wp as HDROP),
         WM_MOUSEMOVE | WM_MOUSELEAVE | WM_MOUSEWHEEL | WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_LBUTTONUP | WM_CAPTURECHANGED => {
             bar_input::on_input(hwnd, msg, wp, lp);
@@ -298,6 +300,6 @@ unsafe fn reload_bar_opts(hwnd: HWND, hint: usize) {
     if hint == 1 { island::preview_size(next[Opt::IslandAlertSize as usize]); } else { island::update(); }
     if diff(Opt::NeverCombine) || diff(Opt::SideTitles) || diff(Opt::AppIconPx) || diff(Opt::JoinCopies) { refresh_buttons(); }
     if diff(Opt::NotifySide) || diff(Opt::NoToasts) || diff(Opt::FloatDock) { notify_ui::on_theme_changed(); }
-    sync_glass_diffs(&old, &next); second::invalidate();
+    sync_glass_diffs(&old, &next); second::invalidate(); mac::resize::follow(hwnd);
     if second::follow_settings() | clock_changed | start_icon_changed | moved || old != next { relook(true); }
 }

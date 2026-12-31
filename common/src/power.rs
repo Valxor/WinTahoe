@@ -150,6 +150,21 @@ pub fn shutdown_exe(args: &[&str]) -> io::Result<()> {
     Ok(())
 }
 
+/// Whether the PC runs on a battery of its own: `flag` and `percent` from SYSTEM_POWER_STATUS. `spare`: what there is only
+/// bridges a power cut (a UPS on a desktop), Windows counts it as a battery too.
+fn own_battery(flag: u8, percent: u8, spare: bool) -> bool { flag & 128 == 0 && percent <= 100 && !spare }
+
+/// The state of the PC's battery; None: it has none, so nothing about one is shown anywhere.
+pub fn battery() -> Option<windows_sys::Win32::System::Power::SYSTEM_POWER_STATUS> {
+    use windows_sys::Win32::System::Power::{GetPwrCapabilities, GetSystemPowerStatus, SYSTEM_POWER_CAPABILITIES, SYSTEM_POWER_STATUS};
+    let mut now: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
+    let mut caps: SYSTEM_POWER_CAPABILITIES = unsafe { std::mem::zeroed() };
+    unsafe {
+        (GetSystemPowerStatus(&mut now) != 0 && own_battery(now.BatteryFlag, now.BatteryLifePercent, false)
+            && own_battery(0, 0, GetPwrCapabilities(&mut caps) && caps.BatteriesAreShortTerm)).then_some(now)
+    }
+}
+
 /// The kind of hibernation file there is; None = hibernation is off or the PC cannot do it.
 fn hiber_file() -> Option<u8> {
     use windows_sys::Win32::System::Power::{GetPwrCapabilities, SYSTEM_POWER_CAPABILITIES};
@@ -245,5 +260,12 @@ mod tests {
         assert_eq!(format_args(&["/r", "/t", "0"]), "/r /t 0");
         assert_eq!(format_args(&["/c", "two words", ""]), r#"/c "two words" """#);
         assert_eq!(format_args(&["/c", "line1\r\nline2"]), "/c \"line1\r\nline2\"");
+    }
+
+    #[test]
+    fn a_desktop_and_a_ups_have_no_battery() {
+        assert!(super::own_battery(0, 57, false) && super::own_battery(8, 100, false));
+        assert!(!super::own_battery(128, 255, false) && !super::own_battery(255, 255, false) && !super::own_battery(0, 255, false)); // none, unknown
+        assert!(!super::own_battery(1, 100, true));
     }
 }

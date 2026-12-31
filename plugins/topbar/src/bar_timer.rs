@@ -51,6 +51,7 @@ pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
     clear_clock_prefs();
     reload_icons();
     relook(true);
+    crate::shared::spawn(winrust_common::cursors::follow);
     crate::frame::sync(); // start the Caelestia frame as soon as the style changes
     second::invalidate();
     crate::paint::atmosphere::refresh_popups();
@@ -90,6 +91,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
     match wp {
         _ if wp == DIM_TIMER => dim::tick(hwnd),
         _ if wp == 41 => mac::width_step(hwnd),
+        _ if wp == mac::resize::SHARP => mac::resize::sharpen(hwnd),
         _ if wp == 43 => {
             KillTimer(hwnd, 43);
             liquid::refresh(hwnd);
@@ -251,6 +253,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             if wp == 1 && BAR.load(Relaxed) == hwnd as isize && i18n::style::atmos::changed() {
                 PostMessageW(hwnd, i18n::style::msg(), 0, 0);
             }
+            if wp == 1 { mac::resize::follow(hwnd); }
             poll_style_change(hwnd); // catches direct style.txt / glass.txt edits without broadcast
             second::follow_hidden(); // a display taken off or put back on the list in rust-settings
             outside_click::sweep(); // expire a swallowed outside-click whose button-up was lost

@@ -42,6 +42,7 @@
 | Start menu and search | A **search** in the middle of the screen, on the Windows key |
 | Settings | **Settings** |
 | Task Manager | **Monitor** |
+| Mouse pointer | The **pointer of macOS**, or the one of Windows |
 | Notepad, Calculator, Registry Editor, Photos | The same tools in the style of WinTahoe |
 | *New* | **Disk**, to see what takes up space |
 | *New* | **Shortcuts**, to change keyboard shortcuts |
@@ -49,7 +50,7 @@
 ## The apps
 
 <h3 align="center">Winder</h3>
-<p align="center">Your files, with tabs, "Open with" (just once or always) and "Add to the Dock".</p>
+<p align="center">Your files, with tabs, "Open with" (just once or always) and "Add to the Dock". A folder can have a color and an emoji of its own.</p>
 <p align="center"><img src="screenshots/winder.png" alt="Winder, the file manager" width="820"></p>
 
 <h3 align="center">Monitor</h3>
@@ -94,6 +95,22 @@ WinTahoe writes down Windows' settings before changing them and puts them back w
 <br>
 
 Right-click an empty part of the bar and choose "Automatically Hide the Menu Bar". It comes back when the pointer touches the edge of the screen. The Dock has the same option.
+
+</details>
+
+<details>
+<summary><b>How do I resize the Dock?</b></summary>
+<br>
+
+Drag the line before the Trash up or down. For the icons alone, use the sliders in Settings → Taskbar.
+
+</details>
+
+<details>
+<summary><b>How do I get the Windows mouse pointer back?</b></summary>
+<br>
+
+Turn off the macOS pointer in Settings → Personalization.
 
 </details>
 

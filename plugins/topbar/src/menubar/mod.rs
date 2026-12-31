@@ -104,7 +104,7 @@ pub(crate) unsafe fn area() -> Option<[i32; 4]> {
 }
 
 /// The Win key alone in this look: the search card in the middle of the screen, like Spotlight. The Apps panel keeps its
-/// button on the dock. False: the caller opens or closes that panel (it is open, or no search card is running).
+/// button on the dock. In a fullscreen game it goes back to the desktop too. False: the caller opens or closes that panel (it is open, or no search card is running).
 pub(crate) unsafe fn spotlight() -> bool {
     if !on() || fly::is_open(fly::Kind::Start) {
         return false;
@@ -114,6 +114,7 @@ pub(crate) unsafe fn spotlight() -> bool {
         return false;
     }
     fly::close();
+    if IsWindowVisible(card) == 0 { fullscreen::leave_game(); } // out of a game to the desktop first
     crate::launch::show_launcher(card, crate::launch::LAUNCHER_SEARCH);
     true
 }
