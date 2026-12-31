@@ -12,6 +12,8 @@ pub(crate) fn updater_sync() {
         return;
     }
     let _ = run("reg", &["delete", ARP, "/f"]);
+    // on its own: the folder stays when this copy runs from there, and an older installer would take what is left for a newer WinTahoe
+    let _ = fs::remove_file(marker());
     // removed from "Installed apps" this very copy runs from there: its own exe has to stay
     let own = env::current_exe().and_then(|p| p.canonicalize()).ok().zip(home().canonicalize().ok()).is_some_and(|(me, h)| me.starts_with(h));
     let r = swap::remove_dir(&home(), if own { 1 } else { 50 });

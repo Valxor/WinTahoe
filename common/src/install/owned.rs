@@ -35,7 +35,9 @@ pub fn remove(dir: &Path, files: &[PathBuf]) -> Result<(), String> {
         }
     }
     match fs::remove_dir(dir) {
-        Err(e) if !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::DirectoryNotEmpty) => Err(e.to_string()),
+        // a program that was started there still stands in it: an empty folder is no reason to call the uninstall failed
+        Err(e) if e.raw_os_error() == Some(32) => Ok(()),
+        Err(e) if !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::DirectoryNotEmpty) => Err(format!("{}: {e}", dir.display())),
         _ => Ok(()),
     }
 }
@@ -94,6 +96,22 @@ mod tests {
         remove(&d, &files).unwrap();
         release.join().unwrap();
         assert!(!d.exists());
+    }
+
+    #[test]
+    fn a_program_standing_in_the_folder_is_no_failure() {
+        let d = dir("stood-in");
+        let files = [d.join("app.exe")];
+        fs::write(&files[0], b"ours").unwrap();
+        let mut stands = std::process::Command::new(r"C:\Windows\System32\ping.exe").args(["-n", "30", "127.0.0.1"])
+            .current_dir(&d).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        std::io::Read::read_exact(stands.stdout.as_mut().unwrap(), &mut [0; 8]).unwrap(); // it is up, and holds the folder
+        let removed = remove(&d, &files);
+        let (left, gone) = (d.is_dir(), !files[0].exists());
+        stands.kill().unwrap();
+        stands.wait().unwrap();
+        let _ = fs::remove_dir(&d);
+        assert_eq!((removed, left, gone), (Ok(()), true, true));
     }
 
     #[test]

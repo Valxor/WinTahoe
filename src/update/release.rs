@@ -45,9 +45,15 @@ pub(crate) fn look() -> Result<(Feed, bool), String> {
         online::not_ours()
     })?;
     let feed = online::parse(&text, online::lang_code()).ok_or_else(online::not_ours)?;
-    let unfinished = in_place().is_some_and(|v| online::is_newer(&v, PRODUCT_VERSION));
+    let unfinished = in_place().is_some_and(|v| online::is_newer(&v, PRODUCT_VERSION)) || put_back();
     let news = online::is_newer(PRODUCT_VERSION, &feed.version) || (unfinished && !online::is_newer(&feed.version, PRODUCT_VERSION));
     Ok((feed, news))
+}
+
+/// Other programs are installed than the ones this copy carries: an older installer has put its own back beside it.
+fn put_back() -> bool {
+    let mut check = super::StaleCheck::new();
+    PLUGINS.iter().any(|p| p.offered && (p.installed)() && check.is_stale(p.name))
 }
 
 /// The installed components (their place in `PLUGINS`) with a program that is another one in `feed`.

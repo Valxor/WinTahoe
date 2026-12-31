@@ -285,6 +285,8 @@ pub(crate) fn rollback_with(settings: Settings, mut on_result: impl FnMut(usize,
     require_admin()?;
     WARN.lock().unwrap().clear();
     init_soft();
+    // started from Settings this program stands in the folder of Settings, which could then not be removed
+    let _ = env::set_current_dir(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()));
     // reverse install order: rust-explorer (which switched Explorer off) goes before topbar, else the session is left with no panel and no shell
     let mut errs = Vec::new();
     for (i, p) in PLUGINS.iter().enumerate().rev() {
