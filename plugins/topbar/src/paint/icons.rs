@@ -184,8 +184,9 @@ unsafe fn exe_icon_of(h: HWND) -> HICON {
         }
         let mut sfi: SHFILEINFOW = std::mem::zeroed();
         SHGetFileInfoW(buf.as_ptr(), 0, &mut sfi, size_of::<SHFILEINFOW>() as u32, SHGFI_ICON | SHGFI_LARGEICON);
-        cache.insert(key, sfi.hIcon as usize);
-        sfi.hIcon
+        let icon = crate::tiled(sfi.hIcon, &key, 48);
+        cache.insert(key, icon as usize);
+        icon
     })
 }
 

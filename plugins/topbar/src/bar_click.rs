@@ -135,7 +135,7 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
                         if mac_dock() {
                             // the Mac's launch bounce, until the app's window shows up
                             if let Some(p) = pin {
-                                mac::bounce(-(p as isize) - 1, false);
+                                mac::bounce(-(p as isize) - 1);
                             }
                         }
                         if manager {

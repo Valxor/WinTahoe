@@ -174,11 +174,12 @@ fn widget_install(src: &Path) {
 }
 
 pub(crate) fn bar_install() -> Result<(), String> {
-    with_payload(&["topbar.exe", "rs-du.exe", "reshell.exe", "oxid-settings.exe", "view-bar-spotify.exe"], |d| {
+    with_payload(&["topbar.exe", "app-icons.pack", "rs-du.exe", "reshell.exe", "oxid-settings.exe", "view-bar-spotify.exe"], |d| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
         let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
         put(&d.join("oxid-settings.exe"), &bar_dir().join("oxid-settings.exe"))?;
         widget_install(&d.join("view-bar-spotify.exe"));
+        put(&d.join("app-icons.pack"), &bar_dir().join("app-icons.pack"))?;
         let dst = bar_dir().join("topbar.exe");
         let _ = run("taskkill", &["/f", "/im", "topbar.exe"]);
         put(&d.join("topbar.exe"), &dst)?;
@@ -200,7 +201,7 @@ pub(crate) fn bar_install() -> Result<(), String> {
         if user_task("topbar", &dst, "", true, crate::task::When::Logon).is_ok() && crate::task::run("topbar").is_ok() {
             let _ = reg_del_val(RUN_KEY, "topbar");
         } else {
-            WARN.lock().unwrap().push(t!("задача topbar не создана: запуск через Run, без прав администратора", "topbar task was not created: it starts via Run, without administrator rights", ar: "لم تُنشأ مهمة topbar: فهي تبدأ عبر Run، دون صلاحيات المسؤول", ja: "topbar タスクを作成できませんでした: 管理者権限なしで Run 経由で起動します", pt: "a tarefa topbar não foi criada: ela inicia pelo Run, sem direitos de administrador", zh: "topbar 计划任务未创建：它将通过 Run 启动，没有管理员权限", es: "no se creó la tarea topbar: se inicia mediante Run, sin permisos de administrador", de: "Aufgabe topbar wurde nicht erstellt: Start über Run, ohne Administratorrechte", fr: "la tâche topbar n’a pas été créée : elle démarre via Run, sans droits d’administrateur", tr: "topbar görevi oluşturulamadı: yönetici izni olmadan Çalıştır üzerinden başlayacak", tw: "未建立 topbar 排程工作：它將透過 Run 機碼啟動，且不具系統管理員權限", uk: "завдання topbar не створено: запуск через Run, без прав адміністратора", pl: "nie utworzono zadania topbar: uruchamia się przez Run, bez uprawnień administratora", cs: "úloha topbar nebyla vytvořena: spustí se přes Run, bez práv správce", ko: "topbar 작업을 만들지 못했습니다. 관리자 권한 없이 Run으로 시작됩니다").into());
+            WARN.lock().unwrap().push(t!("задача Dock не создана: запуск через Run, без прав администратора", "Dock task was not created: it starts via Run, without administrator rights", ar: "لم تُنشأ مهمة topbar: فهي تبدأ عبر Run، دون صلاحيات المسؤول", ja: "Dock タスクを作成できませんでした: 管理者権限なしで Run 経由で起動します", pt: "a tarefa Dock não foi criada: ela inicia pelo Run, sem direitos de administrador", zh: "Dock 计划任务未创建：它将通过 Run 启动，没有管理员权限", es: "no se creó la tarea topbar: se inicia mediante Run, sin permisos de administrador", de: "Aufgabe Dock wurde nicht erstellt: Start über Run, ohne Administratorrechte", fr: "la tâche Dock n’a pas été créée : elle démarre via Run, sans droits d’administrateur", tr: "Dock görevi oluşturulamadı: yönetici izni olmadan Çalıştır üzerinden başlayacak", tw: "未建立 Dock 排程工作：它將透過 Run 機碼啟動，且不具系統管理員權限", uk: "завдання Dock не створено: запуск через Run, без прав адміністратора", pl: "nie utworzono zadania topbar: uruchamia się przez Run, bez uprawnień administratora", cs: "úloha Dock nebyla vytvořena: spustí se přes Run, bez práv správce", ko: "Dock 작업을 만들지 못했습니다. 관리자 권한 없이 Run으로 시작됩니다").into());
             reg_add_str(RUN_KEY, "topbar", &format!("\"{}\"", dst.display()))?;
             let _ = winrust_common::launch::program(&dst.to_string_lossy()); // normal user token, like rs-launcher
         }

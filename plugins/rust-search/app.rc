@@ -25,3 +25,25 @@
 125 ICON "../../assets/icons/rust-search/c5.ico"
 126 ICON "../../assets/icons/rust-search/c6.ico"
 127 ICON "../../assets/icons/rust-search/c7.ico"
+
+// what Windows shows of the program: in Task Manager, in the properties of the file
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Search"
+      VALUE "ProductName", "WinTahoe"
+      VALUE "OriginalFilename", "rs-launcher.exe"
+      VALUE "FileVersion", "1.0"
+      VALUE "ProductVersion", "1.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

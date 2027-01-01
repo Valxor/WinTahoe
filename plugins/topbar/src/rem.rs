@@ -163,23 +163,24 @@ fn settle(rows: &mut Vec<Rem>, due: &[Rem], by: Option<Snooze>, n: When) {
 /// Shows the due ones in one dialog and waits. Only its Done button ends them: Enter or Space from somebody who was typing,
 /// and Esc, put them off for five minutes.
 fn ask(due: &[Rem]) -> Option<Snooze> {
-    use crate::{Button, on_accent, pal};
+    use winrust_common::alert::{self, Alert, Button, Sign};
     const SHOWN: usize = 5;
     let mut lines: Vec<String> = due.iter().take(SHOWN).map(|r| format!("{:02}:{:02}  {}", r.at.3, r.at.4, r.text)).collect();
     if due.len() > SHOWN {
         lines.push(format!("+{}", due.len() - SHOWN));
     }
-    let buttons = [
-        Button { id: 101, label: t!("Через 5 мин", "In 5 min", ar: "بعد 5 دقائق", ja: "5分後", pt: "Em 5 min", zh: "5 分钟后", es: "En 5 min", de: "In 5 Min.", fr: "Dans 5 min", tr: "5 dk sonra", tw: "5 分鐘後", ko: "5분 후", uk: "Через 5 хв", pl: "Za 5 min", cs: "Za 5 min"), color: None },
-        Button { id: 102, label: t!("Через 1 час", "In 1 hour", ar: "بعد ساعة واحدة", ja: "1時間後", pt: "Em 1 hora", zh: "1 小时后", es: "En 1 hora", de: "In 1 Std.", fr: "Dans 1 h", tr: "1 saat sonra", tw: "1 小時後", ko: "1시간 후", uk: "Через 1 годину", pl: "Za godzinę", cs: "Za hodinu"), color: None },
-        Button { id: 103, label: t!("Завтра", "Tomorrow", ar: "غدًا", ja: "明日", pt: "Amanhã", zh: "明天", es: "Mañana", de: "Morgen", fr: "Demain", tr: "Yarın", tw: "明天", ko: "내일", uk: "Завтра", pl: "Jutro", cs: "Zítra"), color: None },
-        Button { id: 104, label: t!("Готово", "Done", ar: "تم", ja: "完了", pt: "Concluído", zh: "完成", es: "Listo", de: "Erledigt", fr: "Terminé", tr: "Tamam", tw: "完成", ko: "완료", uk: "Готово", pl: "Gotowe", cs: "Hotovo"), color: Some((pal().accent, on_accent())) },
+    let buttons = vec![
+        Button::new(101, t!("Через 5 мин", "In 5 min", ar: "بعد 5 دقائق", ja: "5分後", pt: "Em 5 min", zh: "5 分钟后", es: "En 5 min", de: "In 5 Min.", fr: "Dans 5 min", tr: "5 dk sonra", tw: "5 分鐘後", ko: "5분 후", uk: "Через 5 хв", pl: "Za 5 min", cs: "Za 5 min")),
+        Button::new(102, t!("Через 1 час", "In 1 hour", ar: "بعد ساعة واحدة", ja: "1時間後", pt: "Em 1 hora", zh: "1 小时后", es: "En 1 hora", de: "In 1 Std.", fr: "Dans 1 h", tr: "1 saat sonra", tw: "1 小時後", ko: "1시간 후", uk: "Через 1 годину", pl: "Za godzinę", cs: "Za hodinu")),
+        Button::new(103, t!("Завтра", "Tomorrow", ar: "غدًا", ja: "明日", pt: "Amanhã", zh: "明天", es: "Mañana", de: "Morgen", fr: "Demain", tr: "Yarın", tw: "明天", ko: "내일", uk: "Завтра", pl: "Jutro", cs: "Zítra")),
+        Button::new(104, t!("Готово", "Done", ar: "تم", ja: "完了", pt: "Concluído", zh: "完成", es: "Listo", de: "Erledigt", fr: "Terminé", tr: "Tamam", tw: "完成", ko: "완료", uk: "Готово", pl: "Gotowe", cs: "Hotovo")),
     ];
-    let title = word();
-    match unsafe { crate::ask_choice(std::ptr::null_mut(), ("\u{EA8F}", pal().accent), title, &lines.join("\n"), &buttons) } {
-        104 => None,
-        103 => Some(Snooze::Tomorrow),
-        102 => Some(Snooze::Minutes(60)),
+    // the first one is what Enter and Esc press
+    let ask = Alert { cancel: Some(101), sign: Sign::REMINDER, ..Alert::new(word(), lines.join("\n"), buttons) };
+    match alert::show(std::ptr::null_mut(), &ask).map(|a| a.0) {
+        Some(104) => None,
+        Some(103) => Some(Snooze::Tomorrow),
+        Some(102) => Some(Snooze::Minutes(60)),
         _ => Some(Snooze::Minutes(5)),
     }
 }

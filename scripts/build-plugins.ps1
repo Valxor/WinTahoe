@@ -28,7 +28,8 @@ $payload = foreach ($l in Get-Content "$root\payload.txt") {
     if ($l -match '^\s*(#|$)') { continue }
     $name, $src = $l -split '=', 2
     $source = [IO.Path]::GetFullPath((Join-Path $root $src.Trim()))
-    if ($built -notcontains $source -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
+    $ready = -not $src.Trim().EndsWith('.exe') # not built, kept in the repository
+    if (-not $ready -and $built -notcontains $source -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
         throw "Expected build output not found: $source"
     }
     @{ name = $name.Trim(); source = $source }

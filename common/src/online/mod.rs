@@ -115,7 +115,7 @@ pub fn last_seen(own: &str) -> (Option<String>, Option<std::time::Duration>) {
     (v.filter(|v| is_newer(own, v)), age)
 }
 
-/// Looking once a day by itself is on unless it was switched off.
+/// Looking every few hours by itself (the file is called "daily" since 1.1) is on unless it was switched off.
 pub fn daily() -> bool {
     fs::read_to_string(prefs("update-daily.txt")).map_or(true, |s| s.trim() != "0")
 }

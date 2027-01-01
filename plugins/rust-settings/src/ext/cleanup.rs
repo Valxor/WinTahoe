@@ -6,7 +6,7 @@ use std::{
     sync::{Mutex, atomic::{AtomicU64, Ordering::Relaxed}},
     time::{Duration, Instant},
 };
-use windows_sys::Win32::{Foundation::*, UI::WindowsAndMessaging::{IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_YESNO, MessageBoxW}};
+use windows_sys::Win32::{Foundation::*, UI::WindowsAndMessaging::{IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_YESNO}};
 
 /// Do not run or report a cleanup unless the user explicitly answered Yes.
 fn after_confirmation(answer: i32, run: impl FnOnce() -> bool) -> bool {
@@ -16,7 +16,7 @@ fn after_confirmation(answer: i32, run: impl FnOnce() -> bool) -> bool {
 fn confirm_cleanup(hwnd: HWND, question: &str, run: impl FnOnce() -> bool) -> bool {
     let title = t!("Очистка диска", "Disk cleanup", ar: "تنظيف القرص", ja: "ディスク クリーンアップ", pt: "Limpeza de disco", zh: "磁盘清理", es: "Limpieza de disco", de: "Datenträgerbereinigung", fr: "Nettoyage de disque", tr: "Disk temizleme", tw: "磁碟清理", uk: "Очищення диска", pl: "Oczyszczanie dysku", cs: "Vyčištění disku", ko: "디스크 정리");
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
-    let answer = unsafe { MessageBoxW(hwnd, wide(question).as_ptr(), wide(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND) };
+    let answer = unsafe { winrust_common::alert::message_box(hwnd, wide(question).as_ptr(), wide(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND) };
     after_confirmation(answer, run)
 }
 

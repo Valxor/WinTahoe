@@ -3,9 +3,9 @@
 mod strip;
 
 use crate::{APP, App, full, go, menu, open, wndproc::{KeyAction, run}};
-use std::{cell::Cell, path::{Path, PathBuf}, ptr::null};
-use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Controls::Dialogs::*, WindowsAndMessaging::*}};
-use winrust_common::{style::{mix, pal}, t, tf};
+use std::{cell::Cell, path::PathBuf, ptr::null};
+use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::WindowsAndMessaging::*};
+use winrust_common::{panels::files::{self, Ask}, style::{mix, pal}, t, tf};
 use winrust_window::{self as win, HEAD, Ink, LEFT, inside, point};
 
 pub(crate) use strip::WM_THUMB;
@@ -148,19 +148,10 @@ pub(crate) unsafe fn message(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Optio
     None
 }
 
-/// Windows' own window to choose a picture.
+/// Asks for a picture.
 fn ask(h: HWND) {
     let filter: String = format!("{}\0{}\0\0", t!("Фото", "Pictures", ar: "الصور", ja: "画像", pt: "Fotos", zh: "图片", es: "Imágenes", de: "Bilder", fr: "Photos", tr: "Resimler", tw: "圖片", uk: "Фото", pl: "Obrazy", ko: "사진", cs: "Obrázky"), crate::EXTS.map(|e| format!("*.{e}")).join(";"));
-    let filter: Vec<u16> = filter.encode_utf16().collect();
-    let mut b = [0u16; 2048];
-    let mut o: OPENFILENAMEW = unsafe { std::mem::zeroed() };
-    o.lStructSize = size_of::<OPENFILENAMEW>() as u32;
-    (o.hwndOwner, o.lpstrFilter, o.lpstrFile, o.nMaxFile) = (h, filter.as_ptr(), b.as_mut_ptr(), b.len() as u32);
-    o.Flags = OFN_FILEMUSTEXIST | OFN_EXPLORER | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
-    if unsafe { GetOpenFileNameW(&mut o) } != 0 {
-        let n = b.iter().position(|&c| c == 0).unwrap_or(0);
-        open(h, Path::new(&String::from_utf16_lossy(&b[..n])));
-    }
+    if let Some(p) = files::pick(h, &Ask { filter: &filter, ..Ask::default() }) { open(h, &p); }
 }
 
 /// Started without a picture the viewer shows the person's own ones.

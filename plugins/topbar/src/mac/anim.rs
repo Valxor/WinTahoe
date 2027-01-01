@@ -3,7 +3,7 @@
 use super::*;
 
 thread_local! {
-    static BOUNCE: RefCell<HashMap<isize, (u64, bool)>> = RefCell::new(HashMap::new()); // button key -> (since, attention)
+    static BOUNCE: RefCell<HashMap<isize, Icon>> = RefCell::new(HashMap::new()); // by button key
     static UNDER: Cell<(bool, [i32; 4])> = const { Cell::new((false, [0; 4])) }; // a window lies under the dock, and where
 }
 
@@ -104,48 +104,100 @@ pub(crate) unsafe fn tick(hwnd: HWND) {
     }
 }
 
-/// An app starts (or asks for attention): its icon bounces until a window shows up (at most a few seconds).
-pub(crate) unsafe fn bounce(key: isize, attention: bool) {
-    BOUNCE.with_borrow_mut(|m| {
-        m.entry(key).or_insert((now_ms(), attention));
-    });
+/// The icon of an app starts to bounce: it was clicked and its window is not there yet.
+pub(crate) unsafe fn bounce(key: isize) {
+    BOUNCE.with_borrow_mut(|m| m.entry(key).or_default().hops = Some((now_ms(), false)));
     let bar = BAR.load(Relaxed) as HWND;
     InvalidateRect(bar, null(), 0);
 }
 
-/// How high the icon of `key` is in its bounce now (0 = resting). `running`: its window is up, the launch bounce ends
-/// with the hop it is in. With Windows' animation effects off the icon rests, bounce asked for or not.
+/// How high the icon of `key` is in its bounce now (0 = resting). `running`: its window is up. With Windows' animation
+/// effects off the icon rests, bounce asked for or not.
 pub(super) unsafe fn hop(key: isize, running: bool, attention: bool) -> f32 {
-    const PERIOD: f32 = 420.0;
     if !winrust_common::motion::enabled() {
-        BOUNCE.with_borrow_mut(|m| {
-            m.remove(&key);
-        });
+        BOUNCE.with_borrow_mut(|m| m.clear());
         return 0.0;
     }
-    let now = now_ms();
-    if attention {
-        BOUNCE.with_borrow_mut(|m| {
-            m.entry(key).or_insert((now, true));
-        });
-    }
-    let Some((t0, att)) = BOUNCE.with_borrow(|m| m.get(&key).copied()) else { return 0.0 };
-    let t = now.saturating_sub(t0) as f32;
-    let n = (t / PERIOD).floor();
-    // a launch hops until the window shows (12 s at most); attention hops three times and rests, again while it flashes
-    let over = if att { !attention && n >= 1.0 || n >= 3.0 } else { running && n >= 1.0 || t > 12_000.0 };
-    if over {
-        BOUNCE.with_borrow_mut(|m| m.remove(&key));
-        if att && attention {
-            // still flashing: a pause, then three more hops
-            BOUNCE.with_borrow_mut(|m| m.insert(key, (now + 1600, true)));
+    let height = BOUNCE.with_borrow_mut(|m| {
+        if !running && !attention && !m.contains_key(&key) { return None; }
+        let icon = m.entry(key).or_default();
+        let height = icon.step(now_ms(), running, attention);
+        if !running && icon.hops.is_none() { m.remove(&key); }
+        height
+    });
+    if height.is_some() { BUSY.set(true); }
+    height.unwrap_or(0.0)
+}
+
+const PERIOD: u64 = 420; // of one hop, ms
+const YOUNG: u64 = 10_000; // an app this long after its window came up is still opening
+
+/// One icon: why and since when it hops, and what it did before.
+#[derive(Default)]
+struct Icon {
+    hops: Option<(u64, bool)>, // since when, and whether for attention
+    last: Option<u64>, // the hop after which it rests
+    up: Option<u64>, // when its window came up
+    answered: bool, // it has hopped for the attention that is still asked for
+}
+
+impl Icon {
+    /// How high it is at `now`; None: it rests. An app that starts hops until its window shows up. One that wants attention
+    /// hops three times and rests, however long it goes on asking (the dot below it does too). An app that has just opened
+    /// asks only because Windows did not let it come to the front: that is no reason to hop.
+    fn step(&mut self, now: u64, running: bool, attention: bool) -> Option<f32> {
+        if !running { self.up = None; } else if self.up.is_none() { self.up = Some(now); }
+        if !attention {
+            self.answered = false;
+        } else if !self.answered && self.hops.is_none() {
+            self.answered = true;
+            if self.up.is_none_or(|up| now.saturating_sub(up) >= YOUNG) { self.hops = Some((now, true)); }
         }
-        return 0.0;
+        let (since, asks) = self.hops?;
+        let t = now.saturating_sub(since);
+        // whatever ends it, the hop it is in is finished
+        let over = if asks { t >= 2 * PERIOD || !attention } else { running || t > 12_000 };
+        if !over { self.last = None; } else if self.last.is_none() { self.last = Some(t / PERIOD); }
+        if self.last.is_some_and(|l| t / PERIOD > l) {
+            (self.hops, self.last) = (None, None);
+            return None;
+        }
+        let p = (t % PERIOD) as f32 / PERIOD as f32;
+        Some((std::f32::consts::PI * p).sin() * if asks { 0.7 } else { 1.0 })
     }
-    if t < 0.0 || now < t0 {
-        return 0.0;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_launch_hops_until_the_window_is_there() {
+        let mut i = Icon { hops: Some((0, false)), ..Icon::default() };
+        assert!(i.step(3000, false, false).is_some());
+        assert!(i.step(3010, true, false).is_some(), "it lands first");
+        assert!(i.step(3010 + PERIOD, true, false).is_none(), "open: it stops, nobody has to click it");
+        let mut lost = Icon { hops: Some((0, false)), ..Icon::default() };
+        lost.step(12_100, false, false);
+        assert!(lost.step(12_100 + PERIOD, false, false).is_none(), "a program that never shows a window");
     }
-    BUSY.set(true);
-    let p = (t % PERIOD) / PERIOD;
-    (std::f32::consts::PI * p).sin() * if att { 0.7 } else { 1.0 }
+
+    #[test]
+    fn an_app_that_has_just_opened_does_not_hop_for_attention() {
+        let mut i = Icon { hops: Some((0, false)), ..Icon::default() };
+        i.step(2000, true, false);
+        i.step(2000 + PERIOD, true, true);
+        for t in (2500..60_000).step_by(100) { assert!(i.step(t, true, true).is_none(), "{t}"); }
+    }
+
+    #[test]
+    fn attention_is_three_hops_and_again_only_when_it_is_asked_anew() {
+        let mut i = Icon::default();
+        i.step(0, true, false);
+        assert!(i.step(20_000, true, true).is_some() && i.step(21_000, true, true).is_some());
+        i.step(21_300, true, true);
+        for t in (21_800..60_000).step_by(100) { assert!(i.step(t, true, true).is_none(), "{t}"); }
+        assert!(i.step(60_000, true, false).is_none());
+        assert!(i.step(61_000, true, true).is_some());
+    }
 }

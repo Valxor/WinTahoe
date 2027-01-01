@@ -163,6 +163,7 @@ fn one(p: &Path) -> Option<Facts> {
     let about = if program { Some(p) } else { target.as_deref().filter(|t| t.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"))) };
     if let Some(about) = about {
         let [name, version, publisher, rights] = version(about, ["FileDescription", "FileVersion", "CompanyName", "LegalCopyright"]);
+        let name = winrust_common::names::program(&about.to_string_lossy()).map(String::from).or(name);
         for (cap, val) in [(texts::product(), name), (texts::version(), version), (texts::publisher(), publisher), (texts::rights(), rights)] {
             if let Some(val) = val { more.push(line(cap, val)); }
         }

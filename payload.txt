@@ -1,8 +1,10 @@
 # The exes embedded into plugin-launcher.exe: <name in payload\> = <where the build puts it>.
+# One file is no program: app-icons.pack, the icons under the GPL (assets/icons/mactahoe), taken from the repository as it is.
 # The one list for build.rs (what gets embedded) and scripts\build-plugins.ps1 (what gets copied into payload\).
 rs.exe = plugins/rust-search/target/release/rs.exe
 rs-launcher.exe = plugins/rust-search/target/release/rs-launcher.exe
 rs-du.exe = target/release/rs-du.exe
+app-icons.pack = assets/icons/mactahoe/app-icons.pack
 topbar.exe = target/release/topbar.exe
 reshell.exe = target/release/reshell.exe
 oxid-settings.exe = target/release/oxid-settings.exe

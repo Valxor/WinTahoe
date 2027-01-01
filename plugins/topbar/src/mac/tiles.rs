@@ -1,8 +1,9 @@
-//! The dock's icons as a Mac has them, all of the same size and with nothing put behind them. An icon that is a square
-//! gets Tahoe's rounded shape cut in; any other (a round logo, a bare glyph) stands on the glass with its own outline.
+//! The dock's icons as a Mac has them, all of the same size: a program is a rounded square (`app_tile`). A folder or a
+//! document stands on the glass with its own outline, and so does a program when the switch in Settings is off.
 //! Also the two icons that are the dock's own: Winder and Trash.
 use super::*;
 use super::icons::load_bitmap;
+use i18n::app_tile::{self, edge};
 use windows_sys::Win32::Graphics::GdiPlus::{GdipDrawPath, GdipGetImageGraphicsContext, GdipGetImageHeight, GdipGetImageWidth};
 
 const ARGB: i32 = 0x0026_200A; // PixelFormat32bppARGB
@@ -32,11 +33,6 @@ pub(super) unsafe fn forget() {
     for (_, (b, _)) in TILES.take() {
         GdipDisposeImage(b as *mut GpImage);
     }
-}
-
-/// How much of the point (x, y), both -1..1 from the middle, is inside the shape: Apple's corners are a superellipse.
-fn edge(x: f32, y: f32) -> f32 {
-    (x.abs().powi(5) + y.abs().powi(5)).powf(0.2)
 }
 
 /// The shape as alpha 0..1 for an `n` px square, its edges smoothed over a pixel.
@@ -138,7 +134,16 @@ unsafe fn picture(n: i32, f: impl FnOnce(*mut GpGraphics)) -> Option<Tile> {
     Some((b as usize, px))
 }
 
-unsafe fn app_tile(ic: HICON, n: i32, dark: bool, adapt: bool) -> Option<Tile> {
+/// A program's icon as a rounded square.
+unsafe fn square(ic: HICON, n: i32) -> Option<Tile> {
+    let (px, w, h) = app_tile::pixels(ic)?;
+    let made = app_tile::tile(&px, w, h, n)?;
+    let (b, mut px) = picture(n, |_| {})?;
+    px.as_chunks_mut::<4>().0.iter_mut().zip(&made).for_each(|(p, c)| *p = c.to_le_bytes());
+    Some((b, px))
+}
+
+unsafe fn bare(ic: HICON, n: i32, dark: bool, adapt: bool) -> Option<Tile> {
     let (b, px) = load_bitmap(ic)?;
     let (mut w, mut h) = (0u32, 0u32);
     GdipGetImageWidth(b as *mut GpImage, &mut w);
@@ -190,6 +195,11 @@ pub(super) unsafe fn is_finder(b: &Btn) -> bool {
         let n = GetClassNameW(w, c.as_mut_ptr(), c.len() as i32).max(0) as usize;
         matches!(String::from_utf16_lossy(&c[..n]).as_str(), "CabinetWClass" | "RustExplorer")
     })
+}
+
+/// Whether the button is a program's: anything but a pinned folder or document.
+pub(super) fn is_app(b: &Btn) -> bool {
+    b.pin.is_none_or(|p| PINS.with_borrow(|pins| pins.get(p).is_none_or(|p| p.target.is_empty() || app_tile::is_app(&p.target))))
 }
 
 /// The bin: a glass bucket, wider at the top; crumpled paper looks out of a full one.
@@ -254,9 +264,10 @@ unsafe fn show(dc: HDC, key: Key, x: f32, y: f32, s: f32, pressed: f32, make: im
     icons::draw_bitmap(dc, b as *mut GpBitmap, x, y, s, pressed)
 }
 
-/// Draws the app icon `ic` `s` px wide at (x, y); `pressed` 0..1 dims it.
-pub(crate) unsafe fn draw_tile(dc: HDC, ic: HICON, x: f32, y: f32, s: f32, pressed: f32) {
-    if ic.is_null() || !show(dc, Key::App(ic as isize), x, y, s, pressed, |n, dark, adapt| app_tile(ic, n, dark, adapt)) {
+/// Draws the icon `ic` `s` px wide at (x, y); `pressed` 0..1 dims it. `app`: it is a program's.
+pub(crate) unsafe fn draw_tile(dc: HDC, ic: HICON, x: f32, y: f32, s: f32, pressed: f32, app: bool) {
+    let make = |n, dark, adapt| if app && app_tile::shaped() { square(ic, n) } else { bare(ic, n, dark, adapt) };
+    if ic.is_null() || !show(dc, Key::App(ic as isize), x, y, s, pressed, make) {
         draw_icon(dc, ic, x, y, s, pressed);
     }
 }

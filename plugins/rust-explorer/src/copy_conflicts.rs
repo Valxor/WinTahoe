@@ -1,5 +1,8 @@
 //! Decide file-name conflicts before submitting the batch. Windows still confirms replacements and late conflicts.
 use super::*;
+use winrust_common::alert::{self, Alert, Button, Sign};
+
+const FIRST_ID: i32 = 101; // clear of IDCANCEL
 
 pub(super) fn regular(m: &fs::Metadata) -> bool {
     m.is_file() && m.file_attributes() & windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT == 0
@@ -56,8 +59,11 @@ fn ask(h: HWND, source: &Path, target: &Path) -> Result<Option<(bool, bool)>, St
     let verify = t!("Применить ко всем оставшимся конфликтам", "Apply to all remaining conflicts", ar: "تطبيق على كل التعارضات المتبقية", ja: "残りの競合すべてに適用", pt: "Aplicar a todos os conflitos restantes", zh: "应用于所有剩余冲突", cs: "Použít pro všechny zbývající konflikty", es: "Aplicar a todos los conflictos restantes", de: "Auf alle verbleibenden Konflikte anwenden", fr: "Appliquer à tous les conflits restants", tr: "Kalan tüm çakışmalara uygula", tw: "套用至所有剩餘衝突", ko: "남은 모든 충돌에 적용", uk: "Застосувати до всіх решти конфліктів", pl: "Zastosuj do wszystkich pozostałych konfliktów");
     let title = t!("Файл уже существует", "File already exists", ar: "الملف موجود مسبقًا", ja: "ファイルは既に存在します", pt: "O arquivo já existe", zh: "文件已存在", cs: "Soubor již existuje", es: "El archivo ya existe", de: "Datei ist bereits vorhanden", fr: "Le fichier existe déjà", tr: "Dosya zaten var", tw: "檔案已存在", ko: "파일이 이미 있습니다", uk: "Файл уже існує", pl: "Plik już istnieje");
     let info = format!("{}\n→ {}", source.display(), target.display());
-    let (id, all) = task_dialog::choose(h, "WinRust Explorer", title, &info, &labels, Some(verify), None)?;
-    Ok((id - task_dialog::FIRST_ID).try_into().ok().and_then(|i: usize| [false, true].get(i).copied()).map(|copy| (copy, all)))
+    let answer = |copy: bool| { let l = labels[usize::from(copy)]; Button::new(FIRST_ID + i32::from(copy), l) };
+    let buttons = vec![answer(false), answer(true), Button::new(IDCANCEL, alert::cancel())];
+    let a = Alert { cancel: Some(IDCANCEL), sign: Sign::Question, check: Some(verify.into()), ..Alert::new(title, info, buttons) };
+    let (id, all) = alert::show(h, &a).ok_or("CreateWindow")?;
+    Ok((id - FIRST_ID).try_into().ok().and_then(|i: usize| [false, true].get(i).copied()).map(|copy| (copy, all)))
 }
 
 #[cfg(test)]

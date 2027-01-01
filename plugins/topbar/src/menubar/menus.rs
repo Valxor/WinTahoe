@@ -24,6 +24,7 @@ enum Do {
     About,
     Update,
     Power(u8),
+    Plan(winrust_common::power::Action), // the panel for a planned shut down or restart
     Hide,
     HideOthers,
     Zoom,
@@ -59,6 +60,11 @@ fn logo() -> Vec<(fly::MItem, Do)> {
         sep(row(t!("Заблокировать экран", "Lock Screen", fr: "Verrouiller l’écran", de: "Bildschirm sperren", es: "Bloquear pantalla", ja: "画面をロック", pt: "Bloquear tela", zh: "锁定屏幕", cs: "Zamknout obrazovku", tr: "Ekranı Kilitle", tw: "鎖定螢幕", ko: "화면 잠금", uk: "Заблокувати екран", ar: "قفل الشاشة", pl: "Zablokuj ekran"), "Win+L", Do::Power(0))),
         row(&tf!("Выйти: {}…", "Log Out {}…", fr: "Fermer la session de {}…", de: "{} abmelden …", es: "Cerrar sesión de {}…", ja: "{} をログアウト…", pt: "Encerrar a sessão de {}…", zh: "注销 {}…", cs: "Odhlásit {}…", tr: "{} Oturumunu Kapat…", tw: "登出 {}…", ko: "{} 로그아웃…", uk: "Вийти з {}…", ar: "تسجيل خروج {}…", pl: "Wyloguj {}…", mac::user_name()), "", Do::Power(5)),
     ];
+    let last = v.iter().position(|r| matches!(r.1, Do::Power(3))).map_or(v.len(), |i| i + 1);
+    use winrust_common::power::Action;
+    for action in [Action::Restart, Action::ShutDown] {
+        if let Some(label) = planned::row(action) { v.insert(last, row(&label, "", Do::Plan(action))); }
+    }
     if i18n::online::available() {
         let label = match own_update::newer() {
             Some(new) => tf!("Обновить до WinTahoe {new}…", "Update to WinTahoe {new}…", fr: "Passer à WinTahoe {new}…", de: "Auf WinTahoe {new} aktualisieren …", es: "Actualizar a WinTahoe {new}…", ja: "WinTahoe {new} にアップデート…", pt: "Atualizar para o WinTahoe {new}…", zh: "更新到 WinTahoe {new}…", cs: "Aktualizovat na WinTahoe {new}…", tr: "WinTahoe {new} Sürümüne Güncelle…", tw: "更新至 WinTahoe {new}…", ko: "WinTahoe {new}(으)로 업데이트…", uk: "Оновити до WinTahoe {new}…", ar: "التحديث إلى WinTahoe {new}…", pl: "Uaktualnij do WinTahoe {new}…"),
@@ -188,6 +194,7 @@ unsafe fn run(what: Do) {
         Do::About => about::show(),
         Do::Update => { i18n::online::open_window(); }
         Do::Power(p) => power(p),
+        Do::Plan(action) => planned::open(action),
         Do::Hide => app_front_only(front, |w| minimize(w)),
         Do::HideOthers => {
             let mine = app_windows();

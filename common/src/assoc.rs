@@ -14,3 +14,5 @@ pub const WT_TYPES: [(&str, &str, &str, &str, &[&str]); 2] = [
 pub const PV_EXTS: [&str; 11] = ["jpg", "jpeg", "jfif", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "avif"];
 pub const PV_PROG: &str = "WinRustPhoto";
 pub const PV_APP: &str = "WinRust Photo Viewer";
+/// What Windows shows for it in "Open with"; `PV_APP` is the name it is registered under.
+pub const PV_SHOWN: &str = "WinTahoe Photos";

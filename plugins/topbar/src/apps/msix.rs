@@ -184,7 +184,7 @@ pub(crate) unsafe fn relaunch_icon(res: &str, px: i32) -> HICON {
     }
     let mut big: HICON = null_mut();
     let hr = SHDefExtractIconW(wide(&file).as_ptr(), idx, 0, &mut big, null_mut(), px as u32 & 0xFFFF);
-    if hr != 0 { null_mut() } else { big }
+    if hr != 0 { null_mut() } else { tiled(big, &file, px) }
 }
 
 /// The AppUserModelID a window carries (Store apps, installed web apps), "" if none.

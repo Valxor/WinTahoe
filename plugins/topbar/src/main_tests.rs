@@ -200,10 +200,9 @@ mod bar_tests {
                 task_icon(dc, null_mut(), 8, 8, size, true, &[]);
                 assert_eq!(GetPixel(dc, x, y), BAD);
                 assert_eq!(GetPixel(dc, 8 + size / 2, 8 + size / 2), 0);
-                // At 64px and 100% scale the three pixels outside the icon are the rim.
-                let edge = if size == 64 && scale == 1.0 { pal().bg } else { BAD };
-                assert_eq!(GetPixel(dc, 8 + size, y), edge);
-                assert_eq!(GetPixel(dc, x, 7), edge);
+                // With GDI+ on, as in the bar, the edge is smooth: its exact colour depends on that.
+                let edges = [GetPixel(dc, 8 + size, y), GetPixel(dc, x, 7)];
+                assert!(edges.iter().all(|&p| p != 0), "{size} {scale}: {edges:x?}");
                 assert_eq!(GetPixel(dc, 8 + size + shift, y), 0);
                 assert_eq!(GetPixel(dc, x, 7 - shift), 0);
             }

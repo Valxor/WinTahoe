@@ -8,7 +8,6 @@ use std::path::PathBuf;
 use windows_sys::Win32::{
     Graphics::Gdi::*,
     UI::{
-        Controls::Dialogs::*,
         Shell::{DefSubclassProc, DragAcceptFiles, DragFinish, DragQueryFileW, HDROP},
     },
 };
@@ -49,6 +48,8 @@ pub(super) fn replace() {
     }
 }
 pub(super) fn choose_font() {
+    use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
+    use winrust_common::panels::font::Font;
     let mut lf: LOGFONTW = FACE.with_borrow(|f| *f).unwrap_or_else(|| {
         let mut lf: LOGFONTW = unsafe { std::mem::zeroed() };
         unsafe {
@@ -58,12 +59,19 @@ pub(super) fn choose_font() {
         }
         lf
     });
-    let mut c: CHOOSEFONTW = unsafe { std::mem::zeroed() };
-    c.lStructSize = size_of::<CHOOSEFONTW>() as u32;
-    c.hwndOwner = main_h();
-    c.lpLogFont = &mut lf;
-    c.Flags = CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT;
-    if unsafe { ChooseFontW(&mut c) } != 0 && set_editor_font(lf) {
+    let dpi = unsafe { GetDpiForSystem() } as i32;
+    let start = Font { name: from_w(&lf.lfFaceName), size: Some((lf.lfHeight.abs() * 72 + dpi / 2) / dpi), bold: lf.lfWeight >= 600, italic: lf.lfItalic != 0 };
+    let Some(f) = winrust_common::panels::font::ask(main_h(), start.clone()) else { return };
+    // what was not changed stays as it is, also a size between two points or a weight between the two
+    if f.size != start.size { lf.lfHeight = -(f.size.unwrap_or(11) * dpi / 72); }
+    if f.bold != start.bold { lf.lfWeight = if f.bold { 700 } else { 400 }; }
+    lf.lfItalic = u8::from(f.italic);
+    if f.name != start.name {
+        lf.lfCharSet = DEFAULT_CHARSET;
+        lf.lfFaceName = [0; 32];
+        for (to, from) in lf.lfFaceName[..31].iter_mut().zip(f.name.encode_utf16()) { *to = from; }
+    }
+    if set_editor_font(lf) {
         super::face::keep(&lf);
     }
 }

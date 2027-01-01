@@ -177,7 +177,7 @@ pub(super) fn in_zip() -> bool { zipx::split_zip(&cur_dir()).is_some() }
 
 pub(super) fn warn(h: HWND, text: &str) {
     if text.trim().is_empty() { return; }
-    unsafe { MessageBoxW(h, w(text).as_ptr(), w("WinRust Explorer").as_ptr(), MB_ICONWARNING) };
+    unsafe { winrust_common::alert::message_box(h, w(text).as_ptr(), w(winrust_common::names::FILES).as_ptr(), MB_ICONWARNING) };
 }
 
 /// What to say when `path` did not open; `why`: Windows' own words, if there are any.

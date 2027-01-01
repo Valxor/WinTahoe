@@ -204,6 +204,7 @@ fn store(s: Style) {
 /// Re-read every cached value on the next call (invoked when another program broadcasts a look change).
 pub fn reload() {
     atmos::reload();
+    crate::app_tile::forget();
     invalidate_bar();
     invalidate_glass();
     screens::invalidate();

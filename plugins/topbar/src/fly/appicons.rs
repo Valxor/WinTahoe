@@ -62,6 +62,10 @@ fn icon_worker() -> &'static (Mutex<IconQueue>, Condvar) {
     })
 }
 
+/// Every icon asked for has come.
+#[cfg(test)]
+pub(in crate::fly) fn all_loaded() -> bool { icon_worker().0.lock().unwrap().queued.is_empty() }
+
 pub(super) fn enqueue_icon(path: Vec<u16>, px: i32) {
     let (lock, cvar) = icon_worker();
     let mut q = lock.lock().unwrap();

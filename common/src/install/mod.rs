@@ -16,7 +16,7 @@ pub use updates::{friendly_update_error, is_fullscreen_or_busy, parse_ver};
 /// This look's own name and version, for About, the installer and "Installed apps". The package version stays that of the
 /// WinRust underneath.
 pub const PRODUCT: &str = "WinTahoe";
-pub const PRODUCT_VERSION: &str = "1.1.2";
+pub const PRODUCT_VERSION: &str = "1.2";
 /// The WinRust it is made from.
 pub const BASE_VERSION: &str = "0.9.0";
 
@@ -53,7 +53,7 @@ pub fn installed_version() -> Option<String> {
 /// Localized display label for a component id (`topbar`, `rust-explorer`, ...).
 pub fn component_label(id: &str) -> &'static str {
     match id {
-        "topbar" => t!("Панель задач (topbar)", "Taskbar (topbar)", ar: "شريط المهام (topbar)", ja: "タスクバー (topbar)", pt: "Barra de tarefas (topbar)", zh: "任务栏 (topbar)", es: "Barra de tareas (topbar)", de: "Taskleiste (topbar)", fr: "Barre des tâches (topbar)", tr: "Görev çubuğu (topbar)", tw: "工作列 (topbar)", ko: "작업 표시줄 (topbar)", uk: "Панель завдань (topbar)", pl: "Pasek zadań (topbar)", cs: "Hlavní panel (topbar)"),
+        "topbar" => t!("Панель задач", "Taskbar", ar: "شريط المهام", ja: "タスクバー", pt: "Barra de tarefas", zh: "任务栏", es: "Barra de tareas", de: "Taskleiste", fr: "Barre des tâches", tr: "Görev çubuğu", tw: "工作列", ko: "작업 표시줄", uk: "Панель завдань", pl: "Pasek zadań", cs: "Hlavní panel"),
         "rust-explorer" => t!("Замена Проводника", "Explorer replacement", ar: "بديل Explorer", ja: "エクスプローラーの置き換え", pt: "Substituir o Explorer", zh: "替换资源管理器", es: "Reemplazo del Explorador", de: "Explorer-Ersatz", fr: "Remplacement de l’Explorateur", tr: "Explorer değişimi", tw: "檔案總管取代程式", ko: "탐색기 대체", uk: "Заміна Провідника", pl: "Zamiennik Eksploratora", cs: "Náhrada Průzkumníka"),
         "rust-explorer-app" => t!("Файловый менеджер", "File manager", ar: "مدير الملفات", ja: "ファイル マネージャー", pt: "Gerenciador de arquivos", zh: "文件管理器", es: "Administrador de archivos", de: "Dateimanager", fr: "Gestionnaire de fichiers", tr: "Dosya yöneticisi", tw: "檔案管理員", ko: "파일 관리자", uk: "Файловий менеджер", pl: "Menedżer plików", cs: "Správce souborů"),
         "rust-search" => t!("Поиск файлов", "File search", ar: "بحث الملفات", ja: "ファイル検索", pt: "Pesquisa de arquivos", zh: "文件搜索", es: "Búsqueda de archivos", de: "Dateisuche", fr: "Recherche de fichiers", tr: "Dosya arama", tw: "檔案搜尋", ko: "파일 검색", uk: "Пошук файлів", pl: "Wyszukiwanie plików", cs: "Hledání souborů"),

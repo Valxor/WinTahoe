@@ -43,6 +43,9 @@
 | Paramètres | **Réglages** |
 | Gestionnaire des tâches | **Moniteur** |
 | Pointeur de la souris | Le **pointeur de macOS**, ou celui de Windows |
+| Icônes des apps | Des **icônes macOS** pour 430 apps connues, la même forme pour les autres, ou vos propres images |
+| Messages, « Ouvrir » et « Enregistrer sous » de nos apps | Des **alertes et panneaux** dans le style de WinTahoe |
+| Éteindre et Redémarrer | La même chose, plus un **arrêt programmé** (jour et heure) et un **redémarrage automatique** toutes les X heures |
 | Bloc-notes, Calculatrice, Éditeur du Registre, Photos | Les mêmes, dans le style de WinTahoe |
 | *Nouveau* | **Disque**, pour voir ce qui prend de la place |
 | *Nouveau* | **Raccourcis**, pour changer les raccourcis clavier |
@@ -53,11 +56,23 @@
 <p align="center">Vos fichiers, avec des onglets, « Ouvrir avec » (une seule fois ou toujours) et l'ajout au Dock. Un dossier peut avoir sa couleur et son emoji.</p>
 <p align="center"><img src="screenshots/winder.png" alt="Winder, le gestionnaire de fichiers" width="820"></p>
 
+<h3 align="center">Icônes des apps</h3>
+<p align="center">430 apps connues ont une vraie icône macOS, dans le Dock, sur le bureau et dans la recherche. Les autres prennent la même forme.</p>
+<p align="center"><img src="screenshots/icons.png" alt="78 des icônes d'apps" width="820"></p>
+
 <h3 align="center">Moniteur</h3>
 <p align="center">Processeur, mémoire, disques, réseau, carte graphique et températures en un coup d'œil.</p>
 <p align="center"><img src="screenshots/monitor.png" alt="Moniteur, le gestionnaire des tâches" width="820"></p>
 
 <table>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="screenshots/search.png" alt="La recherche"><br><b>Rechercher</b><br>Apps, fichiers et dossiers, avec la touche Windows</td>
+    <td width="50%" align="center" valign="top"><img src="screenshots/planned.png" alt="L'arrêt programmé et le redémarrage automatique"><br><b>Arrêt programmé</b><br>Ou un redémarrage toutes les X heures, avec une minute pour annuler</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="screenshots/alerts.png" alt="Les alertes"><br><b>Alertes</b><br>Chaque message a une icône selon son type</td>
+    <td width="50%" align="center" valign="top"><img src="screenshots/files.png" alt="Le panneau Ouvrir"><br><b>Ouvrir et enregistrer</b><br>Nos propres panneaux pour les fichiers, dossiers, couleurs et polices</td>
+  </tr>
   <tr>
     <td width="50%" align="center" valign="top"><img src="screenshots/settings.png" alt="Réglages"><br><b>Réglages</b><br>Couleurs, Dock, fonds d'écran et Windows</td>
     <td width="50%" align="center" valign="top"><img src="screenshots/photos.png" alt="Photos"><br><b>Photos</b><br>Une visionneuse simple qui laisse la place à l'image</td>
@@ -118,7 +133,7 @@ Désactiver le pointeur macOS dans Réglages → Personnalisation.
 <summary><b>Comment se passent les mises à jour ?</b></summary>
 <br>
 
-WinTahoe regarde une fois par jour s'il y a une nouvelle version et le signale. Rien ne s'installe sans cliquer. La fenêtre de mise à jour montre les nouveautés, et la signature est vérifiée avant l'installation. WinTahoe ne reçoit pas les mises à jour de WinRust.
+WinTahoe regarde toutes les 4 heures s'il y a une nouvelle version et le signale. Rien ne s'installe sans cliquer. La fenêtre de mise à jour montre les nouveautés, et la signature est vérifiée avant l'installation. WinTahoe ne reçoit pas les mises à jour de WinRust.
 
 </details>
 
@@ -142,10 +157,10 @@ L'installeur est créé dans `target\release\plugin-launcher.exe`. Pour particip
 
 ## Crédits et licence
 
-WinTahoe est un fork de [WinRust](https://github.com/HuhDept/WinRust), créé par HuhDept et ses contributeurs. Voir [CREDITS.md](CREDITS.md).
+WinTahoe est un fork de [WinRust](https://github.com/HuhDept/WinRust), créé par HuhDept et ses contributeurs. 288 des icônes d'apps viennent du [thème d'icônes MacTahoe](https://github.com/vinceliuice/MacTahoe-icon-theme) de Vince Liuice (GPL 3.0). Voir [CREDITS.md](CREDITS.md).
 
-Il est sous licence [MIT](LICENSE-MIT) ou [Apache 2.0](LICENSE-APACHE), au choix, comme WinRust.
+Le code est sous licence [MIT](LICENSE-MIT) ou [Apache 2.0](LICENSE-APACHE), au choix, comme WinRust.
 
 <p align="center">
-  <sub>WinTahoe n'est affilié ni à WinRust, ni à Apple, ni à Microsoft.<br>macOS est une marque d'Apple Inc. et Windows une marque de Microsoft.</sub>
+  <sub>WinTahoe n'est affilié ni à WinRust, ni à Apple, ni à Microsoft.<br>macOS est une marque d'Apple Inc. et Windows une marque de Microsoft.<br>Les noms et icônes des apps appartiennent à leurs propriétaires. Pour en faire retirer une, <a href="https://github.com/Valxor/WinTahoe/issues">ouvrez un ticket</a>.</sub>
 </p>

@@ -69,7 +69,7 @@ pub unsafe fn open(_main: HWND) {
     let wa = mi.rcWork;
     let sc = store_scroll::fit(sc, (AW, AH), &wa);
     let (w, h) = (((AW as f32 * sc) as i32).min(wa.right - wa.left), ((AH as f32 * sc) as i32).min(wa.bottom - wa.top));
-    let title = wide(t!("Магазин приложений WinRust", "WinRust app store", ar: "متجر تطبيقات WinRust", ja: "WinRust アプリストア", pt: "Loja de apps da WinRust", zh: "WinRust 应用商店", cs: "Obchod s aplikacemi WinRust", es: "Tienda de apps de WinRust", de: "WinRust App-Store", fr: "Boutique d’applications WinRust", tr: "WinRust uygulama mağazası", tw: "WinRust 應用程式商店", ko: "WinRust 앱 스토어", uk: "Магазин застосунків WinRust", pl: "Sklep z aplikacjami WinRust"));
+    let title = wide(t!("Магазин приложений WinTahoe", "WinTahoe app store", ar: "متجر تطبيقات WinTahoe", ja: "WinTahoe アプリストア", pt: "Loja de apps da WinTahoe", zh: "WinTahoe 应用商店", cs: "Obchod s aplikacemi WinTahoe", es: "Tienda de apps de WinTahoe", de: "WinTahoe App-Store", fr: "Boutique d’applications WinTahoe", tr: "WinTahoe uygulama mağazası", tw: "WinTahoe 應用程式商店", ko: "WinTahoe 앱 스토어", uk: "Магазин застосунків WinTahoe", pl: "Sklep z aplikacjami WinTahoe"));
     let hw = CreateWindowExW(WS_EX_APPWINDOW, cls.as_ptr(), title.as_ptr(), WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU,
         wa.left + (wa.right - wa.left - w) / 2, wa.top + (wa.bottom - wa.top - h) / 2, w, h,
         null_mut(), null_mut(), GetModuleHandleW(null()), null());

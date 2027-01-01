@@ -87,7 +87,7 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
             let att = !act && flash_phase() && flashing_in(&b.wins);
             if !tahoe { wash(dc, tile(x, l.bw), if act { 0.13 } else { 0.0 } + lit(k, hot == k), sc(9)); }
             let s = (app_rest * (0.7 + 0.3 * appear(key))).round();
-            let lift = hop(key, !b.wins.is_empty(), att && attention_mode() == attention::Mode::Blink) * sc(if tahoe { 12 } else { 4 }) as f32;
+            let lift = hop(key, !b.wins.is_empty(), !act && attention_mode() == attention::Mode::Blink && flashing_in(&b.wins)) * sc(if tahoe { 12 } else { 4 }) as f32;
             let ic = match b.pin {
                 Some(p) => PINS.with_borrow(|pins| pins.get(p).map_or(null_mut(), |p| p.icon)),
                 None => b.icon,
@@ -96,7 +96,7 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
             let ic = second::icon_for(b, ic);
             if !ic.is_null() {
                 let (ix, iy) = ((cx - s / 2.0).round(), (icon_top(h, s) - lift).round());
-                if tahoe && tiles::is_finder(b) { draw_own(dc, Own::Finder, ix, iy, s, tp) } else if tahoe { draw_tile(dc, ic, ix, iy, s, tp) } else { draw_icon(dc, ic, ix, iy, s, tp) }
+                if tahoe && tiles::is_finder(b) { draw_own(dc, Own::Finder, ix, iy, s, tp) } else if tahoe { draw_tile(dc, ic, ix, iy, s, tp, tiles::is_app(b)) } else { draw_icon(dc, ic, ix, iy, s, tp) }
                 progress::paint(dc, ix as i32, iy as i32, s as i32, &b.wins, true);
             }
             if tahoe && !b.wins.is_empty() && i18n::style::glass_cfg().dots {

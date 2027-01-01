@@ -1,4 +1,5 @@
 use super::*;
+use i18n::app_tile;
 
 /// Like `lnk_icon`, but takes an explicit pixel size (safe from background threads) and only resolves `lnk_target`
 /// via COM if `item_icon` returns null.
@@ -46,13 +47,19 @@ pub(crate) unsafe fn lnk_icon(lnk: &[u16], target: &str) -> HICON {
     if !ic.is_null() {
         return ic;
     }
-    let ic = item_icon(&resolve_cmd(&wstr_of(lnk)), icon_px());
+    let ic = drawn(&wstr_of(lnk), target, icon_px());
+    if !ic.is_null() {
+        return ic;
+    }
+    // a document or a folder with an icon of its own keeps it: only programs are rounded squares
+    let item_icon = |path: &str| shell_icon(path, icon_px(), app_tile::shaped() && (target.is_empty() || app_tile::is_app(target)));
+    let ic = item_icon(&resolve_cmd(&wstr_of(lnk)));
     if !ic.is_null() {
         return ic;
     }
     let mut icon: HICON = null_mut();
     if !target.is_empty() {
-        let ic = item_icon(target, icon_px());
+        let ic = item_icon(target);
         if !ic.is_null() {
             return ic;
         }
@@ -153,7 +160,29 @@ fn load_icon_at_size<T>(px: i32, mut load: impl FnMut(i32) -> Option<T>) -> Opti
 
 /// Icon of a file, shortcut (its target's icon, no arrow) or shell item ("shell:AppsFolder\<app id>") rendered by the
 /// shell at the requested size, retrying at 48 pixels if a larger icon is unavailable. Null if the shell has none.
+/// A program or a shortcut comes as a rounded square in the macOS style (`app_tile`).
 pub(crate) unsafe fn item_icon(path: &str, px: i32) -> HICON {
+    let link = path.len() > 4 && path.is_char_boundary(path.len() - 4) && path[path.len() - 4..].eq_ignore_ascii_case(".lnk");
+    shell_icon(path, px, (link || app_tile::is_app(path)) && app_tile::shaped())
+}
+
+/// The picture made for macOS that stands for a program: known by the shortcut `path`, else by its `target`. Null: none.
+unsafe fn drawn(path: &str, target: &str, px: i32) -> HICON {
+    if !app_tile::shaped() || px <= 0 { return null_mut(); }
+    [path, target].iter().filter(|p| !p.is_empty()).find_map(|p| app_tile::drawn(p, px)).map_or(null_mut(), |t| app_tile::from_pixels(&t, px))
+}
+
+/// `ic`, which is a program's, as a rounded square in the macOS style; the icon it was is destroyed then.
+pub(crate) unsafe fn tiled(ic: HICON, path: &str, px: i32) -> HICON {
+    if ic.is_null() || !app_tile::shaped() { return ic; }
+    let own = drawn(path, "", px);
+    let tile = if own.is_null() { app_tile::icon(ic, px) } else { own };
+    if tile.is_null() { return ic; }
+    DestroyIcon(ic);
+    tile
+}
+
+unsafe fn shell_icon(path: &str, px: i32, tile: bool) -> HICON {
     use windows::Win32::UI::Shell::{IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName};
     if px <= 0 {
         return null_mut();
@@ -163,15 +192,26 @@ pub(crate) unsafe fn item_icon(path: &str, px: i32) -> HICON {
             return ic;
         }
     }
+    let ic = drawn(path, "", px);
+    if !ic.is_null() {
+        return ic;
+    }
     let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(wide(path).as_ptr()), None) else { return null_mut() };
+    if tile && is_apps_folder(path) && let Ok(name) = item.GetDisplayName(windows::Win32::UI::Shell::SIGDN_NORMALDISPLAY) {
+        let called = name.to_string().unwrap_or_default();
+        windows::Win32::System::Com::CoTaskMemFree(Some(name.0 as *const _));
+        if let Some(t) = app_tile::drawn_named(path, &called, px) { return app_tile::from_pixels(&t, px); }
+    }
     let Ok(f) = item.cast::<IShellItemImageFactory>() else { return null_mut() };
-    load_icon_at_size(px, |size| {
-        let icon = item_icon_at(&f, size, is_apps_folder(path));
+    // a logo gets smaller on its tile: made from a larger picture it stays sharp
+    let from = if tile { (px * 2).clamp(96, 256) } else { px };
+    load_icon_at_size(from, |size| {
+        let icon = item_icon_at(&f, size, is_apps_folder(path), tile.then_some(px));
         (!icon.is_null()).then_some(icon)
     }).unwrap_or(null_mut())
 }
 
-unsafe fn item_icon_at(f: &windows::Win32::UI::Shell::IShellItemImageFactory, px: i32, apps_folder: bool) -> HICON {
+unsafe fn item_icon_at(f: &windows::Win32::UI::Shell::IShellItemImageFactory, px: i32, apps_folder: bool, tile: Option<i32>) -> HICON {
     use windows::Win32::{Foundation::SIZE, UI::Shell::{SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, SIIGBF_RESIZETOFIT}};
     let size = SIZE { cx: px, cy: px };
     let img = f.GetImage(size, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK).or_else(|e| {
@@ -202,6 +242,14 @@ unsafe fn item_icon_at(f: &windows::Win32::UI::Shell::IShellItemImageFactory, px
         if got > 0 && argb.iter().all(|&b| b == 0) {
             DeleteObject(color);
             return null_mut();
+        }
+        if let Some(n) = tile.filter(|_| got > 0) {
+            let straight: Vec<u32> = argb.as_chunks::<4>().0.iter().map(|&p| app_tile::straight(u32::from_le_bytes(p))).collect();
+            let small = mw > 48 && app_tile::framed(&straight, mw, mh); // the 48 px one is asked for then
+            if let Some(t) = app_tile::tile(&straight, mw, mh, n) {
+                DeleteObject(color);
+                return if small { null_mut() } else { app_tile::from_pixels(&t, n) };
+            }
         }
     }
     let Some(len) = (mw as usize).div_ceil(16).checked_mul(2).and_then(|s| s.checked_mul(mh as usize)) else {

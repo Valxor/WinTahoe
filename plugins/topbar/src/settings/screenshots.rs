@@ -137,16 +137,9 @@ unsafe fn edit_shot_file() {
     i18n::launch::executable_args(&notepad, &[&file.to_string_lossy()]);
 }
 
-unsafe fn pick_folder(owner: HWND) -> Option<String> {
-    use windows::Win32::{System::Com::*, UI::Shell::*};
-    let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-    let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-    d.SetOptions(d.GetOptions().ok()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
-    d.Show(Some(windows::Win32::Foundation::HWND(owner as _))).ok()?;
-    let path = d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
-    let out = path.to_string().ok();
-    CoTaskMemFree(Some(path.0 as _));
-    out
+fn pick_folder(owner: HWND) -> Option<String> {
+    use i18n::panels::files::{self, Ask, Mode};
+    files::pick(owner, &Ask { mode: Mode::Folder, ..Ask::default() }).map(|p| p.to_string_lossy().into_owned())
 }
 
 /// The "Screenshots" section.

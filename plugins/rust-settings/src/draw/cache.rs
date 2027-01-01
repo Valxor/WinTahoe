@@ -1,5 +1,6 @@
 //! Cached GDI drawing resources: offscreen backbuffer, program icons, and scaled wallpaper.
 
+use winrust_common::app_tile;
 use super::*;
 use std::{collections::BTreeMap, sync::{LazyLock, Mutex, mpsc}};
 
@@ -20,7 +21,12 @@ static WANTED: LazyLock<mpsc::Sender<IconKey>> = LazyLock::new(|| {
     std::thread::spawn(move || {
         for key in wanted {
             let mut ic: HICON = null_mut();
-            let ok = unsafe { windows_sys::Win32::UI::Shell::SHDefExtractIconW(wide(&key.0).as_ptr(), key.1, 0, &mut ic, null_mut(), key.2 as u32 & 0xFFFF) } == 0;
+            let from = if app_tile::shaped() { key.2 * 2 } else { key.2 };
+            let ok = unsafe { windows_sys::Win32::UI::Shell::SHDefExtractIconW(wide(&key.0).as_ptr(), key.1, 0, &mut ic, null_mut(), from as u32 & 0xFFFF) } == 0;
+            if ok && app_tile::shaped() {
+                let tile = app_tile::drawn(&key.0, key.2).map_or_else(|| unsafe { app_tile::icon(ic, key.2) }, |t| app_tile::from_pixels(&t, key.2));
+                if !tile.is_null() { unsafe { DestroyIcon(ic) }; ic = tile; }
+            }
             PROGRAM_ICONS.lock().unwrap().insert(key, Some(if ok { ic as isize } else { 0 }));
             unsafe { InvalidateRect(MAIN.load(std::sync::atomic::Ordering::Relaxed) as HWND, null(), 0) };
         }

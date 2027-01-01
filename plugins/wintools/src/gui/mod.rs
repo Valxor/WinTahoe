@@ -44,7 +44,7 @@ pub fn set_text(h: HWND, s: &str) {
 }
 
 pub fn msg_box(owner: HWND, s: &str, flags: u32) -> i32 {
-    unsafe { MessageBoxW(owner, w(s).as_ptr(), w("WinRust").as_ptr(), flags) }
+    unsafe { winrust_common::alert::message_box(owner, w(s).as_ptr(), w(winrust_common::install::PRODUCT).as_ptr(), flags) }
 }
 
 pub fn info(owner: HWND, s: &str) {
@@ -97,17 +97,8 @@ pub fn window_with(class: &str, title: &str, (width, height): (i32, i32), proc: 
     }
 }
 
-/// (tool, Russian name, English name); the position + 1 is the icon resource id (app.rc).
-const TOOLS: [(&str, &str, &str); 8] = [
-    ("notepad", "Блокнот WinRust", "WinRust Notepad"),
-    ("calc", "Калькулятор WinRust", "WinRust Calculator"),
-    ("regedit", "Редактор реестра WinRust", "WinRust Registry Editor"),
-    ("events", "Просмотр событий WinRust", "WinRust Event Viewer"),
-    ("devices", "Диспетчер устройств WinRust", "WinRust Device Manager"),
-    ("disks", "Управление дисками WinRust", "WinRust Disk Management"),
-    ("player", "Плеер WinRust", "WinRust Player"),
-    ("notify", "Уведомления WinRust", "WinRust Notifications"),
-];
+/// The position + 1 is the icon resource id (app.rc).
+const TOOLS: [&str; 8] = ["notepad", "calc", "regedit", "events", "devices", "disks", "player", "notify"];
 
 /// Sets a text property of a window's property store (PKEY_AppUserModel_* ids: 3 icon, 4 name, 5 app id).
 unsafe fn set_prop(store: &windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore, pid: u32, text: &str) {
@@ -124,12 +115,12 @@ fn store(h: HWND) -> Option<windows::Win32::UI::Shell::PropertiesSystem::IProper
 /// The taskbar shows this window as its own app (AppUserModelID, name, icon), not as wintools.exe.
 fn set_identity(h: HWND) {
     let id = ICON.load(std::sync::atomic::Ordering::Relaxed);
-    let Some(&(tool, ru, en)) = TOOLS.get(id.wrapping_sub(1)) else { return };
-    let name = winrust_common::tables::extra(en, winrust_common::t!(ru, en));
+    let Some(&tool) = TOOLS.get(id.wrapping_sub(1)) else { return };
+    let name = winrust_common::names::tool(tool).unwrap_or_default();
     if let Some(s) = store(h) {
         unsafe {
             set_prop(&s, 5, &format!("WinRust.{tool}"));
-            set_prop(&s, 4, name);
+            set_prop(&s, 4, &name);
             let _ = s.Commit();
         }
     }
@@ -159,7 +150,7 @@ pub const SHIFT: u16 = 0x100;
 /// The tool opens with the size and place it closed with; the mode or file it starts with has set its size before this.
 fn remember(main: HWND) -> SHOW_WINDOW_CMD {
     let id = ICON.load(std::sync::atomic::Ordering::Relaxed);
-    let Some(&(tool, ..)) = TOOLS.get(id.wrapping_sub(1)) else { return SW_SHOW };
+    let Some(&tool) = TOOLS.get(id.wrapping_sub(1)) else { return SW_SHOW };
     unsafe { SetWindowSubclass(main, Some(closing_proc), CLOSING_ID, id) };
     winrust_common::window_memory::restore(main, tool)
 }
@@ -168,7 +159,7 @@ const CLOSING_ID: usize = 0xC105;
 
 unsafe extern "system" fn closing_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, icon: usize) -> LRESULT {
     if msg == WM_DESTROY {
-        winrust_common::window_memory::save(h, TOOLS[icon - 1].0);
+        winrust_common::window_memory::save(h, TOOLS[icon - 1]);
         unsafe { RemoveWindowSubclass(h, Some(closing_proc), CLOSING_ID) };
     }
     unsafe { DefSubclassProc(h, msg, wp, lp) }

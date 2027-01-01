@@ -130,6 +130,9 @@ fn system_sounds_label() -> &'static str {
 }
 
 fn cached_exe_name(exe: &str) -> String {
+    if let Some(ours) = winrust_common::names::program(exe) {
+        return ours.to_string();
+    }
     let key = exe.to_lowercase();
     if let Ok(guard) = EXE_NAME_CACHE.lock() {
         if let Some(name) = guard.as_ref().and_then(|m| m.get(&key)) {
@@ -183,7 +186,7 @@ pub(super) fn load_missing_icons(apps: &[MixerApp], known: &HashSet<String>) -> 
         let mut sfi: SHFILEINFOW = unsafe { zeroed() };
         let w = crate::wide(&app.exe);
         let ok = unsafe { SHGetFileInfoW(w.as_ptr(), 0, &mut sfi, size_of::<SHFILEINFOW>() as u32, SHGFI_ICON | SHGFI_LARGEICON) } != 0;
-        out.push((key, if ok { sfi.hIcon as isize } else { 0 }));
+        out.push((key, if ok { unsafe { crate::tiled(sfi.hIcon, &app.exe, 48) as isize } } else { 0 }));
     }
     out
 }

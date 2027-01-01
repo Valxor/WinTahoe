@@ -77,6 +77,7 @@ pub(crate) fn sort(v: &mut [Group], col: Col, flip: bool) {
 
 /// A plain name for the parts of Windows whose own says little. `key` is that of a group.
 pub(crate) fn plain(key: &str) -> Option<&'static str> {
+    if let Some(ours) = winrust_common::names::program(key) { return Some(ours); }
     let file = key.rsplit('\\').next().unwrap_or("");
     if file != key && !key.contains("\\windows\\") { return None; } // any program may be called so
     Some(match file {

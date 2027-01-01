@@ -2,6 +2,7 @@ target/
 /share
 /ripgrep
 /payload/*.exe
+/payload/*.pack
 *.log
 **/.claude/*
 !/.claude/settings.json

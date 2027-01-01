@@ -7,7 +7,7 @@ pub(super) fn targets(name: &str) -> Vec<PathBuf> {
         "WinRust.exe" => vec![self_exe()],
         "rs.exe" | "rs-launcher.exe" => vec![prog_dir().join(name)],
         "rs-du.exe" => vec![tm_dir().join(name)],
-        "topbar.exe" | "reshell.exe" | "oxid-settings.exe" => vec![bar_dir().join(name)],
+        "topbar.exe" | "reshell.exe" | "oxid-settings.exe" | "app-icons.pack" => vec![bar_dir().join(name)],
         "rust-explorer.exe" | "rs-shell.exe" => vec![rx_dir().join(name)],
         "rust-settings.exe" | "rs-wallpaper.exe" => vec![st_dir().join(name)],
         "monitor.exe" => vec![mn_dir().join(name)],
@@ -25,7 +25,7 @@ pub(super) fn plugin_files(plugin: &str) -> Vec<(&'static str, PathBuf)> {
     match plugin {
         "rust-search" => vec![("rs.exe", prog_dir().join("rs.exe")), ("rs-launcher.exe", prog_dir().join("rs-launcher.exe"))],
         "topbar" => {
-            let mut v = vec![("topbar.exe", bar_dir().join("topbar.exe")), ("reshell.exe", bar_dir().join("reshell.exe")), ("oxid-settings.exe", bar_dir().join("oxid-settings.exe")), ("rs-du.exe", tm_dir().join("rs-du.exe"))];
+            let mut v = vec![("app-icons.pack", bar_dir().join("app-icons.pack")), ("topbar.exe", bar_dir().join("topbar.exe")), ("reshell.exe", bar_dir().join("reshell.exe")), ("oxid-settings.exe", bar_dir().join("oxid-settings.exe")), ("rs-du.exe", tm_dir().join("rs-du.exe"))];
             v.extend(crate::install::vbs_exe().map(|p| ("view-bar-spotify.exe", p)));
             v
         }

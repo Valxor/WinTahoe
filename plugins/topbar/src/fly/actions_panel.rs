@@ -200,6 +200,11 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
             OVER.set(None);
         }
         // lock, sleep, hibernate, restart, sign out, switch user and shut down ask first when confirmation is on
+        // the Mac's Start: the same question as the menu, which also plans a later one
+        Act::Power(p @ (2 | 3)) if crate::start_mac() && crate::power_confirm() => {
+            close();
+            if crate::ask_power(p) { run_panel_act(Act::PowerGo(p), rect, x); }
+        }
         Act::Power(p) | Act::PowerGo(p) => {
             if a == Act::Power(p) && needs_start_power_confirm(crate::power_confirm(), crate::start_mac(), CONFIRM.get(), p) {
                 if !crate::start_mac() {

@@ -117,6 +117,7 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
     let drop_target = item_drag.and_then(|d| d.target);
     let Some(sh) = f.sheets.get_mut(f.active) else { return };
     let big = sh.view == View::Icons;
+    let names = crate::desktop::names::shown();
     let n = sh.items.len();
     let sel_fill = if c.dark { style::mix(c.body, 0xFFFFFF, 0.14) } else { style::mix(c.body, 0x000000, 0.10) };
     for k in 0..n {
@@ -138,12 +139,12 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
         let key = path.to_string_lossy().into_owned();
         let mut idx = ICONS.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key).map(|(_, v)| *v).unwrap_or(-1);
         if idx < 0 {
-            let mut fi: SHFILEINFOW = std::mem::zeroed();
-            if SHGetFileInfoW(w(&key).as_ptr(), 0, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_SMALLICON) != 0 && fi.iIcon >= 0 {
+            let icon = icon_of(&path, path.is_dir());
+            if icon >= 0 {
                 let mut m = ICONS.lock().unwrap_or_else(|e| e.into_inner());
                 if m.len() > 1024 { m.clear(); }
-                m.push((key.clone(), fi.iIcon));
-                idx = fi.iIcon;
+                m.push((key.clone(), icon));
+                idx = icon;
             }
         }
         let (ix, iy, ipx) = if big { let px = sc(sh.px()); (x + (cw - px) / 2, y + sc(4), px) } else { (x + sc(3), y + (sc(ROW) - sc(16)) / 2, sc(16)) };
@@ -171,7 +172,7 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
         let label = crate::shown_name(name, true);
         if big {
             // Selected icon captions are deferred to a topmost pass after every icon is drawn.
-            if !selected.contains(&k) {
+            if names && !selected.contains(&k) {
                 let label_w = desk_alpha::label_max_width(ipx, cw);
                 let left = x + (cw - label_w) / 2;
                 let tr = RECT { left, top: y + sc(4) + ipx, right: left + label_w, bottom: y + ch };
@@ -184,7 +185,7 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
     }
     // Selected icon captions are drawn last, with no line limit or ellipsis, so the full name may extend past its
     // cell and cover icons below. Draw lower rows first and upper rows last: an upper expanded label stays on top.
-    if big && n > 0 {
+    if big && names && n > 0 {
         let mut expanded: Vec<usize> = selected.iter().copied().filter(|&k| k < n).collect();
         expanded.sort_unstable();
         expanded.dedup();

@@ -1,12 +1,12 @@
-//! A newer WinTahoe: the bar, which always runs, looks once a day (unless Settings says no) and shows one notice for each new
+//! A newer WinTahoe: the bar, which always runs, looks every four hours (unless Settings says no) and shows one notice for each new
 //! version. The notice and the row in the menu open the update window; nothing is downloaded or installed from here.
 use super::*;
 use i18n::{install::PRODUCT_VERSION, online};
 use std::{sync::atomic::AtomicU64, time::Duration};
 
-const EVERY: Duration = Duration::from_secs(24 * 3600);
+const EVERY: Duration = Duration::from_secs(4 * 3600);
 const AFTER_START_MS: u64 = 120_000; // signing in is busy enough
-const RETRY_MS: u64 = 3_600_000; // no connection, or a notice that may not show now
+const RETRY_MS: u64 = 900_000; // is it time again; also after no connection, or a notice that may not show now
 
 static BUSY: AtomicBool = AtomicBool::new(false);
 static NEXT: AtomicU64 = AtomicU64::new(0); // when to think about it again, `now_ms`
@@ -15,7 +15,7 @@ fn told() -> PathBuf {
     PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join(r"WinRust\update-told.txt")
 }
 
-/// Whether to ask the internet: the last answer is a day old, or there is none.
+/// Whether to ask the internet: the last answer is four hours old, or there is none.
 fn stale(age: Option<Duration>) -> bool {
     age.is_none_or(|a| a >= EVERY)
 }
@@ -49,7 +49,7 @@ pub(crate) fn tick() {
         if stale(age) {
             match online::check(PRODUCT_VERSION) {
                 Ok(f) => found = f.map(|f| f.version),
-                Err(_) => return, // again in an hour
+                Err(_) => return, // again in a quarter of an hour
             }
         }
         let before = std::fs::read_to_string(told()).ok();
@@ -71,7 +71,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_looks_once_a_day_and_tells_once_a_version() {
+    fn it_looks_every_four_hours_and_tells_once_a_version() {
         assert!(stale(None) && stale(Some(EVERY)) && !stale(Some(EVERY / 2)));
         assert_eq!(news(Some("1.1"), None), Some("1.1"));
         assert_eq!(news(Some("1.1"), Some("1.1\n")), None);

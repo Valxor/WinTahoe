@@ -1,4 +1,5 @@
 //! The icon and the name each program's file carries, read by a thread of its own and kept.
+use winrust_common::app_tile;
 use std::{collections::HashMap, ptr::null_mut, sync::{Arc, Mutex, mpsc}};
 use windows_sys::Win32::{Graphics::Gdi::*, Storage::FileSystem::*, UI::WindowsAndMessaging::*};
 
@@ -60,8 +61,18 @@ fn icon(path: &str, size: i32) -> Option<Pic> {
     }
     file[..w.len()].copy_from_slice(&w);
     unsafe {
+        if app_tile::shaped() && let Some(t) = app_tile::drawn(path, size) {
+            return Some(Pic { size: size as u32, px: t.into_iter().map(app_tile::premultiplied).collect() });
+        }
         let mut ic: HICON = null_mut();
-        PrivateExtractIconsW(file.as_ptr(), 0, size, size, &mut ic, null_mut(), 1, 0);
+        // a logo gets smaller on its tile: made from a larger picture it stays sharp
+        let tiled = app_tile::shaped();
+        let from = if tiled { size * 2 } else { size };
+        PrivateExtractIconsW(file.as_ptr(), 0, from, from, &mut ic, null_mut(), 1, 0);
+        if tiled && let Some((px, w, h)) = app_tile::pixels(ic) && let Some(tile) = app_tile::tile(&px, w, h, size) {
+            DestroyIcon(ic);
+            return Some(Pic { size: size as u32, px: tile.into_iter().map(app_tile::premultiplied).collect() });
+        }
         if ic.is_null() { None } else { pixels(ic, size) }
     }
 }

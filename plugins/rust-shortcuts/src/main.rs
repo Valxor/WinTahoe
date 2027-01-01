@@ -88,7 +88,7 @@ fn main() {
             ..zeroed()
         };
         RegisterClassW(&wc);
-        let title = wide(t!("Горячие клавиши WinRust", "WinRust Shortcuts", ar: "اختصارات WinRust", ja: "WinRust ショートカット", pt: "Atalhos da WinRust", zh: "WinRust 快捷键设置", es: "Atajos de WinRust", tw: "WinRust 快速鍵", uk: "Гарячі клавіші WinRust", fr: "Raccourcis WinRust", de: "WinRust-Tastenkürzel", tr: "WinRust Kısayolları", pl: "Skróty WinRust", cs: "Zkratky WinTahoe", ko: "WinTahoe 단축키"));
+        let title = wide(t!("Горячие клавиши WinTahoe", "WinTahoe Shortcuts", ar: "اختصارات WinTahoe", ja: "WinTahoe ショートカット", pt: "Atalhos da WinTahoe", zh: "WinTahoe 快捷键设置", es: "Atajos de WinTahoe", tw: "WinTahoe 快速鍵", uk: "Гарячі клавіші WinTahoe", fr: "Raccourcis WinTahoe", de: "WinTahoe-Tastenkürzel", tr: "WinTahoe Kısayolları", pl: "Skróty WinTahoe", cs: "Zkratky WinTahoe", ko: "WinTahoe 단축키"));
         let hwnd = CreateWindowExW(
             0,
             cls.as_ptr(),

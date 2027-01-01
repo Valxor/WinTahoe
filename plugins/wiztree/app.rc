@@ -25,3 +25,25 @@
 125 ICON "../../assets/icons/wiztree/c5.ico"
 126 ICON "../../assets/icons/wiztree/c6.ico"
 127 ICON "../../assets/icons/wiztree/c7.ico"
+
+// what Windows shows of the program: in Task Manager, in the properties of the file
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Disk"
+      VALUE "ProductName", "WinTahoe"
+      VALUE "OriginalFilename", "wiztree.exe"
+      VALUE "FileVersion", "1.0"
+      VALUE "ProductVersion", "1.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

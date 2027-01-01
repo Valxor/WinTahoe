@@ -80,7 +80,7 @@ pub(crate) fn command_line(argv: &[String]) -> bool {
         let exe = std::env::current_exe().ok().filter(|_| argv.get(2).is_some_and(|a| a == "on"));
         let done = hooks::path().ok_or_else(|| "USERPROFILE is not set".to_string()).and_then(|p| hooks::write(&p, exe.as_deref().and_then(|e| e.to_str())));
         if let Err(e) = done {
-            unsafe { crate::MessageBoxW(std::ptr::null_mut(), crate::wide(&e).as_ptr(), crate::wide("topbar").as_ptr(), 0x30) };
+            unsafe { winrust_common::alert::message_box(std::ptr::null_mut(), crate::wide(&e).as_ptr(), crate::wide(winrust_common::install::PRODUCT).as_ptr(), 0x30) };
             std::process::exit(1);
         }
         return true;

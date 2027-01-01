@@ -102,6 +102,7 @@ pub(super) unsafe fn ensure_label(text: &str, max_w: i32, font_px: f32, lines: u
 }
 
 pub(super) unsafe fn label_height(text: &str, max_w: i32, m: &Metrics, sel: bool) -> i32 {
+    if !crate::desktop::names::shown() { return 0; } // the tile ends under the icon
     let font_px = super::font::label_font_px_for_dpi(m.dpi);
     ensure_label(text, max_w, font_px, label_lines(sel), m.dpi).map_or((font_px * 1.4).ceil() as i32, |v| v.3)
 }

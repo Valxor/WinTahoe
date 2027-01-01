@@ -115,7 +115,7 @@ pub fn load_apps() {
             // .url: a game of Steam or Epic has no other shortcut
             if is("lnk") || is("appref-ms") || (is("url") && std::fs::read(&p).is_ok_and(|b| url_starts_app(&String::from_utf8_lossy(&b)))) {
                 let name = p.file_stem().unwrap_or_default().to_string_lossy().to_string();
-                let entry = AppEntry::new(winrust_common::tables::start_name(&name).to_owned(), wide(&p.to_string_lossy()), false);
+                let entry = AppEntry::new(winrust_common::tables::start_name(&name).into_owned(), wide(&p.to_string_lossy()), false);
                 if !winrust_common::apps::is_uninstall_entry(&entry.lower) {
                     // On Windows the directory enumeration already returned these timestamps.
                     if !is("appref-ms")
@@ -157,7 +157,10 @@ pub fn load_apps() {
         if !missing.is_empty() { links.extend(read_links(&missing, &next)); }
         let folder = folder_worker.map_or_else(|_| catalog(), |job| job.join().unwrap());
         for job in jobs { links.extend(job.join().unwrap()); }
-        folder
+        folder.into_iter().map(|(name, id, target, time)| {
+            let ours = winrust_common::names::app_id(&id).or_else(|| winrust_common::names::shortcut(&name).filter(|_| !id.contains('!')));
+            (ours.unwrap_or(name), id, target, time)
+        }).collect::<Vec<_>>()
     });
     {
         // drop shortcuts of uninstalled programs in both Start modes (#2092, #3965). `links` has lower-case targets,

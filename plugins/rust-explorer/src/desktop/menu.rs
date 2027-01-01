@@ -177,6 +177,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
                 menu::item(labels, id, "\u{E8D2}", name, desktop_label_size() == size);
             }
             menu::submenu(view, "\u{E8D2}", t!("Размер подписей значков", "Icon label size", ar: "حجم تسمية الرمز", ja: "アイコン名の文字サイズ", pt: "Tamanho do texto dos ícones", zh: "图标文字大小", cs: "Velikost popisků ikon", es: "Tamaño del texto de los iconos", de: "Größe der Symbolbeschriftung", fr: "Taille du texte des icônes", tr: "Simge yazısı boyutu", tw: "圖示文字大小", ko: "아이콘 글자 크기", uk: "Розмір підписів значків", pl: "Rozmiar podpisów ikon"), labels);
+            menu::item(view, 71, "\u{E8D2}", super::names::label(), super::names::shown());
             menu::item(view, 67, "\u{E8D2}", super::shadow::label(), super::shadow::desktop_label_shadows());
         }
         menu::item(view, 11, "\u{E80A}", t!("Выровнять значки", "Arrange icons", ar: "ترتيب الرموز", ja: "アイコンの整列", pt: "Alinhar ícones", zh: "排列图标", es: "Organizar íconos", de: "Symbole anordnen", fr: "Organiser les icônes", tr: "Simgeleri düzenle", tw: "排列圖示", uk: "Упорядкувати значки", pl: "Rozmieść ikony", cs: "Uspořádat ikony", ko: "아이콘 정렬"), false);
@@ -280,6 +281,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         32 => flip_marker(&single_marker()),
         40..=43 => set_desktop_scale(DESKTOP_SIZES[id as usize - 40]), // keep saved icon positions, mapped to the new grid
         60..=62 if desk() => set_desktop_label_size(LABEL_SIZES[id as usize - 60]),
+        71 if desk() => return super::names::flip(h),
         67 if desk() => return super::shadow::toggle(h, ST.with_borrow(|st| st.list)),
         8..=12 => { // the saved cells are dropped: reload lays every icon out again, down the columns in sort order
             let list = ST.with_borrow(|st| st.list);

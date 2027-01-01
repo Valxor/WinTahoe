@@ -135,7 +135,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESU
             }
             WM_SAY => {
                 let t = *Box::from_raw(lp as *mut String);
-                MessageBoxW(h, wide(&t).as_ptr(), wide(title()).as_ptr(), MB_ICONINFORMATION);
+                winrust_common::alert::message_box(h, wide(&t).as_ptr(), wide(title()).as_ptr(), MB_ICONINFORMATION);
             }
             WM_MOUSEMOVE => {
                 let p = point(h, lp);

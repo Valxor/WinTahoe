@@ -60,7 +60,7 @@ pub(in crate::fly) unsafe fn show(hw: HWND, x: i32, y: i32) {
         RENAME => crate::shared::spawn(move || {
             let _com = audio::ComGuard::enter();
             if !rename::ask(&dev, pt) {
-                let yes = MessageBoxW(null_mut(), wide(labels::rename_failed()).as_ptr(), wide(&dev.name).as_ptr(),
+                let yes = winrust_common::alert::message_box(null_mut(), wide(labels::rename_failed()).as_ptr(), wide(&dev.name).as_ptr(),
                     MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND);
                 if yes == IDYES { properties(&dev.id); }
             }

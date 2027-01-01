@@ -29,6 +29,10 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             if wp != h as usize && desk_arrow::reload() { desk_arrow::apply(h); }
             return 0;
         }
+        if desk() && m != WM_NULL && m == desktop::names::msg() {
+            if desktop::names::reload() { desktop::names::apply(h); }
+            return 0;
+        }
         if m == WM_SETTINGCHANGE && icons_only::reload() { icons_only::apply(h); }
         // Explorer can run without topbar. Desktop labels have a separate Windows font.
         let style_changed = m == winrust_common::style::msg()
@@ -37,7 +41,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             && winrust_common::style::refresh_windows_look();
         if style_changed || windows_changed {
             // the topbar switched the WinRust style or UI font: take it now (the desktop's list keeps its see-through colours)
-            if style_changed { winrust_common::style::reload(); }
+            if style_changed { winrust_common::style::reload(); desk_icons::forget(); }
             menu::invalidate();
             if desk() {
                 ui::dark_mode();
@@ -218,7 +222,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                     Ok(()) => go(h, p),
                     Err(e) if e.raw_os_error() == Some(ERROR_CANCELLED as i32) => (),
                     Err(e) => {
-                        if MessageBoxW(h, w(&not_opened_text(&p, &e.to_string())).as_ptr(), w("WinRust Explorer").as_ptr(), MB_RETRYCANCEL | MB_ICONWARNING | MB_DEFBUTTON2) == IDRETRY && wm::NETWORK_NAV.is_live(request) {
+                        if winrust_common::alert::message_box(h, w(&not_opened_text(&p, &e.to_string())).as_ptr(), w(winrust_common::names::FILES).as_ptr(), MB_RETRYCANCEL | MB_ICONWARNING | MB_DEFBUTTON2) == IDRETRY && wm::NETWORK_NAV.is_live(request) {
                             open_path(h, p);
                         }
                     }
@@ -235,7 +239,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                 actions::finish_job_transfer(h, done.err.is_none() && !jobs::last_cancelled());
                 show_pasted(h);
                 ui::status_dirty(h);
-                if let Some(e) = done.err { MessageBoxW(h, w(&e).as_ptr(), w("WinRust Explorer").as_ptr(), MB_ICONWARNING); }
+                if let Some(e) = done.err { winrust_common::alert::message_box(h, w(&e).as_ptr(), w(winrust_common::names::FILES).as_ptr(), MB_ICONWARNING); }
                 if let Some(seq) = done.cut { actions::cut_arrived(seq); }
                 if let Some((files, open)) = done.taken { actions::taken(h, files, open); }
                 actions::drain_queued(h); // a paste that waited for this job

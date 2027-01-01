@@ -29,7 +29,7 @@ pub(crate) use exe::{exe_of, exe_raw, owner_title, collect, hidden_window_of, ap
 pub(crate) use folders::{heard as folders_changed, listen as listen_for_folders};
 pub(crate) use winfilter::{hidden_pin_action, PinAction};
 use exe::resolve_cmd;
-pub(crate) use icons::{lnk_icon_at, lnk_icon, icon_px, labeled_icon_cap, item_icon, reload_icons};
+pub(crate) use icons::{lnk_icon_at, lnk_icon, icon_px, labeled_icon_cap, item_icon, reload_icons, tiled};
 
 /// Reads an already-cached AUMID-keyed icon strictly from `EXE_ICONS` (`exe|aumid` exact suffix match).
 pub(crate) fn cached_aumid_exact(aumid_lower: &str) -> Option<HICON> {

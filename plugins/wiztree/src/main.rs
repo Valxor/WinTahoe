@@ -87,7 +87,7 @@ fn main() {
             let mode = format!("{drive}:");
             if has("--elevated") {
                 let msg = t!("WinTahoe Disk нужны права администратора, чтобы читать диски, а Windows их не дала. Откройте его из меню «Пуск».", "WinTahoe Disk needs administrator rights to read the drives, and Windows did not give them. Open it from the Start menu.", ja: "WinTahoe Disk はドライブを読み取るために管理者権限が必要ですが、Windows から付与されませんでした。スタート メニューから開いてください。", pt: "O WinTahoe Disk precisa de direitos de administrador para ler as unidades, e o Windows não os concedeu. Abra-o pelo menu Iniciar.", zh: "WinTahoe Disk 需要管理员权限才能读取磁盘，但 Windows 没有授予。请从开始菜单打开它。", es: "WinTahoe Disk necesita permisos de administrador para leer las unidades y Windows no los concedió. Ábrelo desde el menú Inicio.", de: "WinTahoe Disk benötigt Administratorrechte, um die Laufwerke zu lesen, und Windows hat sie nicht erteilt. Öffnen Sie es über das Startmenü.", fr: "WinTahoe Disk a besoin des droits d’administrateur pour lire les lecteurs, mais Windows ne les lui a pas accordés. Ouvrez-le depuis le menu Démarrer.", tr: "WinTahoe Disk sürücüleri okumak için yönetici izni istiyor, Windows vermedi. Başlat menüsünden açın.", tw: "WinTahoe Disk 需要系統管理員權限才能讀取磁碟機，但 Windows 未授予該權限。請從「開始」功能表開啟它。", uk: "WinTahoe Disk потрібні права адміністратора для читання дисків, але Windows їх не надала. Відкрийте програму з меню «Пуск».", ar: "يحتاج WinTahoe Disk إلى صلاحيات المسؤول لقراءة محركات الأقراص، ولم يمنحها Windows. افتحه من قائمة ابدأ.", pl: "WinTahoe Disk potrzebuje uprawnień administratora, aby odczytać dyski, a Windows ich nie przyznał. Otwórz go z menu Start.", cs: "WinTahoe Disk potřebuje ke čtení jednotek práva správce a systém Windows je neudělil. Otevřete ho z nabídky Start.", ko: "WinTahoe Disk이 드라이브를 읽으려면 관리자 권한이 필요하지만 Windows에서 허용하지 않았습니다. 시작 메뉴에서 여세요.");
-                MessageBoxW(null_mut(), wide(msg).as_ptr(), wide("WinRust Disk").as_ptr(), MB_ICONWARNING);
+                winrust_common::alert::message_box(null_mut(), wide(msg).as_ptr(), wide(winrust_common::names::disk()).as_ptr(), MB_ICONWARNING);
                 return;
             }
             if elevation() != 3 && !has("--via-shell") && explorer_is_shell() {
@@ -107,7 +107,7 @@ fn main() {
         let wc = WNDCLASSW { style: 0, lpfnWndProc: Some(proc), cbClsExtra: 0, cbWndExtra: 0, hInstance: inst, hIcon: LoadIconW(inst, 1 as _), hCursor: LoadCursorW(null_mut(), IDC_ARROW), hbrBackground: null_mut(), lpszMenuName: null(), lpszClassName: class.as_ptr() };
         RegisterClassW(&wc);
         let p = winrust_common::place::centered(1280, 800);
-        let hwnd = CreateWindowExW(0, class.as_ptr(), wide("WinRust Disk").as_ptr(), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h, null_mut(), null_mut(), inst, null());
+        let hwnd = CreateWindowExW(0, class.as_ptr(), wide(winrust_common::names::disk()).as_ptr(), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h, null_mut(), null_mut(), inst, null());
         winrust_common::shortcuts::allow_broadcast(hwnd); // runs elevated, the settings program does not
         winrust_common::icons::apply(hwnd, 1);
         title_bar(hwnd);

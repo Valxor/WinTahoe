@@ -1,12 +1,13 @@
-use super::{client, ctl, from_w, place, px, send, text, w, window};
+use super::{client, ctl, place, px, send, text, w, window};
 use crate::theme;
 use std::cell::Cell;
 use std::ptr::null_mut;
+use winrust_common::panels::files::{self, Ask, Mode};
 use windows_sys::Win32::{
     Foundation::*,
     System::{DataExchange::*, Memory::*},
     UI::{
-        Controls::{Dialogs::*, EM_SETEXTENDEDSTYLE, EM_SETLIMITTEXT, EM_SETSEL, ES_EX_CONVERT_EOL_ON_PASTE},
+        Controls::{EM_SETEXTENDEDSTYLE, EM_SETLIMITTEXT, EM_SETSEL, ES_EX_CONVERT_EOL_ON_PASTE},
         Input::KeyboardAndMouse::{EnableWindow, GetKeyState, SetFocus, VK_CONTROL, VK_ESCAPE, VK_RETURN, VK_TAB},
         Shell::{DefSubclassProc, SetWindowSubclass},
         WindowsAndMessaging::*,
@@ -37,32 +38,12 @@ pub fn copy_text(h: HWND, text: &str) {
 }
 
 // ---- dialogs ----
-fn file_dialog(owner: HWND, save: bool, initial: &str, filter: &str) -> Option<std::path::PathBuf> {
-    let mut buf = vec![0u16; 32768];
-    for (d, s) in buf.iter_mut().zip(initial.encode_utf16().take(32000)) {
-        *d = s;
-    }
-    // the first filter's extension, added when the typed name has none (else "notes" saves with no .txt)
-    let def_ext = filter.split('|').next().and_then(|p| p.strip_prefix("*.")).filter(|e| !e.is_empty() && *e != "*").map(w);
-    let filter = w(&filter.replace('|', "\0"));
-    let mut o: OPENFILENAMEW = unsafe { std::mem::zeroed() };
-    o.lStructSize = size_of::<OPENFILENAMEW>() as u32;
-    o.hwndOwner = owner;
-    o.lpstrFilter = filter.as_ptr();
-    o.lpstrFile = buf.as_mut_ptr();
-    o.nMaxFile = buf.len() as u32;
-    o.lpstrDefExt = def_ext.as_ref().map_or(std::ptr::null(), |e| e.as_ptr());
-    o.Flags = OFN_NOCHANGEDIR | OFN_HIDEREADONLY | if save { OFN_OVERWRITEPROMPT } else { OFN_FILEMUSTEXIST };
-    let ok = unsafe { if save { GetSaveFileNameW(&mut o) } else { GetOpenFileNameW(&mut o) } } != 0;
-    ok.then(|| from_w(&buf).into())
-}
-
 pub fn open_file(owner: HWND, filter: &str) -> Option<std::path::PathBuf> {
-    winrust_picker::choose(owner, filter, || file_dialog(owner, false, "", filter))
+    files::pick(owner, &Ask { filter, ..Ask::default() })
 }
 
 pub fn save_file(owner: HWND, initial: &str, filter: &str) -> Option<std::path::PathBuf> {
-    file_dialog(owner, true, initial, filter)
+    files::pick(owner, &Ask { mode: Mode::Save, filter, name: initial, ..Ask::default() })
 }
 
 thread_local!(static PROMPT: Cell<i32> = const { Cell::new(0) }); // 0 open, 1 OK, 2 cancel

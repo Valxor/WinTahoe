@@ -238,7 +238,7 @@ pub(super) unsafe fn render_core(list: HWND, dirty_opt: Option<RECT>, paint_dc: 
                         if it.link { draw_link_arrow(g, ix, iy, icon_px, false); }
                     }
                     if it.clip == crate::clipcue::COPY { draw_rounded_rect(g, it.tile, rad, 0, Some((argb(150, accent), 1.0))); } // copied: a thin accent outline
-                    if !(edit_snap.is_some() && it.sel) {
+                    if crate::desktop::names::shown() && !(edit_snap.is_some() && it.sel) {
                         if let Some((lbl, lw, lh, _, pad)) = ensure_label(&it.name, it.max_lbl_w, super::font::label_font_px_for_dpi(it.m.dpi), label_lines(it.sel), it.m.dpi) {
                             if it.clip == crate::clipcue::CUT { draw_faded(g, lbl, it.cx - lw / 2, it.lbl_top - pad, lw, lh); }
                             else { GdipDrawImageRectI(g, lbl as *mut GpImage, it.cx - lw / 2, it.lbl_top - pad, lw, lh); }

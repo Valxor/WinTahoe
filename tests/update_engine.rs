@@ -62,6 +62,20 @@ fn a_missing_installed_copy_is_put_in_place() {
 }
 
 #[test]
+fn an_update_brings_the_icons_to_an_installed_bar_only() {
+    let root = temp_root("icons");
+    let (work, pack) = (root.join("work"), root.join("app-icons.pack"));
+    fs::create_dir_all(&work).unwrap();
+    let apply = || apply_payload(&work, &[("app-icons.pack", b"icons")], |name| vec![root.join(name)], &copy_place, || Ok(None), || Ok(())).unwrap();
+    assert!(apply().is_empty() && !pack.exists(), "no bar, no icons");
+    fs::write(root.join("topbar.exe"), b"bar").unwrap();
+    assert_eq!(apply(), ["app-icons.pack"]);
+    assert_eq!(fs::read(&pack).unwrap(), b"icons");
+    assert!(apply().is_empty());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn stage_two_checks_the_restored_exe_even_without_a_sweep() {
     use std::os::windows::fs::OpenOptionsExt;
     let root = temp_root("direct-recovery");

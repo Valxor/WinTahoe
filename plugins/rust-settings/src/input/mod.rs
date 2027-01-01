@@ -173,6 +173,13 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
             use winrust_common::cursors;
             if let Err(e) = cursors::set(!cursors::on()) { note(e.to_string()); }
         }
+        Op::AppIcons => {
+            use winrust_common::app_tile;
+            match app_tile::set_shaped(!app_tile::shaped()) {
+                Ok(()) => winrust_common::style::broadcast(),
+                Err(e) => note(e.to_string()),
+            }
+        }
         Op::Terminal => {
             use winrust_common::terminal;
             let done = if terminal::enabled() {

@@ -73,7 +73,7 @@ pub(crate) fn update_rows() -> Vec<Row> {
     if now != Check::Busy {
         rows.push(Row::Item(t!("Проверить обновления", "Check for updates", ar: "التحقق من وجود تحديثات", ja: "更新プログラムのチェック", pt: "Verificar atualizações", zh: "检查更新", es: "Buscar actualizaciones", de: "Nach Updates suchen", fr: "Rechercher des mises à jour", tr: "Güncellemeleri denetle", tw: "檢查更新", ko: "업데이트 확인", uk: "Перевірити оновлення", pl: "Sprawdź aktualizacje", cs: "Vyhledat aktualizace").into(), String::new(), Cmd::CheckUpdate));
     }
-    rows.push(Row::Switch(t!("Проверять каждый день и сообщать", "Check every day and tell me", ar: "التحقق يوميًا وإعلامي", ja: "毎日確認して知らせる", pt: "Verificar todo dia e avisar", zh: "每天检查并通知我", es: "Comprobar cada día y avisarme", de: "Täglich prüfen und Bescheid geben", fr: "Vérifier chaque jour et me prévenir", tr: "Her gün denetle ve haber ver", tw: "每天檢查並通知我", uk: "Перевіряти щодня й повідомляти", pl: "Sprawdzaj codziennie i powiadamiaj", cs: "Kontrolovat každý den a upozornit mě", ko: "매일 확인하고 알려 주기").into(), update_daily, Op::UpdateDaily));
+    rows.push(Row::Switch(t!("Проверять каждые 4 часа и сообщать", "Check every 4 hours and tell me", ar: "التحقق كل 4 ساعات وإعلامي", ja: "4 時間ごとに確認して知らせる", pt: "Verificar a cada 4 horas e avisar", zh: "每 4 小时检查并通知我", es: "Comprobar cada 4 horas y avisarme", de: "Alle 4 Stunden prüfen und Bescheid geben", fr: "Vérifier toutes les 4 heures et me prévenir", tr: "4 saatte bir denetle ve haber ver", tw: "每 4 小時檢查並通知我", uk: "Перевіряти кожні 4 години й повідомляти", pl: "Sprawdzaj co 4 godziny i powiadamiaj", cs: "Kontrolovat každé 4 hodiny a upozornit mě", ko: "4시간마다 확인하고 알려 주기").into(), update_daily, Op::UpdateDaily));
     rows
 }
 

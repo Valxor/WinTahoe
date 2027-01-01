@@ -122,11 +122,11 @@ pub(crate) enum Op {
     HotPass, // asks for the hotspot's password
     UiLang, // the language of every WinRust program
     MiniButton,
-    Look(u8), Aurora, Terminal, OnlyOurs, Pointers, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
+    Look(u8), Aurora, Terminal, OnlyOurs, Pointers, AppIcons, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
     BarOpt(u8), // a %APPDATA% choice of topbar, see topbar_opts
     BarFlag(u8), StartList, StartGroups, // topbar flag; Start list and letter groups
     Winder(u8), WinderStart, // a switch of the Winder page; the folder its new windows open
-    UpdateDaily, // looks for a newer WinTahoe once a day (the bar does it)
+    UpdateDaily, // looks for a newer WinTahoe every four hours (the bar does it)
     PictureScreen, PictureFit, LiveScreen, // which display "Choose a picture…", its fit mode, and the video rows act on
     LiveVolume,
     LiveSpeed,

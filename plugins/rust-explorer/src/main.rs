@@ -38,7 +38,7 @@ mod item_tip; // full-filename and metadata hover tooltip for list items
 mod preview; // the picture next to the pointer over pictures and videos
 mod availability; // "Availability status" column of cloud files (Cloud Files API placeholders)
 mod copy_conflicts;
-mod task_dialog; mod checksum; // "SHA-256 checksum" of a file, compared with the one on the clipboard
+mod checksum; // "SHA-256 checksum" of a file, compared with the one on the clipboard
 mod power; // the desktop's Alt+F4: shut down, restart, sleep, sign out
 mod ui; // the look: palette, painted tabs / toolbar / address pill / status line, dark theme
 mod pins; mod jump_list; mod labels; mod folder_look; mod info; mod start_pins; // jump_list: the pins in the taskbar's menu (#3238); labels: the colour and emoji of folders (#2191); folder_look: the window that picks them; start_pins: WinRust Start pins shared with topbar
@@ -156,7 +156,7 @@ fn main() {
     unsafe {
         // DPI awareness is declared in the manifest. The screen DPI is just the startup default.
         ui::init_scale();
-        ui::gdiplus_start(); icons_only::reload(); desk_arrow::reload(); date_format::reload();
+        ui::gdiplus_start(); icons_only::reload(); desk_arrow::reload(); desktop::names::reload(); date_format::reload();
         ui::dark_mode();
         InitCommonControlsEx(&INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_LISTVIEW_CLASSES });
         if bin { sh::init(); return recycle::run(); } // OLE: for dragging out

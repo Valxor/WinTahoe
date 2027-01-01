@@ -2564,7 +2564,6 @@ dependencies = [
  "windows-core 0.62.2",
  "windows-sys 0.61.2",
  "winrust-common",
- "winrust-picker",
  "zip",
 ]
 
@@ -2594,7 +2593,6 @@ dependencies = [
  "windows-collections 0.3.2",
  "windows-sys 0.61.2",
  "winrust-common",
- "winrust-picker",
 ]
 
 [[package]]
@@ -4206,7 +4204,6 @@ dependencies = [
  "windows 0.62.2",
  "windows-sys 0.61.2",
  "winrust-common",
- "winrust-picker",
 ]
 
 [[package]]

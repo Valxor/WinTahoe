@@ -153,12 +153,24 @@ pub(crate) fn power_confirm() -> bool {
     opt(Opt::NoPowerConfirm) == 0
 }
 
-/// Topbar, Win+X and the secondary power menus share the same modal prompt.
+/// The picture of the question: that of the button it comes from, red when programs are closed.
+pub(super) fn power_sign(p: u8) -> winrust_common::alert::Sign {
+    let glyph = fly::power_face(p).0.chars().next().unwrap_or('\u{E7E8}');
+    winrust_common::alert::Sign::Glyph(glyph, if matches!(p, 2 | 3) { i18n::style::BAD } else { i18n::style::rgb(94, 92, 230) })
+}
+
+/// Topbar, Start, Win+X and the secondary power menus share the same modal prompt. For a restart and a shut down it also
+/// leads to the panel that plans one; then nothing happens now.
 pub(crate) unsafe fn ask_power(p: u8) -> bool {
     if !should_ask_power(power_confirm()) {
         return true;
     }
-    dialog::confirm(fly::power_face(p).0, power_question(p).to_string(), power_verb(p), matches!(p, 2 | 3))
+    use winrust_common::power::Action;
+    let later = match p { 2 => Some(Action::Restart), 3 => Some(Action::ShutDown), _ => None };
+    match (dialog::choose(power_question(p), power_verb(p), later.is_some(), power_sign(p), later.map(planned::more)), later) {
+        (dialog::Choice::More, Some(action)) => { planned::open(action); false }
+        (choice, _) => choice == dialog::Choice::Yes,
+    }
 }
 
 /// Restart, shut down or hibernate only when the selected key is still available.
@@ -198,7 +210,7 @@ pub(crate) unsafe fn restart_menu(x: i32) {
         let ok = Command::new("shutdown.exe").args(args).creation_flags(NO_WINDOW).status().is_ok_and(|s| s.success());
         if !ok {
             let t = t!("Windows отказала в такой перезагрузке (нужны UEFI и права администратора)", "Windows refused this restart (it needs UEFI and administrator rights)", ar: "رفض Windows إعادة التشغيل هذه (يتطلب UEFI وحقوق المسؤول)", ja: "この再起動は拒否されました (UEFI と管理者権限が必要です)", pt: "O Windows recusou (precisa de UEFI e direitos de administrador)", zh: "Windows 拒绝了此重启（需要 UEFI 和管理员权限）", es: "Windows rechazó este reinicio (necesita UEFI y permisos de administrador)", de: "Windows hat diesen Neustart verweigert (UEFI und Administratorrechte sind nötig)", fr: "Windows a refusé ce redémarrage (UEFI et des droits d’administrateur sont nécessaires)", tr: "Windows yeniden başlatmayı reddetti (UEFI ve yönetici izni gerekiyor)", tw: "Windows 拒絕此重新啟動（需要 UEFI 與系統管理員權限）", uk: "Windows відмовила у такому перезавантаженні (потрібні UEFI та права адміністратора)", pl: "Windows odmówił tego ponownego uruchomienia (wymaga UEFI i uprawnień administratora)", cs: "Systém Windows tento restart odmítl (vyžaduje UEFI a práva správce)", ko: "Windows에서 이 다시 시작을 거부했습니다(UEFI와 관리자 권한 필요)");
-            MessageBoxW(BAR.load(Relaxed) as HWND, wide(t).as_ptr(), wide(winrust_common::install::PRODUCT).as_ptr(), MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
+            winrust_common::alert::message_box(BAR.load(Relaxed) as HWND, wide(t).as_ptr(), wide(winrust_common::install::PRODUCT).as_ptr(), MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
         }
     });
 }

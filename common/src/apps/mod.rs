@@ -20,13 +20,15 @@ pub struct App {
     pub row: String,
     lower: String,
     initials: String,
+    /// What one of our own programs is called in the language chosen, and its initials: found by that name too.
+    shown: Option<(String, String)>,
 }
 
 impl App {
     fn with_row(name: String, row: String) -> Self {
         let lower = name.to_lowercase();
         let initials = initials(&lower);
-        Self { name, row, lower, initials }
+        Self { name, row, lower, initials, shown: None }
     }
 
     /// An Apps folder entry, by its display name and app id.
@@ -39,7 +41,8 @@ impl App {
         let path = path.into();
         let file = path.rsplit('\\').next().unwrap_or(&path);
         let name = file.get(..file.len().saturating_sub(4)).unwrap_or(file).to_string();
-        Self::with_row(name, path)
+        let shown = crate::names::shortcut(&name).map(|n| n.to_lowercase()).map(|n| { let i = initials(&n); (n, i) });
+        Self { shown, ..Self::with_row(name, path) }
     }
 }
 
@@ -215,7 +218,8 @@ fn app_rows_in(found: &mut Vec<String>, apps: &[App], q: &str, menus: &[String],
         .iter()
         .filter(|a| !rows.iter().any(|r| r.4 == a.lower || r.5.eq_ignore_ascii_case(&a.row)))
         .filter_map(|a| {
-            let s = score_app(&a.lower, &a.initials)?;
+            let shown = a.shown.as_ref().and_then(|(n, i)| score_app(n, i));
+            let s = score_app(&a.lower, &a.initials).into_iter().chain(shown).min()?;
             Some((rank_level(s), Reverse(uses(&a.lower)), s, a.lower.chars().count(), a.lower.clone(), a.row.clone()))
         })
         .collect();

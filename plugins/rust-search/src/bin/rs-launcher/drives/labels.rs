@@ -1,10 +1,10 @@
 use winrust_common::{t, tf};
 
 pub(super) fn reinstall() -> &'static str {
-    t!("Переустановите rust-search", "Reinstall rust-search", ar: "أعد تثبيت rust-search", ja: "rust-search を再インストールしてください",
-        pt: "Reinstale o rust-search", zh: "请重新安装 rust-search", tw: "請重新安裝 rust-search", ko: "rust-search를 다시 설치하세요",
-        cs: "Přeinstalujte rust-search", de: "rust-search neu installieren", es: "Reinstala rust-search", fr: "Réinstallez rust-search",
-        tr: "rust-search uygulamasını yeniden yükleyin", uk: "Перевстановіть rust-search", pl: "Zainstaluj ponownie rust-search")
+    t!("Переустановите WinTahoe", "Reinstall WinTahoe", ar: "أعد تثبيت WinTahoe", ja: "WinTahoe を再インストールしてください",
+        pt: "Reinstale o WinTahoe", zh: "请重新安装 WinTahoe", tw: "請重新安裝 WinTahoe", ko: "rust-search를 다시 설치하세요",
+        cs: "Přeinstalujte WinTahoe", de: "WinTahoe neu installieren", es: "Reinstala WinTahoe", fr: "Réinstallez WinTahoe",
+        tr: "WinTahoe uygulamasını yeniden yükleyin", uk: "Перевстановіть WinTahoe", pl: "Zainstaluj ponownie WinTahoe")
 }
 
 pub(super) fn missing(drives: &str) -> String {
@@ -42,13 +42,13 @@ pub(super) fn outcome(ok: bool) -> &'static str {
             es: "Tarea iniciada. Vuelve a buscar en unos minutos.", fr: "Tâche démarrée. Relancez la recherche dans quelques minutes.",
             tr: "Görev başlatıldı. Birkaç dakika sonra tekrar arayın.", uk: "Завдання запущено. Повторіть пошук за кілька хвилин.", pl: "Zadanie uruchomione. Wyszukaj ponownie za kilka minut.")
     } else {
-        t!("Не удалось запустить индексацию. Проверьте установку rust-search и планировщик заданий.", "Could not start indexing. Check the rust-search installation and Task Scheduler.",
-            ar: "تعذر بدء الفهرسة. تحقق من تثبيت rust-search وجدولة المهام.", ja: "インデックス作成を開始できません。rust-search のインストールとタスク スケジューラを確認してください。",
-            pt: "Falha ao iniciar a indexação. Verifique a instalação do rust-search e o Agendador de Tarefas.",
-            zh: "无法启动索引。请检查 rust-search 的安装和任务计划程序。", tw: "無法啟動索引。請檢查 rust-search 安裝狀態和工作排程器。", ko: "인덱싱을 시작할 수 없습니다. rust-search 설치와 작업 스케줄러를 확인하세요.",
-            cs: "Nelze spustit indexaci. Zkontrolujte instalaci rust-search a Plánovač úloh.", de: "Indizierung fehlgeschlagen. Installation von rust-search und Aufgabenplanung prüfen.",
-            es: "No se pudo iniciar la indexación. Revisa la instalación de rust-search y el Programador de tareas.", fr: "Impossible de démarrer l’indexation. Vérifiez l’installation de rust-search et le Planificateur de tâches.",
-            tr: "Dizin oluşturma başlatılamadı. rust-search kurulumunu ve Görev Zamanlayıcı’yı denetleyin.", uk: "Не вдалося запустити індексацію. Перевірте встановлення rust-search і планувальник завдань.",
-            pl: "Nie udało się rozpocząć indeksowania. Sprawdź instalację rust-search i Harmonogram zadań.")
+        t!("Не удалось запустить индексацию. Проверьте установку WinTahoe и планировщик заданий.", "Could not start indexing. Check the WinTahoe installation and Task Scheduler.",
+            ar: "تعذر بدء الفهرسة. تحقق من تثبيت WinTahoe وجدولة المهام.", ja: "インデックス作成を開始できません。WinTahoe のインストールとタスク スケジューラを確認してください。",
+            pt: "Falha ao iniciar a indexação. Verifique a instalação do WinTahoe e o Agendador de Tarefas.",
+            zh: "无法启动索引。请检查 WinTahoe 的安装和任务计划程序。", tw: "無法啟動索引。請檢查 WinTahoe 安裝狀態和工作排程器。", ko: "인덱싱을 시작할 수 없습니다. WinTahoe 설치와 작업 스케줄러를 확인하세요.",
+            cs: "Nelze spustit indexaci. Zkontrolujte instalaci WinTahoe a Plánovač úloh.", de: "Indizierung fehlgeschlagen. Installation von WinTahoe und Aufgabenplanung prüfen.",
+            es: "No se pudo iniciar la indexación. Revisa la instalación de WinTahoe y el Programador de tareas.", fr: "Impossible de démarrer l’indexation. Vérifiez l’installation de WinTahoe et le Planificateur de tâches.",
+            tr: "Dizin oluşturma başlatılamadı. WinTahoe kurulumunu ve Görev Zamanlayıcı’yı denetleyin.", uk: "Не вдалося запустити індексацію. Перевірте встановлення WinTahoe і планувальник завдань.",
+            pl: "Nie udało się rozpocząć indeksowania. Sprawdź instalację WinTahoe i Harmonogram zadań.")
     }
 }

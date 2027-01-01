@@ -133,8 +133,8 @@ impl Menu {
         match result {
             Err(e) => report(h, e),
             Ok(()) if id == SAVE => unsafe {
-                MessageBoxW(h, w(t!("Расположение значков сохранено.", "Icon layout saved.", ar: "حُفظ تخطيط الرموز.", tw: "已儲存圖示版面配置。", zh: "图标布局已保存。", es: "Disposición de iconos guardada.", uk: "Розташування значків збережено.", fr: "Disposition des icônes enregistrée.", de: "Symbolanordnung gespeichert.", tr: "Simge düzeni kaydedildi.", pl: "Zapisano układ ikon.", ja: "アイコンの配置を保存しました。", pt: "Disposição dos ícones salva.", cs: "Rozložení ikon bylo uloženo.", ko: "아이콘 배치를 저장했습니다.")).as_ptr(),
-                    w("WinRust Explorer").as_ptr(), MB_OK | MB_ICONINFORMATION);
+                winrust_common::alert::message_box(h, w(t!("Расположение значков сохранено.", "Icon layout saved.", ar: "حُفظ تخطيط الرموز.", tw: "已儲存圖示版面配置。", zh: "图标布局已保存。", es: "Disposición de iconos guardada.", uk: "Розташування значків збережено.", fr: "Disposition des icônes enregistrée.", de: "Symbolanordnung gespeichert.", tr: "Simge düzeni kaydedildi.", pl: "Zapisano układ ikon.", ja: "アイコンの配置を保存しました。", pt: "Disposição dos ícones salva.", cs: "Rozložení ikon bylo uloženo.", ko: "아이콘 배치를 저장했습니다.")).as_ptr(),
+                    w(winrust_common::names::FILES).as_ptr(), MB_OK | MB_ICONINFORMATION);
             },
             Ok(()) => {
                 desk::remember_grid(list);

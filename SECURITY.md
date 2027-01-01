@@ -25,7 +25,7 @@ WinTahoe has no account, no telemetry and no statistics. It connects only in the
 
 | When | Where | Why |
 |---|---|---|
-| Once a day, or when you check for an update | GitHub (`Valxor/WinTahoe_Update`) | to see whether there is a new version. Can be turned off in Settings → WinTahoe Updates |
+| Every 4 hours, or when you check for an update | GitHub (`Valxor/WinTahoe_Update`) | to see whether there is a new version. Can be turned off in Settings → WinTahoe Updates |
 | Windows says there is no Internet | a connection to `1.1.1.1` or `8.8.8.8`, without data | to check the network icon |
 | You open the mod or app store | GitHub, WinRust's repository, then the address given by the app | the list and the files |
 | An installed mod asks for data | the addresses that mod may use | what the mod does |

@@ -4,13 +4,12 @@
 use super::*;
 use windows::{
     Win32::{
-        Foundation::HWND as WHWND,
-        System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree, IDataObject},
-        UI::Shell::{ASSOC_FILTER, ASSOC_FILTER_NONE, ASSOC_FILTER_RECOMMENDED, BHID_DataObject, Common::COMDLG_FILTERSPEC, FileOpenDialog, IAssocHandler, IFileOpenDialog, IShellItem, SHAssocEnumHandlers, SHCreateItemFromParsingName, SIGDN_FILESYSPATH},
+        System::Com::{CoTaskMemFree, IDataObject},
+        UI::Shell::{ASSOC_FILTER, ASSOC_FILTER_NONE, ASSOC_FILTER_RECOMMENDED, BHID_DataObject, IAssocHandler, IShellItem, SHAssocEnumHandlers, SHCreateItemFromParsingName},
     },
-    core::{HSTRING, PCWSTR, PWSTR},
+    core::{HSTRING, PWSTR},
 };
-use winrust_common::apps::replaced::hidden;
+use winrust_common::{apps::replaced::hidden, panels::files::{self, Ask}};
 use windows_sys::Win32::Graphics::Gdi::{BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, SelectObject};
 
 const MENU_OTHER: i32 = 0x7000; // "Choose another app…"; the handlers are 1, 2, 3…
@@ -156,18 +155,7 @@ pub(super) unsafe fn run_handler(handler: &IAssocHandler, file: &Path) -> window
 /// The file dialog for a program.
 pub(super) unsafe fn pick_program(h: HWND) -> Option<std::path::PathBuf> {
     let label = t!("Программы (*.exe)", "Programs (*.exe)", ar: "البرامج (*.exe)", ja: "プログラム (*.exe)", pt: "Programas (*.exe)", zh: "程序 (*.exe)", es: "Programas (*.exe)", de: "Programme (*.exe)", fr: "Programmes (*.exe)", tr: "Programlar (*.exe)", tw: "程式 (*.exe)", uk: "Програми (*.exe)", pl: "Programy (*.exe)", cs: "Programy (*.exe)", ko: "프로그램(*.exe)");
-    winrust_picker::choose(h, &format!("{label}|*.exe|"), || native_file(h, label, "*.exe", t!("Выберите приложение", "Choose an app", ar: "اختيار تطبيق", ja: "アプリを選択", pt: "Escolha um aplicativo", zh: "选择应用", es: "Elige una aplicación", de: "App auswählen", fr: "Choisir une application", tr: "Bir uygulama seçin", tw: "選擇應用程式", uk: "Оберіть програму", pl: "Wybierz aplikację", cs: "Vyberte aplikaci", ko: "앱 선택")))
-}
-
-/// Windows' own Open dialog, for files of type `spec`.
-pub(super) unsafe fn native_file(h: HWND, label: &str, spec: &str, title: &str) -> Option<std::path::PathBuf> {
-    let dialog = CoCreateInstance::<_, IFileOpenDialog>(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-    let (name, spec) = (HSTRING::from(label), HSTRING::from(spec));
-    let _ = dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: PCWSTR(spec.as_ptr()) }]);
-    let _ = dialog.SetTitle(&HSTRING::from(title));
-    dialog.Show(Some(WHWND(h))).ok()?;
-    let exe = dialog.GetResult().and_then(|r| r.GetDisplayName(SIGDN_FILESYSPATH)).ok()?;
-    Some(take(exe).into())
+    files::pick(h, &Ask { filter: &format!("{label}|*.exe|"), title: t!("Выберите приложение", "Choose an app", ar: "اختيار تطبيق", ja: "アプリを選択", pt: "Escolha um aplicativo", zh: "选择应用", es: "Elige una aplicación", de: "App auswählen", fr: "Choisir une application", tr: "Bir uygulama seçin", tw: "選擇應用程式", uk: "Оберіть програму", pl: "Wybierz aplikację", cs: "Vyberte aplikaci", ko: "앱 선택"), ..Ask::default() })
 }
 
 /// Starts the program `exe` with the file as its argument.

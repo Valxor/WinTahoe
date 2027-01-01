@@ -131,9 +131,9 @@ unsafe fn app_processes(wins: &[HWND]) -> (Vec<bool>, Vec<u32>) {
 }
 
 unsafe fn confirm_end(n: usize) -> bool {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, MessageBoxW};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO};
     let text = tf!("Завершить все процессы приложения и всё, что они запустили ({})? Несохранённые данные пропадут.", "End all processes of this app and everything they started ({})? Unsaved data will be lost.", ar: "هل تريد إنهاء جميع عمليات هذا التطبيق وكل ما شغّلته ({})؟ ستُفقد البيانات غير المحفوظة.", ja: "このアプリと、そこから起動されたすべてのプロセス ({}) を終了しますか? 保存していないデータは失われます。", pt: "Finalizar todos os processos deste app e tudo o que eles iniciaram ({})? Dados não salvos serão perdidos.", zh: "结束此应用及其启动的所有进程（{}）？未保存的数据将丢失。", es: "¿Finalizar todos los procesos de esta app y todo lo que iniciaron ({})? Se perderán los datos sin guardar.", de: "Alle Prozesse dieser App und alles, was sie gestartet haben ({}), beenden? Nicht gespeicherte Daten gehen verloren.", fr: "Terminer tous les processus de cette application et tout ce qu’ils ont lancé ({}) ? Les données non enregistrées seront perdues.", tr: "Bu uygulamanın tüm işlemleri ve başlattıkları her şey ({}) sonlandırılsın mı? Kaydedilmemiş veriler kaybolur.", tw: "結束此應用程式及其啟動的所有處理程序（{}）？未儲存的資料將遺失。", uk: "Завершити всі процеси програми та все, що вони запустили ({})? Незбережені дані буде втрачено.", pl: "Zakończyć wszystkie procesy tej aplikacji i wszystko, co uruchomiły ({})? Niezapisane dane zostaną utracone.", cs: "Ukončit všechny procesy této aplikace a vše, co spustila ({})? Neuložená data se ztratí.", ko: "이 앱의 모든 프로세스와 앱이 시작한 항목({}개)을 끝낼까요? 저장하지 않은 데이터는 사라집니다.", n);
-    MessageBoxW(null_mut(), wide(&text).as_ptr(), wide(winrust_common::install::PRODUCT).as_ptr(), MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) == IDYES
+    winrust_common::alert::message_box(null_mut(), wide(&text).as_ptr(), wide(winrust_common::install::PRODUCT).as_ptr(), MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) == IDYES
 }
 
 /// Keep the process scan, confirmation and elevation off the menu thread. Only one confirmation at a time.

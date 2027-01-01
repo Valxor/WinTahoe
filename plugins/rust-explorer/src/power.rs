@@ -1,16 +1,18 @@
 //! The shut-down box behind Alt+F4 on the desktop (#189). Explorer shows one there, so our desktop shows its own:
-//! Windows' task dialog (keyboard, screen reader, high contrast and DPI come with it) with one command link per action.
+//! an alert (`winrust_common::alert`) with one button per action.
 #![allow(unsafe_op_in_unsafe_fn)]
-use crate::{task_dialog::{choose, FIRST_ID}, w};
+use crate::w;
 use std::{ptr, sync::atomic::{AtomicBool, AtomicIsize, Ordering::SeqCst}};
-use winrust_common::{power::Action, t};
+use winrust_common::{alert::{self, Alert, Button, Sign}, power::Action, t};
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, WPARAM},
-    UI::WindowsAndMessaging::{HWND_TOPMOST, MB_ICONWARNING, MessageBoxW, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos},
+    Foundation::HWND,
+    UI::WindowsAndMessaging::{IDCANCEL, MB_ICONWARNING, SetForegroundWindow},
 };
 
 static OPEN: AtomicBool = AtomicBool::new(false); // one box at a time
 static BOX: AtomicIsize = AtomicIsize::new(0); // its window while it is on screen
+
+const FIRST_ID: i32 = 101; // clear of IDCANCEL
 
 /// Top to bottom. The first one has the focus, like in Explorer's box: Alt+F4, Enter shuts down.
 const ACTIONS: [Action; 4] = [Action::ShutDown, Action::Restart, Action::Sleep, Action::SignOut];
@@ -29,29 +31,16 @@ fn label(a: Action) -> &'static str {
     }
 }
 
-const CREATED: u32 = 0; // TDN_CREATED
-const DESTROYED: u32 = 5; // TDN_DESTROYED
-
-/// The box has no owner (the desktop must stay at the bottom), so it is brought above the other windows itself.
-unsafe extern "system" fn on_event(h: HWND, event: u32, _: WPARAM, _: LPARAM, _: isize) -> i32 {
-    match event {
-        CREATED => {
-            BOX.store(h as isize, SeqCst);
-            SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-            SetForegroundWindow(h);
-        }
-        DESTROYED => BOX.store(0, SeqCst),
-        _ => {}
-    }
-    0 // S_OK
-}
-
 /// Shows the box and waits. Ok(None): cancelled.
 fn show() -> Result<Option<Action>, String> {
-    let title = t!("Завершение работы Windows", "Shut Down Windows", ar: "إيقاف تشغيل Windows", ja: "Windows のシャットダウン", pt: "Desligar o Windows", zh: "关闭 Windows", es: "Apagar Windows", de: "Windows herunterfahren", fr: "Arrêter Windows", tr: "Windows'u Kapat", tw: "關閉 Windows", uk: "Завершення роботи Windows", pl: "Zamykanie systemu Windows", cs: "Vypnout Windows", ko: "Windows 종료");
     let heading = t!("Что должен сделать компьютер?", "What do you want the computer to do?", ar: "ماذا تريد أن يفعل الكمبيوتر؟", ja: "コンピューターの操作を選んでください", pt: "O que você deseja que o computador faça?", zh: "希望计算机做什么？", es: "¿Qué quieres que haga el equipo?", de: "Was soll der Computer tun?", fr: "Que voulez-vous faire avec l’ordinateur ?", tr: "Bilgisayar ne yapsın?", tw: "您要電腦執行什麼動作？", uk: "Що має зробити комп'ютер?", pl: "Co komputer ma zrobić?", cs: "Co má počítač udělat?", ko: "컴퓨터로 무엇을 할까요?");
-    let (picked, _) = choose(ptr::null_mut(), title, heading, "", &ACTIONS.map(label), None, Some(on_event))?;
-    Ok(action_of(picked))
+    let mut buttons: Vec<Button> = ACTIONS.into_iter().zip(FIRST_ID..).map(|(a, id)| Button::keyed(id, label(a))).collect();
+    buttons.push(Button::new(IDCANCEL, alert::cancel()));
+    let ask = Alert { cancel: Some(IDCANCEL), sign: Sign::POWER, ..Alert::new(heading, "", buttons) };
+    // no owner: the desktop must stay at the bottom
+    let picked = alert::show_live(ptr::null_mut(), &ask, &mut |h| { BOX.store(h as isize, SeqCst); None });
+    BOX.store(0, SeqCst);
+    Ok(action_of(picked.ok_or("CreateWindow")?.0))
 }
 
 /// Opens the box, or brings the open one to the front. Returns at once: the box has its own thread, so the desktop keeps
@@ -70,7 +59,7 @@ pub fn ask() {
         let done = picked.and_then(|a| a.map_or(Ok(()), |a| a.run().map_err(|e| e.to_string())));
         if let Err(e) = done {
             let text = w(&format!("{}\n{e}", t!("Не получилось.", "That did not work.", ar: "لم ينجح ذلك.", ja: "操作できませんでした。", pt: "Não foi possível concluir.", zh: "操作失败。", es: "No funcionó.", de: "Das hat nicht funktioniert.", fr: "Cette opération a échoué.", tr: "İşe yaramadı.", tw: "操作失敗。", uk: "Не вдалося.", pl: "Nie udało się.", cs: "To se nepovedlo.", ko: "작동하지 않았습니다.")));
-            unsafe { MessageBoxW(ptr::null_mut(), text.as_ptr(), w("WinRust").as_ptr(), MB_ICONWARNING) };
+            unsafe { winrust_common::alert::message_box(ptr::null_mut(), text.as_ptr(), w(winrust_common::names::FILES).as_ptr(), MB_ICONWARNING) };
         }
     });
 }

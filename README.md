@@ -43,6 +43,9 @@
 | Settings | **Settings** |
 | Task Manager | **Monitor** |
 | Mouse pointer | The **pointer of macOS**, or the one of Windows |
+| App icons | **macOS icons** for 430 well-known apps, the same shape for the others, or your own pictures |
+| Message boxes, "Open" and "Save as" of our apps | **Alerts and panels** in the style of WinTahoe |
+| Shut down and Restart | The same, plus a **planned shut down** (day and time) and an **automatic restart** every so many hours |
 | Notepad, Calculator, Registry Editor, Photos | The same tools in the style of WinTahoe |
 | *New* | **Disk**, to see what takes up space |
 | *New* | **Shortcuts**, to change keyboard shortcuts |
@@ -53,11 +56,23 @@
 <p align="center">Your files, with tabs, "Open with" (just once or always) and "Add to the Dock". A folder can have a color and an emoji of its own.</p>
 <p align="center"><img src="screenshots/winder.png" alt="Winder, the file manager" width="820"></p>
 
+<h3 align="center">App icons</h3>
+<p align="center">430 well-known apps have a real macOS icon, in the Dock, on the desktop and in the search. The others take the same shape.</p>
+<p align="center"><img src="screenshots/icons.png" alt="78 of the app icons" width="820"></p>
+
 <h3 align="center">Monitor</h3>
 <p align="center">Processor, memory, disks, network, graphics card and temperatures at a glance.</p>
 <p align="center"><img src="screenshots/monitor.png" alt="Monitor, the task manager" width="820"></p>
 
 <table>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="screenshots/search.png" alt="The search"><br><b>Search</b><br>Apps, files and folders, on the Windows key</td>
+    <td width="50%" align="center" valign="top"><img src="screenshots/planned.png" alt="The planned shut down and the automatic restart"><br><b>Planned shut down</b><br>Or a restart every so many hours, with a minute to call it off</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="screenshots/alerts.png" alt="Alerts"><br><b>Alerts</b><br>Each message with an icon for its kind</td>
+    <td width="50%" align="center" valign="top"><img src="screenshots/files.png" alt="The open panel"><br><b>Open and save</b><br>Panels of our own for files, folders, colors and fonts</td>
+  </tr>
   <tr>
     <td width="50%" align="center" valign="top"><img src="screenshots/settings.png" alt="Settings"><br><b>Settings</b><br>Colors, Dock, wallpapers and Windows itself</td>
     <td width="50%" align="center" valign="top"><img src="screenshots/photos.png" alt="Photos"><br><b>Photos</b><br>A plain viewer that leaves room for the picture</td>
@@ -118,7 +133,7 @@ Turn off the macOS pointer in Settings → Personalization.
 <summary><b>How do updates work?</b></summary>
 <br>
 
-WinTahoe looks for a new version once a day and tells you. Nothing is installed until you click. The update window shows what is new, and the signature is checked first. WinTahoe does not take the updates of WinRust.
+WinTahoe looks for a new version every 4 hours and tells you. Nothing is installed until you click. The update window shows what is new, and the signature is checked first. WinTahoe does not take the updates of WinRust.
 
 </details>
 
@@ -142,10 +157,10 @@ The installer is `target\release\plugin-launcher.exe`. See [CONTRIBUTING.md](CON
 
 ## Credits and license
 
-WinTahoe is a fork of [WinRust](https://github.com/HuhDept/WinRust), made by HuhDept and its contributors. See [CREDITS.md](CREDITS.md).
+WinTahoe is a fork of [WinRust](https://github.com/HuhDept/WinRust), made by HuhDept and its contributors. 288 of the app icons come from the [MacTahoe icon theme](https://github.com/vinceliuice/MacTahoe-icon-theme) by Vince Liuice (GPL 3.0). See [CREDITS.md](CREDITS.md).
 
-It is licensed under either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option, like WinRust.
+The code is licensed under either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option, like WinRust.
 
 <p align="center">
-  <sub>WinTahoe is not affiliated with WinRust, Apple or Microsoft.<br>macOS is a trademark of Apple Inc.; Windows is a trademark of Microsoft.</sub>
+  <sub>WinTahoe is not affiliated with WinRust, Apple or Microsoft.<br>macOS is a trademark of Apple Inc.; Windows is a trademark of Microsoft.<br>The names and icons of apps belong to their owners. To have one removed, <a href="https://github.com/Valxor/WinTahoe/issues">open an issue</a>.</sub>
 </p>

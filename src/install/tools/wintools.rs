@@ -128,7 +128,8 @@ fn wt_sync_open_with(selected: WtSelection) -> Result<(), String> {
             continue;
         }
         let what = i18n::tables::extra(what, what);
-        let app_display = i18n::tables::extra(app, app);
+        let shown = i18n::names::tool(tool).unwrap_or_default();
+        let app_display = shown.as_str();
         let icon = super::assoc::icon_ref(&exe, super::assoc::wt_icon_id(tool));
         let prog_key = format!(r"HKLM\SOFTWARE\Classes\{prog}");
         add(&prog_key, None, what)?;

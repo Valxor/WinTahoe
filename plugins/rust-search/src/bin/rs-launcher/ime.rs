@@ -195,10 +195,34 @@ pub(crate) unsafe fn ensure_icons(h: HWND) {
                     SHGetFileInfoW(path.as_ptr(), 0x80, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_ICON | SHGFI_LARGEICON | SHGFI_USEFILEATTRIBUTES);
                 }
             }
+            use winrust_common::{app_tile, apps};
+            let link = path.to_ascii_lowercase().ends_with(".lnk");
+            let target = if link { apps::shortcut_file(&path) } else { None };
+            let program = run || app_tile::is_app(&path) || link && target.as_ref().is_none_or(|f| app_tile::is_app(f));
+            if program && app_tile::shaped() {
+                let own = app_tile::drawn_named(&path, &shell_item_name(&path), 64).or_else(|| app_tile::drawn(target.as_ref()?, 64));
+                let tile = own.map_or_else(|| app_tile::icon(fi.hIcon, 64), |t| app_tile::from_pixels(&t, 64));
+                if !tile.is_null() { DestroyIcon(fi.hIcon); fi.hIcon = tile; }
+            }
             ICONS_DONE.lock().unwrap().push((p, fi.hIcon as isize));
             PostMessageW(hw as HWND, WM_ICONS, 0, 0); // each icon shows as soon as it is ready
         }
     });
+}
+
+/// What the Apps folder calls an entry of it; "" for anything else.
+unsafe fn shell_item_name(row: &str) -> String {
+    use windows_sys::Win32::{System::Com::CoTaskMemFree, UI::Shell::{SHGetNameFromIDList, SHParseDisplayName, SIGDN_NORMALDISPLAY}};
+    if winrust_common::apps::id_of(row).is_none() { return String::new(); }
+    let (mut pidl, mut name) = (null_mut(), null_mut());
+    if SHParseDisplayName(wide(row).as_ptr(), null_mut(), &mut pidl, 0, null_mut()) != 0 || pidl.is_null() { return String::new(); }
+    let ok = SHGetNameFromIDList(pidl, SIGDN_NORMALDISPLAY, &mut name) == 0 && !name.is_null();
+    CoTaskMemFree(pidl as *const _);
+    if !ok { return String::new(); }
+    let n = (0..).take_while(|&i| *name.add(i) != 0).count();
+    let out = String::from_utf16_lossy(std::slice::from_raw_parts(name, n));
+    CoTaskMemFree(name as *const _);
+    out
 }
 
 /// The icon of a shell item that is no file ("shell:AppsFolder\<app id>"): the path form of SHGetFileInfoW does not

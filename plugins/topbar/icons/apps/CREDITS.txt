@@ -1,0 +1,151 @@
+Icons of well-known programs, shown in place of the programs' own ones.
+
+Names, logos and icons belong to their owners. They are here only to show which program is which, and are not under the
+license of WinTahoe. WinTahoe is not affiliated with these companies.
+
+An owner who wants an icon taken out: https://github.com/Valxor/WinTahoe/issues - it goes with the next version.
+
+"official" is the brand's own file. "like the brand's own" is a copy or a drawing of it that somebody put on macosicons.com.
+
+chrome: official, Google Chrome by Google, https://macosicons.com/icon/google-chrome-91lMC2gipc
+firefox: official, Firefox macOS 27 by Mozilla, https://macosicons.com/icon/firefox-macos-27-WsZWpqYdwW
+opera: official, Opera Browser with VPN by Opera Norway AS, App Store
+opera-gx: official, Opera GX by Opera Norway AS, App Store
+brave: official, Brave Browser & Search Engine by Brave Software, Inc., App Store
+vivaldi: like the brand's own, Vivaldi Browser by atle, https://macosicons.com/icon/vivaldi-browser-a0mDwHIdIs
+tor: like the brand's own, Tor Browser by ghostpiss, https://macosicons.com/icon/tor-browser-igBEyxkYsp
+zen: Zen Browser by kirby_stompp, https://macosicons.com/icon/zen-browser-M3QiF18WvI
+arc: like the brand's own, Arc (Blue) by thibotchok, https://macosicons.com/icon/arc-blue-i8xoswANVn
+duckduckgo: official, DuckDuckGo, optional Duck.ai by Duck Duck Go, Inc., App Store
+edge: official, Microsoft Edge by Microsoft Corporation, App Store
+discord: official, Discord Vice City by Discord Inc., https://macosicons.com/icon/discord-vice-city-ut3DsfMtwY
+telegram: official, Telegram by Telegram Messenger LLP, https://macosicons.com/icon/telegram-dQqA49CHzl
+whatsapp: official, Whatsapp by WhatsApp Inc., https://macosicons.com/icon/whatsapp-YuRCTFlpyJ
+signal: official, Signal by Signal Messenger, LLC, https://macosicons.com/icon/signal-4mj73qmKBd
+slack: official, Slack by Slack Technologies, Inc., https://macosicons.com/icon/slack-UgdZwjmwBf
+skype: like the brand's own, Skype by daouk, https://macosicons.com/icon/skype-BTucFqxdAe
+zoom: like the brand's own, Zoom New Official Mac Icon by techyos, https://macosicons.com/icon/zoom-new-official-mac-icon-849JIkzmUj
+teams: official, Microsoft Teams by Microsoft Corporation, https://macosicons.com/icon/microsoft-teams-jbD673M63q
+messenger: official, Messenger by Meta Platforms, Inc., https://macosicons.com/icon/messenger-etXTuOsjwo
+vscode: Visual Studio Code by matthias, https://macosicons.com/icon/visual-studio-code-jzmnfn1AVy
+visual-studio: like the brand's own, Visual Studio for Mac 2022 by zettend, https://macosicons.com/icon/visual-studio-for-mac-2022-BGBYNlIn3X
+github: like the brand's own, Github Desktop by ore, https://macosicons.com/icon/github-desktop-VWMZs9TYkM
+git: like the brand's own, Git by eldershi, https://macosicons.com/icon/git-CA7dcgTX5f
+docker: like the brand's own, Docker by kgrandly, https://macosicons.com/icon/docker-O80QCOmP3G
+postman: like the brand's own, Postman by Austin Condiff, https://macosicons.com/icon/postman-oNmvWSLMRl
+unity: like the brand's own, Unity Hub (New) by sillyredcar, https://macosicons.com/icon/unity-hub-new-7AAjXgr7oQ
+unity-hub: like the brand's own, Unity Hub by swiftie, https://macosicons.com/icon/unity-hub-5KPArPg0Jp
+unreal: like the brand's own, Unreal Engine by zettend, https://macosicons.com/icon/unreal-engine-g33rjytDeC
+android-studio: like the brand's own, Android Studio by Harshith Ashok, https://macosicons.com/icon/android-studio-LL4XnHUeOg
+intellij: like the brand's own, IntelliJ Idea by emileghattas, https://macosicons.com/icon/intellij-idea-zyp3DS8G1l
+pycharm: like the brand's own, PyCharm by emileghattas, https://macosicons.com/icon/pycharm-i1CQNpIPj2
+sublime: like the brand's own, Sublime Text by Valentin Shinkarev, https://macosicons.com/icon/sublime-text-HmBbZJs96z
+python: like the brand's own, python by andreas, https://macosicons.com/icon/python-4BwKekdGDs
+filezilla: like the brand's own, FileZilla by Crakitus, https://macosicons.com/icon/filezilla-ZFtGC5p9PX
+virtualbox: like the brand's own, VirtualBox by suteroer, https://macosicons.com/icon/virtualbox-W1HOC87GAa
+nodejs: like the brand's own, Node.js by eldershi, https://macosicons.com/icon/node-js-AG2H8TAfAs
+cursor: official, Cursor by Anysphere, https://macosicons.com/icon/cursor-OQmvaUoteM
+notepad++: like the brand's own, Notepad++ by Pein1911, https://macosicons.com/icon/notepad-wDJ1uEUAHf
+spotify: official, Spotify by Spotify, https://macosicons.com/icon/spotify-KqWJyVq6fL
+vlc: official, VLC by VideoLAN, https://macosicons.com/icon/vlc-hZtaHyCaON
+obs: like the brand's own, OBS by Jack Blaze, https://macosicons.com/icon/obs-gFq3GvCKIE
+audacity: like the brand's own, Audacity by seonwoo, https://macosicons.com/icon/audacity-Q5Pqka5z0y
+blender: like the brand's own, Blender by Brent Wu, https://macosicons.com/icon/blender-FfUCX1PjSO
+gimp: like the brand's own, GIMP (NEW) (Liquid Glass) by adrian, https://macosicons.com/icon/gimp-new-liquid-glass-BATwEJAuAI
+krita: official, Krita by Halla Rempt, https://macosicons.com/icon/krita-YMF9Dtdoje
+inkscape: like the brand's own, Inkscape by MetalTxus, https://macosicons.com/icon/inkscape-qwQuYwQ4wD
+photoshop: official, Adobe Photoshop by Adobe Inc., https://macosicons.com/icon/adobe-photoshop-GFq8kMr0EX
+illustrator: like the brand's own, Adobe Illustrator by originatezero, https://macosicons.com/icon/adobe-illustrator-BHH1I249n2
+premiere: like the brand's own, Adobe_Premiere_Pro by Anmol Govinda Rao, https://macosicons.com/icon/adobe-premiere-pro-OWtcHTuYjZ
+after-effects: like the brand's own, Adobe_After_Effects by Anmol Govinda Rao, https://macosicons.com/icon/adobe-after-effects-kLZpGCoShI
+acrobat: like the brand's own, Adobe Acrobat by originatezero, https://macosicons.com/icon/adobe-acrobat-mncA2MmX3x
+creative-cloud: like the brand's own, Adobe_CC by Anmol Govinda Rao, https://macosicons.com/icon/adobe-cc-iDP6GPKq8T
+resolve: official, DaVinci Resolve by Blackmagic Design Inc, https://macosicons.com/icon/davinci-resolve-igUpDvR9Fx
+capcut: official, CapCut by Bytedance Pte. Ltd, https://macosicons.com/icon/capcut-VPUlGBZvme
+canva: official, Canva: AI Video & Photo Editor by Canva Pty Ltd, App Store
+figma: official, Figma by Figma Inc., https://macosicons.com/icon/figma-GdeyafL4j1
+deezer: official, Deezer by DEEZER SA, https://macosicons.com/icon/deezer-ofAzr56wHJ
+twitch: official, twitch by Twitch Interactive, Inc., https://macosicons.com/icon/twitch-xd9T50I0Bi
+steam: like the brand's own, Steam by seb_ico, https://macosicons.com/icon/steam-S6jG8u0Gbr
+epic: official, Epic Games Launcher by Epic Games Inc., https://macosicons.com/icon/epic-games-launcher-hgNgLkETAe
+battle-net: official, Battle.net by Blizzard Entertainment, Inc., App Store
+ea: like the brand's own, EA by iigiovanni, https://macosicons.com/icon/ea-yRWi3CL5xT
+ubisoft: like the brand's own, Ubisoft Connect iOS by rushyyz2112, https://macosicons.com/icon/ubisoft-connect-ios-EhnnA2NTS0
+gog: like the brand's own, GOG Galaxy by random_ics, https://macosicons.com/icon/gog-galaxy-i0FzNSl8hN
+minecraft: official, Minecraft by Mojang, https://macosicons.com/icon/minecraft-mA1yrCNDhQ
+roblox: official, Roblox macOS 27 Icon by Roblox Corporation, https://macosicons.com/icon/roblox-macos-27-icon-nCRQLnxU5X
+xbox: official, Xbox by Microsoft Corporation, https://macosicons.com/icon/xbox-hozifntill
+rockstar: like the brand's own, Rockstar by iigiovanni, https://macosicons.com/icon/rockstar-Qu0H69NqLX
+lol: official, League of Legends by Riot Games, https://macosicons.com/icon/league-of-legends-iZJXY3s2VF
+nvidia: like the brand's own, Nvidia GeForce Now by okay_okay, https://macosicons.com/icon/nvidia-geforce-now-XNvP9nsyrp
+curseforge: like the brand's own, CurseForge by fourteentwentytwo, https://macosicons.com/icon/curseforge-vacjn3HLMK
+word: official, Microsoft Word by Microsoft Corporation, https://macosicons.com/icon/microsoft-word-xRaUc7sOxj
+excel: official, Microsoft Excel by Microsoft Corporation, https://macosicons.com/icon/microsoft-excel-XTBYGBmOxo
+powerpoint: official, Microsoft Powerpoint by Microsoft Corporation, https://macosicons.com/icon/microsoft-powerpoint-OFBAh2nZ6E
+outlook: official, Microsoft Outlook by Microsoft Corporation, https://macosicons.com/icon/microsoft-outlook-jI19f5LQFK
+onenote: official, Microsoft OneNote by Microsoft Corporation, https://macosicons.com/icon/microsoft-onenote-HIxgu8qN4g
+onedrive: official, Microsoft OneDrive by Microsoft Corporation, https://macosicons.com/icon/microsoft-onedrive-GpAx3XxAEk
+store: like the brand's own, Microsoft Store (dark) by asianblulemon, https://macosicons.com/icon/microsoft-store-dark-cA31CaSncF
+libreoffice: official, LibreOffice by The Document Foundation, https://macosicons.com/icon/libreoffice-2TqckHdY10
+thunderbird: like the brand's own, Thunderbird (Glass) by patrick-l, https://macosicons.com/icon/thunderbird-glass-uPkZL1VuIo
+7zip: like the brand's own, 7-Zip by dotkiki, https://macosicons.com/icon/7-zip-0ucJC9Q4OP
+winrar: like the brand's own, winrar by Artin_, https://macosicons.com/icon/winrar-F75GV6IH79
+teamviewer: like the brand's own, Teamviewer by daouk, https://macosicons.com/icon/teamviewer-NrB1z5KwU1
+anydesk: official, AnyDesk Remote Desktop by AnyDesk Software GmbH, App Store
+parsec: like the brand's own, Parsec by mydad8pie, https://macosicons.com/icon/parsec-SEeC6vp1hE
+claude: official, Claude by Anthropic by Anthropic PBC, App Store
+chatgpt: official, ChatGPT by OpenAI OpCo, LLC, App Store
+hp-smart: like the brand's own, HP Smart for Desktop by drakaro, https://macosicons.com/icon/hp-smart-for-desktop-StSlkNMfIM
+visual-studio-installer: like the brand's own, Microsoft_Visual_Studio by Anmol Govinda Rao, https://macosicons.com/icon/microsoft-visual-studio-EUTsrC84RQ
+1password: official, 1Password, https://macosicons.com/icon/1password-sgpSMyBfZX
+ccleaner: like the brand's own, Ccleaner by lvcasgomes, https://macosicons.com/icon/ccleaner-l4CIW9F1m9
+malwarebytes: like the brand's own, Malwarebytes by Elias, https://macosicons.com/icon/malwarebytes-FdYCZNzD0W
+logitech-g-hub: like the brand's own, Logitech G Hub by shiiinichi, https://macosicons.com/icon/logitech-g-hub-INojBjnA6O
+tiktok: like the brand's own, TikTok by agam778, https://macosicons.com/icon/tiktok-GegK37qUrB
+bluestacks: like the brand's own, Bluestacks by Random Ics, https://macosicons.com/icon/bluestacks-3z4GQxIulo
+amazon-music: like the brand's own, Amazon Music macOS 27 by masterkey, https://macosicons.com/icon/amazon-music-macos-27-d0eI4r1WOV
+itunes: like the brand's own, iTunes by Sven, https://macosicons.com/icon/itunes-lK7IybDeS0
+playstation: like the brand's own, Play Station by Random Ics, https://macosicons.com/icon/play-station-AUKDzHpmVA
+lunar-client: like the brand's own, Lunar Client by dusk, https://macosicons.com/icon/lunar-client-3vdkKhjD2a
+trello: official, Trello, https://macosicons.com/icon/trello-KICJzJKBjX
+miro: official, Miro, https://macosicons.com/icon/miro-vgGS9IBrlM
+lightroom: official, Adobe Lightroom, https://macosicons.com/icon/adobe-lightroom-gw4pxoIJdH
+lightroom-classic: like the brand's own, Adobe Lightroom Classic by Anmol Govinda Rao, https://macosicons.com/icon/adobe-lightroom-classic-bax6x9xCUz
+indesign: like the brand's own, Adobe InDesign by originatezero, https://macosicons.com/icon/adobe-indesign-zQnP26SZBK
+audition: like the brand's own, Adobe Audition by originatezero, https://macosicons.com/icon/adobe-audition-3WW1FCEGi0
+bridge: like the brand's own, Adobe Bridge by originatezero, https://macosicons.com/icon/adobe-bridge-hYBj4WgpYp
+xd: official, Adobe XD, https://macosicons.com/icon/adobe-xd-lsONNzRlVX
+media-encoder: like the brand's own, Adobe_Media_Encoder by Anmol Govinda Rao, https://macosicons.com/icon/adobe-media-encoder-wGS4i1NEzD
+access: like the brand's own, Microsoft_Access by octaviotti, https://macosicons.com/icon/microsoft-access-npnQQpaxAj
+to-do: official, Microsoft To Do, https://macosicons.com/icon/microsoft-to-do-OAKxUEcqe9
+publisher: like the brand's own, Microsoft_Publisher_Alt by octaviotti, https://macosicons.com/icon/microsoft-publisher-alt-wnpyJhNs10
+defender: official, Microsoft Defender, https://macosicons.com/icon/microsoft-defender-alHxLwECCK
+fl-studio: like the brand's own, FL Studio 20 by Miguel Beijoca, https://macosicons.com/icon/fl-studio-20-cGGSEqaHIS
+ableton-live: like the brand's own, Ableton Live Suite 11 by Miguel Beijoca, https://macosicons.com/icon/ableton-live-suite-11-0GSJkWMfHF
+affinity: like the brand's own, Affinity (Default) by designer, https://macosicons.com/icon/affinity-default-ruvRQDpDSn
+affinity-designer: like the brand's own, Affinity_Designer by Anmol Govinda Rao, https://macosicons.com/icon/affinity-designer-vj2sHQW6of
+affinity-photo: like the brand's own, Affinity_Photo by Anmol Govinda Rao, https://macosicons.com/icon/affinity-photo-BUcz0xFX3L
+sketchup: official, Sketchup, https://macosicons.com/icon/sketchup-HstD5GDKer
+autocad: official, AutoCAD, https://macosicons.com/icon/autocad-erJlGmOlwT
+expressvpn: like the brand's own, ExpressVPN by next, https://macosicons.com/icon/expressvpn-WgK9Xns4IX
+cyberghost: official, CyberGhost VPN, https://macosicons.com/icon/cyberghost-vpn-Zxccuvi5om
+avast: like the brand's own, Avast Security by victorhugo, https://macosicons.com/icon/avast-security-SuOkQLFyyq
+facebook: official, Facebook, https://macosicons.com/icon/facebook-5vLhdelN4S
+pinterest: official, Pinterest, https://macosicons.com/icon/pinterest-4txuCXg7og
+snapchat: like the brand's own, Snapchat by antonin1802, https://macosicons.com/icon/snapchat-eERV9Mdv88
+gemini: like the brand's own, Google Gemini by windwalker, https://macosicons.com/icon/google-gemini-nUlpslYAIS
+grok: like the brand's own, Grok (black hole logo) by edvardr, https://macosicons.com/icon/grok-black-hole-logo-MmH0r9FmK0
+grammarly: official, Grammarly, https://macosicons.com/icon/grammarly-2ervUnOppX
+deepl: like the brand's own, DeepL by octaviotti, https://macosicons.com/icon/deepl-hs50cJ3ViY
+shazam: official, Shazam, https://macosicons.com/icon/shazam-4l8JHIdWFL
+asana: official, Asana, https://macosicons.com/icon/asana-3fgAesAA34
+kindle: like the brand's own, Kindle by octaviotti, https://macosicons.com/icon/kindle-OxtMKwKU9A
+solidworks: like the brand's own, SolidWorks by YimingDesigner, https://macosicons.com/icon/solidworks-x9s8ofwfB0
+coreldraw: like the brand's own, CorelDRAW by octaviotti, https://macosicons.com/icon/coreldraw-5OErZ5daIQ
+zbrush: like the brand's own, ZBrush by morning, https://macosicons.com/icon/zbrush-pDAo4kmecB
+houdini: like the brand's own, Houdini by Adam Bunker, https://macosicons.com/icon/houdini-0g8jRLsZ0F
+rhino: like the brand's own, Rhinoceros 3D - Rhino by morning, https://macosicons.com/icon/rhinoceros-3d-rhino-0sIbBaRc1Z
+fusion: official, Fusion, https://macosicons.com/icon/fusion-O4qa0tippt
+anaconda: like the brand's own, Anaconda by shaonianruntu, https://macosicons.com/icon/anaconda-EDJVudAEXL
+riot: like the brand's own, Riot Games by epicdude2121, https://macosicons.com/icon/riot-games-G4JhIwTeyC
+valorant: like the brand's own, Valorant by ore, https://macosicons.com/icon/valorant-MzycydcdVV

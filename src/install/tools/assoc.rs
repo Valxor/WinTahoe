@@ -1,7 +1,7 @@
 //! File-association registration helpers shared by photoview and wintools.
 #![cfg_attr(test, allow(dead_code))]
 
-use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG};
+use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG, PV_SHOWN};
 
 /// Formats a registry icon reference (`"<exe>",<id>`) with quoted path.
 pub(crate) fn icon_ref(exe: &str, id: i32) -> String {
@@ -28,13 +28,13 @@ pub(crate) fn pv_registration_for(exe_path: &str) -> String {
          [HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}\\DefaultIcon]\r\n\
          @=\"{icon}\"\r\n\r\n\
          [HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}\\Application]\r\n\
-         \"ApplicationName\"=\"{PV_APP}\"\r\n\
+         \"ApplicationName\"=\"{PV_SHOWN}\"\r\n\
          \"ApplicationDescription\"=\"Fast picture viewer\"\r\n\
          \"ApplicationIcon\"=\"{icon}\"\r\n\r\n\
          [HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}\\shell\\open\\command]\r\n\
          @=\"{cmd}\"\r\n\r\n\
          [HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Applications\\photoview.exe]\r\n\
-         \"FriendlyAppName\"=\"{PV_APP}\"\r\n\r\n\
+         \"FriendlyAppName\"=\"{PV_SHOWN}\"\r\n\r\n\
          [HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Applications\\photoview.exe\\DefaultIcon]\r\n\
          @=\"{icon}\"\r\n\r\n\
          [HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Applications\\photoview.exe\\shell\\open\\command]\r\n\
@@ -46,7 +46,7 @@ pub(crate) fn pv_registration_for(exe_path: &str) -> String {
     }
     reg += &format!(
         "\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities]\r\n\
-         \"ApplicationName\"=\"{PV_APP}\"\r\n\
+         \"ApplicationName\"=\"{PV_SHOWN}\"\r\n\
          \"ApplicationDescription\"=\"Fast picture viewer\"\r\n\
          \"ApplicationIcon\"=\"{icon}\"\r\n\r\n\
          [HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities\\FileAssociations]\r\n"
@@ -118,7 +118,7 @@ mod tests {
         assert!(reg.contains("\"FriendlyTypeName\"=\"Picture\""));
         assert!(reg.contains("\"ApplicationIcon\"=\"\\\"C:\\\\Program Files\\\\photoview\\\\photoview.exe\\\",0\""));
         assert!(reg.contains("[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Applications\\photoview.exe\\SupportedTypes]"));
-        assert!(reg.contains("\"FriendlyAppName\"=\"WinRust Photo Viewer\""));
+        assert!(reg.contains("\"FriendlyAppName\"=\"WinTahoe Photos\""));
         assert!(reg.contains("\"WinRust Photo Viewer\"=\"SOFTWARE\\\\WinRust\\\\PhotoView\\\\Capabilities\""));
         assert!(reg.contains("\"WinRustPhoto\"=hex(0):"));
         assert!(!reg.contains("NoOpenWith"));

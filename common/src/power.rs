@@ -11,6 +11,8 @@ use windows_sys::Win32::{
     System::{Power::SetSuspendState, Threading::{GetCurrentProcess, OpenProcessToken}},
 };
 
+pub mod plan;
+
 const NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -140,12 +142,12 @@ pub fn shutdown_exe(args: &[&str]) -> io::Result<()> {
     let params = format_args(args);
     let mut child = Command::new(&exe).args(args).creation_flags(NO_WINDOW).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
     std::thread::spawn(move || {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST};
         // its exit code is the Win32 error, so Windows words it in the user's language
         let Some(code) = child.wait().ok().and_then(|s| s.code()).filter(|&c| c != 0) else { return };
         let Some(final_code) = resolve_shutdown_error(code, crate::launch::elevated(), || run_elevated(&exe, &params)) else { return };
         let text = wide(&io::Error::from_raw_os_error(final_code).to_string());
-        unsafe { MessageBoxW(null_mut(), text.as_ptr(), wide(crate::install::PRODUCT).as_ptr(), MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) };
+        unsafe { crate::alert::message_box(null_mut(), text.as_ptr(), wide(crate::install::PRODUCT).as_ptr(), MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) };
     });
     Ok(())
 }

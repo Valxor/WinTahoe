@@ -41,7 +41,7 @@ fn others_note(ids: impl IntoIterator<Item = &'static str>) -> &'static str {
 }
 
 fn ask(hwnd: HWND, text: &str, buttons: u32) -> i32 {
-    unsafe { MessageBoxW(hwnd, wide(text).as_ptr(), wide(title()).as_ptr(), buttons | MB_SETFOREGROUND) }
+    unsafe { winrust_common::alert::message_box(hwnd, wide(text).as_ptr(), wide(title()).as_ptr(), buttons | MB_SETFOREGROUND) }
 }
 
 pub(crate) fn run(hwnd: HWND) {

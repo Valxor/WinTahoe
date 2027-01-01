@@ -178,12 +178,12 @@ pub(crate) fn labels(path: &str) -> (String, String) {
     let application = || t!("Приложение", "Application", ar: "التطبيق", ja: "アプリケーション", pt: "Aplicativo", zh: "应用", es: "Aplicación", de: "Anwendung", tr: "Uygulama", tw: "應用程式", ko: "앱", uk: "Програма", pl: "Aplikacja", cs: "Aplikace", fr: "Application").to_string();
     // an app found by its name in the Apps folder (a Store app has no file to show)
     if let Some(id) = apps::id_of(path) {
-        return (apps::name_of(path).unwrap_or_else(|| id.to_string()), application());
+        return (winrust_common::names::app_id(id).or_else(|| apps::name_of(path).map(|n| winrust_common::tables::start_name(&n).into_owned())).unwrap_or_else(|| id.to_string()), application());
     }
     let (dir, file) = path.rsplit_once('\\').unwrap_or(("", path));
     if is_app(path) {
         let stem = file.trim_end_matches(".lnk").trim_end_matches(".LNK");
-        (winrust_common::tables::start_name(stem).to_owned(), application())
+        (winrust_common::tables::start_name(stem).into_owned(), application())
     } else {
         (file.to_string(), dir.to_string())
     }

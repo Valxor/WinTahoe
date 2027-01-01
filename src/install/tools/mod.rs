@@ -106,6 +106,7 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
     let Some(dir) = exes.first().and_then(|p| p.parent()) else { return Ok(vec![]) };
     if !owned::plain_dir(dir)? { return Ok(vec![]); }
     let mut files: Vec<_> = exes.iter().flat_map(|exe| crate::update::target_files(exe)).collect();
+    if name == "topbar" { files.extend(crate::update::target_files(&dir.join("app-icons.pack"))); }
     let extra = match name {
         "topbar" => cfg_path(),
         "wintools" => wintools::wt_selection_file(),

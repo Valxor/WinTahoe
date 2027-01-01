@@ -10,13 +10,13 @@ fn title() -> &'static str {
 
 pub(crate) fn trial(minutes: u64) -> Result<String, String> {
     if bar_dir().join("topbar.exe").is_file() || !winrust_common::proc::pids("topbar.exe").is_empty() {
-        return Err(t!("topbar уже установлен: пробный режим не нужен", "topbar is already installed: no trial needed", ar: "topbar مثبّت بالفعل: لا حاجة إلى التجربة", ja: "topbar は既にインストール済みです: 試用は不要です", pt: "o topbar já está instalado: não precisa de teste", zh: "topbar 已安装：无需试用", es: "topbar ya está instalado: no hace falta la prueba", de: "topbar ist bereits installiert: Kein Test nötig", fr: "topbar est déjà installé : aucun essai n’est nécessaire", tr: "topbar zaten yüklü: denemeye gerek yok", tw: "topbar 已安裝：無須試用", uk: "topbar уже встановлено: пробний режим не потрібен", pl: "topbar jest już zainstalowany: wersja próbna nie jest potrzebna", cs: "topbar už je nainstalován: vyzkoušení není potřeba", ko: "topbar가 이미 설치되어 있어 체험이 필요 없습니다").into());
+        return Err(t!("Dock уже установлен: пробный режим не нужен", "Dock is already installed: no trial needed", ar: "Dock مثبّت بالفعل: لا حاجة إلى التجربة", ja: "Dock は既にインストール済みです: 試用は不要です", pt: "o Dock já está instalado: não precisa de teste", zh: "Dock 已安装：无需试用", es: "Dock ya está instalado: no hace falta la prueba", de: "Dock ist bereits installiert: Kein Test nötig", fr: "Dock est déjà installé : aucun essai n’est nécessaire", tr: "Dock zaten yüklü: denemeye gerek yok", tw: "Dock 已安裝：無須試用", uk: "Dock уже встановлено: пробний режим не потрібен", pl: "Dock jest już zainstalowany: wersja próbna nie jest potrzebna", cs: "Dock už je nainstalován: vyzkoušení není potřeba", ko: "Dock가 이미 설치되어 있어 체험이 필요 없습니다").into());
     }
     // the folder of with_payload: under Program Files, so a user process cannot swap the exe while it runs
     with_payload(&["topbar.exe"], |d| {
         let bar = d.join("topbar.exe");
         if !winrust_common::launch::program(&bar.to_string_lossy()) {
-            return Err(t!("не удалось запустить topbar", "could not start topbar", ar: "تعذر بدء topbar", ja: "topbar を起動できませんでした", pt: "não foi possível iniciar o topbar", zh: "无法启动 topbar", es: "no se pudo iniciar topbar", de: "topbar konnte nicht gestartet werden", fr: "impossible de démarrer topbar", tr: "topbar başlatılamadı", tw: "無法啟動 topbar", uk: "не вдалося запустити topbar", pl: "nie udało się uruchomić topbar", cs: "topbar nelze spustit", ko: "topbar를 시작할 수 없습니다").into());
+            return Err(t!("не удалось запустить Dock", "could not start Dock", ar: "تعذر بدء Dock", ja: "Dock を起動できませんでした", pt: "não foi possível iniciar o Dock", zh: "无法启动 Dock", es: "no se pudo iniciar Dock", de: "Dock konnte nicht gestartet werden", fr: "impossible de démarrer Dock", tr: "Dock başlatılamadı", tw: "無法啟動 Dock", uk: "не вдалося запустити Dock", pl: "nie udało się uruchomić Dock", cs: "Dock nelze spustit", ko: "Dock를 시작할 수 없습니다").into());
         }
         log(&format!("trial: {minutes} min"));
         let text = tf!(
@@ -63,7 +63,7 @@ fn wait_for_end(text: &str, minutes: u64) {
     });
     let ask = |body: &str, buttons| {
         let shown = Instant::now();
-        let answer = unsafe { MessageBoxW(null_mut(), wide(body).as_ptr(), wide(title()).as_ptr(), buttons | MB_TOPMOST | MB_SETFOREGROUND) };
+        let answer = unsafe { i18n::alert::message_box(null_mut(), wide(body).as_ptr(), wide(title()).as_ptr(), buttons | MB_TOPMOST | MB_SETFOREGROUND) };
         // for #943: what closed the box, and was the bar still there
         log(&format!("trial: box closed after {} s, answer {answer}, topbar running: {}", shown.elapsed().as_secs(), !winrust_common::proc::pids("topbar.exe").is_empty()));
         answer

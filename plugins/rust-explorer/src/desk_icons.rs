@@ -2,6 +2,7 @@
 //! and translucent 32-bit drag preview bitmaps for IDragSourceHelper.
 #![allow(unsafe_op_in_unsafe_fn)]
 use std::{cell::{Cell, RefCell}, collections::HashMap, mem::size_of, ptr, result::Result::Ok};
+use winrust_common::app_tile;
 use windows::Win32::UI::{Controls::IImageList, Shell::{SHGetImageList, SHIL_EXTRALARGE, SHIL_JUMBO, SHIL_LARGE}};
 use windows_sys::Win32::{Foundation::*, Graphics::{Gdi::*, GdiPlus::*}, UI::{Controls::*, Shell::*, WindowsAndMessaging::*}};
 use crate::w;
@@ -92,6 +93,17 @@ unsafe fn shil_px(shil: i32) -> i32 {
 unsafe fn build_scaled(idx: i32, px: i32) -> Option<(Box<[u32]>, *mut GpBitmap)> {
     let px = px.max(1);
     if let Some(look) = crate::ui::folder_icon::look(idx) { return scale_to_px(px, px, crate::ui::folder_icon::pixels(px, &look), px); }
+    let program = crate::ui::folder_icon::app(idx);
+    let tiled = program.is_some() && app_tile::shaped();
+    if tiled && let Some(t) = crate::ui::folder_icon::art(idx).and_then(|p| app_tile::drawn(&p, px)) { return scale_to_px(px, px, t, px); }
+    // a logo gets smaller on its tile: made from a larger picture it stays sharp
+    let (sw, sh, src_px) = source(program.unwrap_or(idx), if tiled { px * 2 } else { px })?;
+    if tiled && let Some(tile) = app_tile::tile(&src_px, sw, sh, px) { return scale_to_px(px, px, tile, px); }
+    scale_to_px(sw, sh, src_px, px)
+}
+
+/// The system's icon `idx` in the size it has that is good for `px`, with its width and height.
+unsafe fn source(idx: i32, px: i32) -> Option<(i32, i32, Vec<u32>)> {
     let want = choose_shil(px);
     let mut hi = shil_icon(want, idx);
     if hi.is_null() {
@@ -106,8 +118,7 @@ unsafe fn build_scaled(idx: i32, px: i32) -> Option<(Box<[u32]>, *mut GpBitmap)>
         let fb = shil_icon(SHIL_EXTRALARGE as i32, idx);
         if !fb.is_null() { if let Some(e2) = extract_hicon(fb) { ext = Some(e2); } DestroyIcon(fb); }
     }
-    let (sw, sh, src_px) = ext?;
-    scale_to_px(sw, sh, src_px, px)
+    ext
 }
 
 /// Pixel buffer (0xAARRGGBB, top-down) of an icon handle.
@@ -161,6 +172,9 @@ pub unsafe fn icon_hbitmap(idx: i32, px: i32) -> HBITMAP {
     let Some(buf) = icon_pixels(idx, px) else { return ptr::null_mut() };
     pixels_to_hbitmap(&buf, px)
 }
+
+/// The style changed: programs may be drawn in another shape.
+pub(crate) fn forget() { CACHE.with_borrow_mut(|m| m.clear()); }
 
 pub unsafe fn clear_cache(new_px: i32) {
     PX.set(new_px.max(1));

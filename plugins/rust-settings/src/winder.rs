@@ -8,9 +8,10 @@ use winrust_common::{reg, user_fs};
 const ADVANCED: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
 const ICONS_ONLY: u8 = 11;
 const ARROWS: u8 = 12;
+const NAMES: u8 = 13; // on the Personalization page, with the desktop icons
 
 /// The switches kept as a marker file: id, the file under %APPDATA%, whether the switch is on while the file is there.
-const MARKERS: [(u8, &str, bool); 12] = [
+const MARKERS: [(u8, &str, bool); 13] = [
     (0, r"rust-explorer\single-window", true),
     (1, r"rust-explorer\zip-default-app", true),
     (2, r"rust-explorer\folders-mixed", false),
@@ -23,6 +24,7 @@ const MARKERS: [(u8, &str, bool); 12] = [
     (9, r"rust-explorer\auto-folder-sizes", true),
     (10, r"rust-explorer\full-menu", true),
     (ARROWS, r"rust-explorer\no-shortcut-arrows", false),
+    (NAMES, r"rust-explorer\no-desktop-names", false),
 ];
 
 fn appdata() -> Option<PathBuf> {
@@ -63,6 +65,7 @@ pub(crate) fn toggle(id: u8) {
     tell(match id {
         ICONS_ONLY => "WinRustIconsOnlyChanged",
         ARROWS => "WinRustShortcutArrowsChanged",
+        NAMES => "WinRustDesktopNamesChanged",
         _ => OPTIONS,
     });
 }
@@ -143,6 +146,12 @@ pub(crate) fn pick_start(i: usize) {
 }
 
 // ---------- the page ----------
+
+/// The names under the icons of the desktop.
+pub(crate) fn desktop_names() -> Row {
+    let row = sw::<NAMES>(t!("Имена под значками", "Names under the icons", ar: "الأسماء أسفل الأيقونات", ja: "アイコンの下の名前", pt: "Nomes sob os ícones", zh: "图标下方的名称", cs: "Názvy pod ikonami", es: "Nombres bajo los iconos", de: "Namen unter den Symbolen", fr: "Noms sous les icônes", tr: "Simgelerin altındaki adlar", tw: "圖示下方的名稱", ko: "아이콘 아래 이름", uk: "Назви під значками", pl: "Nazwy pod ikonami"));
+    hint(row, t!("Отключите, чтобы на рабочем столе остались только значки", "Turn off to leave only the icons on the desktop", ar: "أوقف التشغيل لإبقاء الأيقونات فقط على سطح المكتب", ja: "オフにするとデスクトップにアイコンだけを表示します", pt: "Desative para deixar só os ícones na área de trabalho", zh: "关闭后桌面只显示图标", cs: "Vypněte, aby na ploše zůstaly jen ikony", es: "Desactívelo para dejar solo los iconos en el escritorio", de: "Ausschalten, um auf dem Desktop nur die Symbole zu lassen", fr: "Désactivez pour ne laisser que les icônes sur le bureau", tr: "Masaüstünde yalnızca simgeleri bırakmak için kapatın", tw: "關閉後桌面只顯示圖示", ko: "끄면 바탕 화면에 아이콘만 표시됩니다", uk: "Вимкніть, щоб на робочому столі залишилися лише значки", pl: "Wyłącz, aby na pulpicie zostały tylko ikony"))
+}
 
 fn sw<const ID: u8>(label: &str) -> Row { Row::Switch(label.into(), || state(ID), Op::Winder(ID)) }
 fn hint(row: Row, text: &str) -> Row { Row::Hint(Box::new(row), text.into()) }

@@ -2,7 +2,7 @@
 //! Desenhada aqui mesmo, no jeito do Windows 11, claro ou escuro; so existe na memoria enquanto esta aberta.
 use crate::{app, design::*, gfx::*, settings, t, theme::Rgb, widget::{SCENERIES, TITLES}};
 use std::cell::RefCell;
-use windows::{Win32::{Foundation::*, Graphics::{Direct2D::ID2D1PathGeometry, Dwm::*, Gdi::*}, System::{Com::*, DataExchange::*, LibraryLoader::GetModuleHandleW, Memory::*, Ole::CF_UNICODETEXT, Registry::*}, UI::{HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::*, Shell::{Common::COMDLG_FILTERSPEC, *}, WindowsAndMessaging::*}}, core::*};
+use windows::{Win32::{Foundation::*, Graphics::{Direct2D::ID2D1PathGeometry, Dwm::*, Gdi::*}, System::{DataExchange::*, LibraryLoader::GetModuleHandleW, Memory::*, Ole::CF_UNICODETEXT, Registry::*}, UI::{HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::*, WindowsAndMessaging::*}}, core::*};
 
 const COLORS: [&str; 8] = ["8B5CF6", "3B82F6", "06B6D4", "22C55E", "EAB308", "F97316", "EF4444", "EC4899"];
 const CLASS: PCWSTR = w!("ViewBarSpotifyCustomize");
@@ -39,20 +39,11 @@ pub fn set_scenery(v: Scenery) {
 }
 
 pub fn pick_image() {
-    let file = unsafe {
-        (|| -> Result<String> {
-            let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-            d.SetTitle(&HSTRING::from(t("Choose a picture", "Escolha uma imagem")))?;
-            let name = HSTRING::from(t("Pictures", "Imagens"));
-            d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: w!("*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.gif;*.tif;*.tiff") }])?;
-            d.Show(hwnd())?;
-            let p = d.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
-            let s = p.to_string().unwrap_or_default();
-            CoTaskMemFree(Some(p.0 as _));
-            Ok(s)
-        })()
-    };
-    if let Ok(f) = file && !f.is_empty() { settings::set_many(&[("fundo_imagem", Some(&f)), ("fundo_tipo", Some("imagem"))]) }
+    use winrust_common::panels::files::{self, Ask};
+    let filter = format!("{}|*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.gif;*.tif;*.tiff|", t("Pictures", "Imagens"));
+    let owner = hwnd().map_or(std::ptr::null_mut(), |h| h.0);
+    let file = files::pick(owner, &Ask { title: t("Choose a picture", "Escolha uma imagem"), filter: &filter, ..Ask::default() });
+    if let Some(f) = file.as_deref().and_then(std::path::Path::to_str) { settings::set_many(&[("fundo_imagem", Some(f)), ("fundo_tipo", Some("imagem"))]) }
     if let Some(h) = hwnd() { unsafe { let _ = InvalidateRect(Some(h), None, false); } }
 }
 

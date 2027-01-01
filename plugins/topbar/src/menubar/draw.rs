@@ -110,7 +110,7 @@ unsafe fn slots(dc: HDC, w: i32, f: &[HFONT; 4]) -> Vec<Slot> {
         right.push((Item::Volume, sc(30)));
     }
     if BAT.get().0 >= 0 {
-        right.push((Item::Battery, battery::width(dc)));
+        right.push((Item::Battery, battery::width(dc, f[0])));
     }
     if opt(Opt::NoNet) == 0 {
         right.push((Item::Network, sc(32)));
@@ -212,7 +212,7 @@ unsafe fn ink(dc: HDC, slots: &[Slot], h: i32, f: &[HFONT; 4]) {
                 let (vol, muted) = VOL.get();
                 put(f[3], if muted || vol == 0 { "\u{E74F}" } else if vol < 34 { "\u{E993}" } else if vol < 67 { "\u{E994}" } else { "\u{E995}" }, s);
             }
-            Item::Battery => battery::draw(dc, s.x, mid),
+            Item::Battery => battery::draw(dc, s.x, h, f[0]),
             Item::Network => match net() {
                 Link::Wifi(q) => wifi_glyph(dc, cx as i32, mid as i32, sc(12), arcs_lit(q), WHITE, GREY, 0),
                 Link::NoInternet(q) => wifi_glyph(dc, cx as i32, mid as i32, sc(12), arcs_lit(q), GREY, GREY, 2),

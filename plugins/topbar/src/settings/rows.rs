@@ -86,7 +86,7 @@ pub(super) unsafe fn start_logo_row() -> Row {
                     pl: "Obrazy"
                 );
                 let filter = format!("{label}\0*.ico;*.png;*.bmp;*.jpg;*.jpeg;*.gif\0");
-                let Some(picked) = dialogs::pick_file(WIN.get(), false, &filter, "png", "") else { return; };
+                let Some(picked) = dialogs::pick_file(WIN.get(), false, &filter, "") else { return; };
                 if crate::paint::start_icon::install_from(std::path::Path::new(&picked)).is_none() {
                     return;
                 }

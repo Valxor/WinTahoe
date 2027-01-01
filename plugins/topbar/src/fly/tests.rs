@@ -306,12 +306,31 @@ mod fly_tests {
     // Both live Start-panel tests share process-global START_HW and Win32 foreground state.
     static START_PANEL_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+    /// One test with a panel at a time, with GDI+ on for good, as in the bar: another test that ends its own GDI+ would
+    /// otherwise take it away while Start is drawn.
+    fn panel_test() -> std::sync::MutexGuard<'static, ()> {
+        static ON: std::sync::Once = std::sync::Once::new();
+        ON.call_once(|| std::mem::forget(winrust_common::shape::Plus::start()));
+        START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     #[test]
     fn win_button_always_opens_start() {
-        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = panel_test();
         unsafe {
             SetProcessDPIAware();
             init(GetModuleHandleW(null()));
+            let pump = || {
+                let mut m: MSG = std::mem::zeroed();
+                while PeekMessageW(&mut m, null_mut(), 0, 0, PM_REMOVE) != 0 { DispatchMessageW(&m); }
+            };
+            use windows_sys::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW};
+            // an icon that comes in while Start is drawn asks for another painting: they are all loaded first
+            toggle(Kind::Start);
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+            while !crate::fly::appicons::all_loaded() && std::time::Instant::now() < until { pump(); std::thread::sleep(std::time::Duration::from_millis(10)); }
+            pump();
+            if is_open(Kind::Start) { toggle(Kind::Start); }
             toggle(Kind::Start);
             assert!(is_open(Kind::Start), "the first press opens Start");
             assert_eq!(GetUpdateRect(FH.get(), null_mut(), 0), 0, "Start paints before returning to the message loop");
@@ -343,7 +362,7 @@ mod fly_tests {
 
     #[test]
     fn start_takes_keyboard_focus_when_activated_without_it() {
-        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = panel_test();
         unsafe {
             SetProcessDPIAware();
             init(GetModuleHandleW(null()));
@@ -400,7 +419,7 @@ mod fly_tests {
     #[test]
     fn start_launch_destroys_flyout_without_ghost_before_launching() {
         use super::*;
-        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = panel_test();
         unsafe {
             let class = crate::wide("STATIC");
             let hw = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, class.as_ptr(), null(), WS_POPUP, -32000, -32000, 10, 10, null_mut(), null_mut(), GetModuleHandleW(null()), null());
@@ -446,7 +465,7 @@ mod fly_tests {
 
     #[test]
     fn toggle_click_and_dismiss_message_close_open_start_panel() {
-        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = panel_test();
         unsafe {
             SetProcessDPIAware();
             init(GetModuleHandleW(null()));
@@ -478,7 +497,7 @@ mod fly_tests {
                 unsafe { DestroyWindow(self.bar) };
             }
         }
-        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = panel_test();
         unsafe {
             use windows_sys::Win32::UI::WindowsAndMessaging::{MSG, PM_REMOVE, PeekMessageW};
             SetProcessDPIAware();
@@ -539,7 +558,7 @@ mod fly_tests {
 
     #[test]
     fn orphaned_visible_flyout_window_self_destructs_on_click() {
-        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = panel_test();
         unsafe {
             SetProcessDPIAware();
             init(GetModuleHandleW(null()));

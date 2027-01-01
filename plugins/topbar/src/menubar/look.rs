@@ -29,8 +29,11 @@ unsafe fn dock() {
     let px = mac::icon_load_px();
     let desk = GetDesktopWindow();
     let mut list = vec![Btn { pin: None, wins: Vec::new(), icon: null_mut(), mon: 0, title: String::new() }]; // Start
-    for (i, p) in programs().iter().enumerate() {
-        let icon = icon_from(p, px);
+    // OXID_PREVIEW_APPS: other programs or entries of the Apps folder, with `;` between them
+    let asked: Vec<String> = std::env::var("OXID_PREVIEW_APPS").map(|v| v.split(';').map(String::from).collect()).unwrap_or_default();
+    let shown = if asked.is_empty() { programs() } else { asked.clone() };
+    for (i, p) in shown.iter().enumerate() {
+        let icon = if asked.is_empty() { icon_from(p, px) } else { item_icon(p, px) };
         if !icon.is_null() {
             let finder = p.ends_with("rust-explorer.exe");
             if finder {

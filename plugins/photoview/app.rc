@@ -8,11 +8,11 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "WinRust"
-            VALUE "FileDescription", "WinRust Photo Viewer"
+            VALUE "CompanyName", "WinTahoe"
+            VALUE "FileDescription", "Photos"
             VALUE "FileVersion", "0.9.0.0"
             VALUE "OriginalFilename", "photoview.exe"
-            VALUE "ProductName", "WinRust"
+            VALUE "ProductName", "WinTahoe"
             VALUE "ProductVersion", "0.9.0.0"
         END
     END

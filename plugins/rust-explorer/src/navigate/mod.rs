@@ -152,12 +152,20 @@ pub(super) fn icon_of(p: &PathBuf, dir: bool) -> i32 {
         a != u32::MAX && a & 0x5 != 0 // READONLY | SYSTEM
     };
     let path = p.to_string_lossy();
+    // a program is a rounded square, and so is a shortcut to one (it names no file when it leads to a Store app)
+    let target = (!dir && ext == "lnk").then(|| menus::link_path(p)).flatten().map(|f| f.to_string_lossy().into_owned());
+    let app = !dir && match ext.as_str() {
+        "exe" | "scr" => true,
+        "lnk" => target.as_ref().is_none_or(|f| winrust_common::app_tile::is_app(f)),
+        _ => false,
+    };
+    let numbered = |i| if app { ui::folder_icon::program_index(i, &path, target.as_deref()) } else { i };
     if custom || (!dir && own_icon_type(&ext)) {
         let mut fi: SHFILEINFOW = unsafe { std::mem::zeroed() };
         // it fails for what is not on the disk as a file (an entry of a ZIP): the general icon then
-        if unsafe { SHGetFileInfoW(w(&path).as_ptr(), 0, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_SMALLICON) } != 0 { return fi.iIcon; }
+        if unsafe { SHGetFileInfoW(w(&path).as_ptr(), 0, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_SMALLICON) } != 0 { return numbered(fi.iIcon); }
     }
-    general_icon(&path, dir)
+    numbered(general_icon(&path, dir))
 }
 
 fn apply_row_icon(st: &mut State, dir: &std::path::Path, i: usize, name: &str, is_dir: bool, icon: i32) {

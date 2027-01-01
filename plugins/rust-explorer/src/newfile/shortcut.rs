@@ -2,6 +2,7 @@
 use crate::*;
 use super::{dialog::{EN_CHANGE, WM_DLG_KEY, WM_DLG_LEAVE, button, cancel_label, dlg_edit_proc}, registry::expand_env};
 use std::cell::RefCell;
+use winrust_common::panels::files::{self, Ask};
 use windows_sys::Win32::{Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::{EnableWindow, SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_TAB}, Shell::SetWindowSubclass}};
 
 const ID_EDIT: usize = 101; // the first field: `edits` holds the target, its arguments and the name
@@ -145,7 +146,7 @@ unsafe fn submit() {
 /// "Browse…": a file. The name follows it while it is empty.
 unsafe fn browse(win: HWND) {
     let label = t!("Все файлы", "All files", ar: "كل الملفات", ja: "すべてのファイル", pt: "Todos os arquivos", zh: "所有文件", es: "Todos los archivos", de: "Alle Dateien", fr: "Tous les fichiers", tr: "Tüm dosyalar", tw: "所有檔案", ko: "모든 파일", uk: "Усі файли", pl: "Wszystkie pliki", cs: "Všechny soubory");
-    let Some(path) = winrust_picker::choose(win, &format!("{label}|*.*|"), || openwith::native_file(win, label, "*.*", title())) else { return };
+    let Some(path) = files::pick(win, &Ask { filter: &format!("{label}|*.*|"), title: title(), ..Ask::default() }) else { return };
     let Some([target, _, name]) = DLG.with_borrow(|d| d.as_ref().map(|d| d.edits)) else { return };
     SetWindowTextW(target, w(&path.to_string_lossy()).as_ptr());
     if GetWindowTextLengthW(name) == 0 { SetWindowTextW(name, w(&default_name(&path, false)).as_ptr()); }

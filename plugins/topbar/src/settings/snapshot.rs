@@ -107,12 +107,12 @@ fn label() -> &'static str {
 }
 
 unsafe fn transfer(export: bool) {
-    let Some(file) = pick_file(WIN.get(), export, "WinRust (*.wrbar)\0*.wrbar\0", "wrbar", "WinRust.wrbar") else { return };
+    let Some(file) = pick_file(WIN.get(), export, "WinTahoe (*.wrbar)\0*.wrbar\0", "WinTahoe.wrbar") else { return };
     let path = Path::new(&file);
     let result = if export {
         write(path, Snapshot::current()).map(|_| path.to_owned())
     } else {
-        if MessageBoxW(WIN.get(), wide(t!("Сохранить текущие параметры и восстановить выбранные?", "Back up current settings and restore the selection?", ar: "نسخ الإعدادات الحالية احتياطيًا واستعادة التحديد؟", tw: "先備份目前設定，再還原所選項目？", zh: "先备份当前设置，再还原所选项目？", ja: "現在の設定を保存して選択項目を復元しますか？", ko: "현재 설정을 백업하고 선택 항목을 복원할까요?", de: "Aktuelle Einstellungen sichern und Auswahl wiederherstellen?", fr: "Sauvegarder les réglages et restaurer la sélection ?", es: "¿Guardar los ajustes y restaurar la selección?", pt: "Salvar as configurações e restaurar a seleção?", cs: "Zálohovat nastavení a obnovit výběr?", tr: "Ayarlar yedeklenip seçim geri yüklensin mi?", uk: "Зберегти налаштування й відновити вибране?", pl: "Utworzyć kopię bieżących ustawień i przywrócić wybrane?")).as_ptr(), wide(label()).as_ptr(), MB_YESNO | MB_DEFBUTTON2) != IDYES { return; }
+        if winrust_common::alert::message_box(WIN.get(), wide(t!("Сохранить текущие параметры и восстановить выбранные?", "Back up current settings and restore the selection?", ar: "نسخ الإعدادات الحالية احتياطيًا واستعادة التحديد؟", tw: "先備份目前設定，再還原所選項目？", zh: "先备份当前设置，再还原所选项目？", ja: "現在の設定を保存して選択項目を復元しますか？", ko: "현재 설정을 백업하고 선택 항목을 복원할까요?", de: "Aktuelle Einstellungen sichern und Auswahl wiederherstellen?", fr: "Sauvegarder les réglages et restaurer la sélection ?", es: "¿Guardar los ajustes y restaurar la selección?", pt: "Salvar as configurações e restaurar a seleção?", cs: "Zálohovat nastavení a obnovit výběr?", tr: "Ayarlar yedeklenip seçim geri yüklensin mi?", uk: "Зберегти налаштування й відновити вибране?", pl: "Utworzyć kopię bieżących ustawień i przywrócić wybrane?")).as_ptr(), wide(label()).as_ptr(), MB_YESNO | MB_DEFBUTTON2) != IDYES { return; }
         let result = restore(path, SCOPE.get());
         relook(true);
         second::invalidate();
@@ -124,7 +124,7 @@ unsafe fn transfer(export: bool) {
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => (t!("Выберите новое имя", "Choose a new filename", ar: "اختيار اسم ملف جديد", tw: "請使用新的檔名", zh: "请使用新文件名", ja: "別のファイル名を指定してください", ko: "새 파일 이름을 선택하세요", de: "Neuen Dateinamen wählen", fr: "Choisissez un nouveau nom", es: "Elige otro nombre", pt: "Escolha outro nome", cs: "Zvolte nový název", tr: "Yeni bir ad seçin", uk: "Виберіть нове ім’я", pl: "Wybierz nową nazwę pliku").into(), MB_ICONERROR),
         Err(e) => (format!("{}\n{e}", t!("Ошибка", "Operation failed", ar: "فشلت العملية", tw: "操作失敗", zh: "操作失败", ja: "操作失敗", ko: "작업 실패", de: "Vorgang fehlgeschlagen", fr: "Échec", es: "Error", pt: "Falha", cs: "Operace selhala", tr: "İşlem başarısız", uk: "Помилка", pl: "Operacja nie powiodła się")), MB_ICONERROR),
     };
-    MessageBoxW(WIN.get(), wide(&msg).as_ptr(), wide(label()).as_ptr(), icon);
+    winrust_common::alert::message_box(WIN.get(), wide(&msg).as_ptr(), wide(label()).as_ptr(), icon);
 }
 
 pub(super) fn rows() -> [Row; 5] {

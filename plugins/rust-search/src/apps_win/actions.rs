@@ -25,8 +25,8 @@ pub(super) unsafe fn manifest_done(h: HWND, entry: store::IndexEntry, manifest: 
 
 /// A Yes/No question over the store window; Enter answers No.
 unsafe fn confirm(h: HWND, ask: &str) -> bool {
-    let title = wide(t!("Магазин приложений WinRust", "WinRust app store", ar: "متجر تطبيقات WinRust", ja: "WinRust アプリストア", pt: "Loja de apps da WinRust", zh: "WinRust 应用商店", cs: "Obchod s aplikacemi WinRust", es: "Tienda de apps de WinRust", de: "WinRust App-Store", fr: "Boutique d’applications WinRust", tr: "WinRust uygulama mağazası", tw: "WinRust 應用程式商店", ko: "WinRust 앱 스토어", uk: "Магазин застосунків WinRust", pl: "Sklep z aplikacjami WinRust"));
-    MessageBoxW(h, wide(ask).as_ptr(), title.as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND) == IDYES
+    let title = wide(t!("Магазин приложений WinTahoe", "WinTahoe app store", ar: "متجر تطبيقات WinTahoe", ja: "WinTahoe アプリストア", pt: "Loja de apps da WinTahoe", zh: "WinTahoe 应用商店", cs: "Obchod s aplikacemi WinTahoe", es: "Tienda de apps de WinTahoe", de: "WinTahoe App-Store", fr: "Boutique d’applications WinTahoe", tr: "WinTahoe uygulama mağazası", tw: "WinTahoe 應用程式商店", ko: "WinTahoe 앱 스토어", uk: "Магазин застосунків WinTahoe", pl: "Sklep z aplikacjami WinTahoe"));
+    winrust_common::alert::message_box(h, wide(ask).as_ptr(), title.as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND) == IDYES
 }
 
 /// The declared permissions on one line. They are the author's text: line breaks and direction marks could fake other

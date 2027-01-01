@@ -11,6 +11,9 @@ pub(crate) unsafe fn app_name(exe: &str) -> String {
     if let Some(n) = NAMES.with_borrow(|m| m.get(exe).cloned()) {
         return n;
     }
+    if let Some(ours) = winrust_common::names::program(exe) {
+        return ours.to_string();
+    }
     let stem = || std::path::Path::new(exe).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     // the version resource's FileDescription, else its ProductName (`version_strings`)
     let mut name = crate::apps::version_strings(exe).into_iter().next().unwrap_or_default();
@@ -28,6 +31,11 @@ pub(crate) unsafe fn real_name(exe: &str, w: HWND, pin_id: &str) -> String {
     thread_local! { static IDS: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new()); } // store app ids, by exe
     let low = exe.to_lowercase();
     let mut id = pin_id.to_lowercase();
+    // ours by the name in the language chosen, whatever the shortcut's; one exe holds many tools, told apart by app id
+    if let Some(ours) = winrust_common::names::program(exe) {
+        if id.is_empty() && !w.is_null() && low.ends_with("wintools.exe") { id = win_aumid(w); }
+        return winrust_common::names::app_id(&id).unwrap_or_else(|| ours.to_string());
+    }
     if id.is_empty() && !w.is_null() {
         if is_host(exe) {
             id = win_aumid(w); // a store app in Windows' frame window: the window carries the id
@@ -91,6 +99,9 @@ pub(crate) unsafe fn label(i: i32) -> String {
         .is_some_and(|p| PINS.with_borrow(|pins| pins.get(p).is_some_and(|p| !p.file_manager && pinmatch::pin_document(&p.target, &p.args).is_some())));
     if is_doc && !stem.is_empty() {
         return stem;
+    }
+    if let Some(ours) = winrust_common::names::shortcut(&stem) {
+        return ours;
     }
     let name = real_name(&exe, w, &pin_id);
     if !name.is_empty() {

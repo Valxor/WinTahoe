@@ -115,6 +115,7 @@ pub(crate) fn refresh_status() {
     if !quiet::on() {
         rem::check(); // a reminder that fell due pops up; with "Do not disturb" on it waits
     }
+    power::planned::tick();
     devbat::start();
     unsafe {
         shelf::update(); // the notch's clock and apps
